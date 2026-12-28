@@ -178,6 +178,16 @@ def configure(app, home, database, inventory, clouds):
                     "SELECT 1 FROM revisions WHERE instr(sources,?)", (key,)
                 ).fetchone():
                     abort(409, "linked")
+                # A pre-upgrade space may not have opened the library yet.
+                # Only an actual source link counts, not a name or data hash.
+                if db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='progress'"
+                ).fetchone() and any(
+                    source["id"] == key
+                    for row in db.execute("SELECT payload FROM progress WHERE instr(payload,?)", (key,))
+                    for source in json.loads(row[0])["sources"]
+                ):
+                    abort(409, "linked")
                 db.execute("DELETE FROM files WHERE id=?", (key,))
                 db.execute("DELETE FROM edits WHERE id=?", (key,))
         if "folder" not in data:

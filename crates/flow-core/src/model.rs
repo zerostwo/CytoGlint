@@ -41,6 +41,10 @@ mod column_bits {
         columns: &[Vec<f32>],
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
+        #[cfg(any(all(feature = "wasm", not(feature = "server-channels")), test))]
+        if let Some(block) = crate::draft::write(columns) {
+            return block.serialize(serializer);
+        }
         let mut seq = serializer.serialize_seq(Some(columns.len()))?;
         for column in columns {
             seq.serialize_element(&Bits(column))?;
@@ -50,6 +54,12 @@ mod column_bits {
     pub fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Vec<Vec<f32>>, D::Error> {
+        #[cfg(any(all(feature = "wasm", not(feature = "server-channels")), test))]
+        if crate::draft::reading() {
+            let block = crate::draft::Block::deserialize(deserializer)?;
+            return crate::draft::read(block)
+                .ok_or_else(|| serde::de::Error::custom("Invalid event data in draft"));
+        }
         let bits = Vec::<Vec<u32>>::deserialize(deserializer)?;
         Ok(bits
             .into_iter()

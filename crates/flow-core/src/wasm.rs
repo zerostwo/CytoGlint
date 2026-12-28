@@ -195,6 +195,17 @@ impl Analyzer {
             .export_raw_events(format, gated)
             .map_err(js_error)
     }
+    #[cfg(not(feature = "server-channels"))]
+    pub fn export_draft(&mut self) -> Result<Vec<u8>, JsValue> {
+        crate::draft::export(|| self.session.export_review_project()).map_err(js_error)
+    }
+    #[cfg(not(feature = "server-channels"))]
+    pub fn import_draft(&mut self, text: &str, data: Vec<u8>) -> Result<String, JsValue> {
+        self.previous = None;
+        let view = crate::draft::import(data, || self.session.import_project(text)).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
     pub fn export_project(&mut self) -> Result<String, JsValue> {
         self.session.export_review_project().map_err(js_error)
     }

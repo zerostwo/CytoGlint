@@ -68,6 +68,23 @@ test("a whole NCF retains each SD, gate, matrix, specimen and active row on reop
     assert.deepEqual(view.experiment_hierarchy.nodes.map(n=>n.sample_ids),[[ids[0],ids[2]],[ids[1]]]);
     assert.deepEqual(view.samples.map(s=>s.gates[0].id),["ncf-4-g1","ncf-9-g1","ncf-7-g1"]);
     const project=a.export_project();
+    if (typeof a.export_draft === "function") {
+      const draft = a.export_draft();
+      const end = draft.length - 4;
+      const begin = end - new DataView(draft.buffer,draft.byteOffset).getUint32(end,true);
+      const head = new TextDecoder().decode(draft.subarray(begin,end));
+      const events = draft.slice(0,begin);
+      assert.ok(begin > 4 && begin % 4 === 0);
+      assert.throws(()=>b.import_project(head));
+      assert.throws(()=>b.import_draft(head,events.slice(4)));
+      const resume = JSON.parse(b.import_draft(head,events));
+      assert.equal(resume.active_id,view.active_id);
+      assert.deepEqual(resume.experiment_hierarchy,view.experiment_hierarchy);
+      assert.deepEqual(resume.samples.map(s=>s.gates),view.samples.map(s=>s.gates));
+      assert.deepEqual(b.export_raw_events("fcs",false),a.export_raw_events("fcs",false));
+      assert.deepEqual(b.export_events("fcs",false),a.export_events("fcs",false));
+      assert.equal(a.export_project(),project);
+    }
     const reopened=JSON.parse(b.import_project(project));
     assert.deepEqual(reopened.experiment_hierarchy,view.experiment_hierarchy);
     assert.deepEqual(reopened.samples.map(s=>s.gates),view.samples.map(s=>s.gates));

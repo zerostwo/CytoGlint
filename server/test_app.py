@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -66,6 +67,188 @@ class LibraryTests(unittest.TestCase):
 
     def post(self, path, **kw):
         return self.client.post("/api/" + path, headers=HEADERS, base_url=BASE, **kw)
+
+    def progress_upload(self, content):
+        key = self.post("uploads").json["id"]
+        self.assertEqual(self.post(f"uploads/{key}/0", data=content).status_code, 200)
+        return {"id": key, "sha": hashlib.sha256(content).hexdigest(), "size": len(content)}
+
+    def progress_body(self, key, previous=None):
+        return {
+            "key": key, "previous": previous, "head": self.progress_upload(b"head"),
+            "name": "Panel", "active": "Sample", "samples": 2, "gates": 3, "plots": 4,
+            "sources": [],
+        }
+
+    def test_progress_reuse_replace_and_discard(self):
+        manual = self.progress_upload(b"manual")
+        self.assertEqual(self.post(
+            "finish/" + manual["id"], json={**manual, "name": "Manual", "sources": []}
+        ).status_code, 200)
+        saved = self.get("library").json["saved"]
+        key = "1" * 32
+        data = self.progress_upload(b"independent events")
+        first = dict(self.progress_body(key), data=data)
+        self.assertEqual(self.get("progress/" + data["id"]).status_code, 404)
+        result = self.post("progress", json=first)
+        self.assertEqual(result.status_code, 200)
+        item = result.json
+        self.assertEqual(item["id"], first["head"]["id"])
+        self.assertEqual(item["data"], data)
+        self.assertIsInstance(item["stamp"], int)
+        self.assertEqual(self.get("library").json["progress"], [item])
+        self.assertEqual(self.get("revision/" + item["id"]).status_code, 404)
+        self.assertEqual(self.get("progress/" + manual["id"]).status_code, 404)
+        with self.get("progress/" + item["id"]) as res:
+            self.assertEqual(res.data, b"head")
+        stale = self.post("progress", json=first)
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(stale.json["error"], "progress_conflict")
+        other = self.progress_body("2" * 32)
+        self.assertEqual(self.post("progress", json=dict(other, data=data)).status_code, 409)
+        self.assertEqual(self.post("progress", json=other).status_code, 200)
+        second = dict(self.progress_body(key, item["id"]), data=data)
+        for change in ({"sha": "0"*64}, {"size": 1}):
+            bad = dict(second, data={**data, **change})
+            self.assertEqual(self.post("progress", json=bad).status_code, 409)
+        self.assertEqual(self.post("progress", json=second).status_code, 200)
+        self.assertEqual(self.get("progress/" + item["id"]).status_code, 404)
+        with self.get("progress/" + data["id"]) as res:
+            self.assertEqual(res.data, b"independent events")
+        listed = self.get("library").json["progress"]
+        self.assertEqual([p["id"] for p in listed], [second["head"]["id"], other["head"]["id"]])
+        discard = "progress/" + key + "/discard"
+        stale = self.post(discard, json={"previous": item["id"]})
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(stale.json["error"], "progress_conflict")
+        replacement = dict(self.progress_body(key, listed[0]["id"]), data=self.progress_upload(b"changed"))
+        self.assertEqual(self.post("progress", json=replacement).status_code, 200)
+        self.assertEqual(self.get("progress/" + data["id"]).status_code, 404)
+        self.assertEqual(self.post(discard, json={"previous": replacement["head"]["id"]}).json, {"ok": True})
+        self.assertEqual(self.post("progress/" + other["key"] + "/discard",
+                                   json={"previous": other["head"]["id"]}).status_code, 200)
+        self.assertFalse(list((self.state / "projects").glob("progress-*")))
+        self.assertEqual(self.get("library").json["progress"], [])
+        self.assertEqual(self.get("library").json["saved"], saved)
+        with self.get("revision/" + manual["id"]) as res:
+            self.assertEqual(res.data, b"manual")
+
+    def test_progress_integrity_and_rollback(self):
+        key = "3" * 32
+        source = {"id": "f" * 64, "sample": "8", "sha": "d" * 64}
+        with self.app.database() as db:
+            db.execute(
+                "INSERT INTO files(id,path,digest,samples) VALUES(?,?,?,?)",
+                (source["id"], "test.ncf", source["sha"], json.dumps([{"id":"8","name":"Tube 8"}])),
+            )
+        body = dict(self.progress_body(key), sources=[source], data=self.progress_upload(b"data"))
+        for change in ({"gates": -1}, {"samples": True}, {"key": "../bad"}, {"head": None},
+                       {"data": body["head"]}, {"previous": 12}, {"plots": "1"}):
+            self.assertEqual(self.post("progress", json={**body, **change}).status_code, 400)
+        for change in ({"sources": [dict(source, sha="0"*64)]}, {"sources": [dict(source, sample="9")]},
+                       {"head": dict(body["head"], sha="0"*64)}, {"data": dict(body["data"], size=3)}):
+            self.assertEqual(self.post("progress", json={**body, **change}).status_code, 409)
+        first = self.post("progress", json=body).json
+        self.assertEqual(first["sources"], [dict(source, path="test.ncf", name="Tube 8")])
+        second = dict(self.progress_body(key, first["id"]), data=self.progress_upload(b"new data"))
+        # Fail after both blobs move but before the database row commits.
+        with self.app.database() as db:
+            db.execute("""CREATE TRIGGER refuse_progress BEFORE UPDATE ON progress
+                          BEGIN SELECT RAISE(ABORT, 'simulated failure'); END""")
+        try:
+            with patch.dict(self.app.app.config, TESTING=True):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.post("progress", json=second)
+        finally:
+            with self.app.database() as db:
+                db.execute("DROP TRIGGER refuse_progress")
+        self.assertEqual(self.get("library").json["progress"], [first])
+        with self.get("progress/" + first["data"]["id"]) as res:
+            self.assertEqual(res.data, b"data")
+        self.assertEqual(self.post("progress", json=second).status_code, 200)
+        self.post("progress/" + key + "/discard", json={"previous": second["head"]["id"]})
+        with self.app.database() as db:
+            db.execute("DELETE FROM files WHERE id=?", (source["id"],))
+
+    def test_progress_personal_space_and_legacy_login(self):
+        key = "4" * 32
+        body = self.progress_body(key)
+        self.assertEqual(self.post("progress", json=body).status_code, 200)
+        self.app.members.create(self.state, "personal", "fixture-password", 5)
+        other = self.app.app.test_client()
+        other.environ_base["HTTP_X_FLOW_CLIENT"] = "ff174-r1"
+        self.assertEqual(other.post("/login", base_url=BASE, headers=HEADERS,
+                         data={"username":"personal","password":"fixture-password"}).status_code, 303)
+        space = next((self.state / "spaces").glob("*/library.sqlite"))
+        with self.app.database(space.parent) as db:
+            db.execute("DROP TABLE progress")
+        head = body["head"]["id"]
+        with patch.object(self, "client", other):
+            self.assertEqual(self.get("library").json["progress"], [])
+            self.assertEqual(self.get("progress/" + head).status_code, 404)
+            self.assertEqual(self.post("progress/" + key + "/discard", json={"previous":head}).status_code,409)
+            self.assertEqual(self.post("progress", json=body).status_code, 409)
+            member = self.progress_body(key)
+            self.assertEqual(self.post("progress", json=member).status_code, 200)
+            extra = self.post("uploads").json["id"]
+            self.assertEqual(self.post(f"uploads/{extra}/0", data=b"xx").status_code, 507)
+            self.assertEqual(self.get("library").json["space"]["used"], 4)
+        self.assertEqual(self.get("progress/" + member["head"]["id"]).status_code, 404)
+        with self.get("progress/" + head) as res:
+            self.assertEqual(res.data, b"head")
+        self.assertEqual(self.post("progress/" + key + "/discard", json={"previous":head}).status_code, 200)
+
+    def test_progress_two_writers(self):
+        key = "5" * 32
+        previous = self.post("progress", json=self.progress_body(key)).json["id"]
+        updates = [self.progress_body(key, previous) for _ in range(2)]
+        cookie = self.client.get_cookie("ff-local", domain="127.0.0.1")
+
+        def save(body):
+            client = self.app.app.test_client()
+            client.environ_base["HTTP_X_FLOW_CLIENT"] = "ff174-r1"
+            client.set_cookie("ff-local", cookie.value, domain="127.0.0.1")
+            return client.post("/api/progress", headers=HEADERS, base_url=BASE, json=body)
+
+        with ThreadPoolExecutor(2) as pool:
+            replies = list(pool.map(save, updates))
+        self.assertEqual(sorted(r.status_code for r in replies), [200, 409])
+        for reply, update in zip(replies, updates):
+            if reply.status_code == 409:
+                self.assertEqual(reply.json["error"], "progress_conflict")
+                self.post("uploads/" + update["head"]["id"] + "/cancel")
+            else:
+                winner = reply.json
+        self.assertEqual(self.get("library").json["progress"], [winner])
+        self.assertEqual(self.post("progress/" + key + "/discard", json={"previous": winner["id"]}).status_code, 200)
+
+    def test_progress_protects_only_referenced_managed_files(self):
+        content = (FIXTURES / "mock-paired.fcs").read_bytes()
+
+        def upload(name):
+            meta = {"name": name, "size": len(content)}
+            key = self.post("space/uploads", json=meta).json["id"]
+            self.assertEqual(self.post(f"space/uploads/{key}/0", data=content).status_code, 200)
+            return self.post("space/finish/" + key, json=meta).json["id"]
+
+        unrelated = upload("unrelated.fcs")
+        linked = upload("linked.fcs")
+        legacy = upload("legacy.fcs")
+        with self.app.database() as db:
+            db.execute("DROP TABLE progress")
+        self.assertEqual(self.post("space/remove", json={"id": legacy}).status_code, 200)
+        source = {"id": linked, "sample": "fcs", "sha": hashlib.sha256(content).hexdigest()}
+        body = dict(self.progress_body("6"*32), sources=[source], name=unrelated)
+        self.assertEqual(self.post("progress", json=body).status_code, 200)
+        self.assertEqual(self.post("space/remove", json={"id": unrelated}).status_code, 200)
+        blocked = self.post("space/remove", json={"id": linked})
+        self.assertEqual(blocked.status_code, 409)
+        self.assertEqual(blocked.json, {"error":"linked"})
+        with self.get(f"sample/{linked}/fcs") as res:
+            self.assertEqual(res.data, content)
+        self.assertEqual(self.post("progress/" + body["key"] + "/discard",
+                                   json={"previous": body["head"]["id"]}).status_code, 200)
+        self.assertEqual(self.post("space/remove", json={"id": linked}).status_code, 200)
 
     def test_old_client_cannot_read_or_save(self):
         self.client.environ_base.pop("HTTP_X_FLOW_CLIENT")

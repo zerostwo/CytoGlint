@@ -119,6 +119,17 @@ def database(root=None):
         db.close()
 
 
+def ensure_progress(db):
+    # A signed-in member can reopen a tab after an upgrade without another
+    # login (and therefore without running init_home for that account).
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS progress(
+            key TEXT PRIMARY KEY, head_id TEXT UNIQUE NOT NULL, data_id TEXT UNIQUE,
+            updated INTEGER NOT NULL, payload TEXT NOT NULL
+        )
+    """)
+
+
 def init_home(root):
     for folder in ("projects", "inputs", "cache"):
         (root / folder).mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -134,6 +145,7 @@ def init_home(root):
         CREATE TABLE IF NOT EXISTS revisions(id TEXT PRIMARY KEY,name TEXT,stamp INTEGER,sources TEXT,sha TEXT,size INTEGER);
         CREATE TABLE IF NOT EXISTS logins(token TEXT PRIMARY KEY,expires INTEGER);
         """)
+        ensure_progress(db)
 
 
 init_home(STATE)
@@ -473,6 +485,11 @@ def library():
         saved = [
             dict(r) for r in db.execute("SELECT * FROM revisions ORDER BY stamp DESC")
         ]
+        ensure_progress(db)
+        progress = [
+            json.loads(r["payload"])
+            for r in db.execute("SELECT payload FROM progress ORDER BY updated DESC")
+        ]
     for d in docs:
         # A managed root and the legacy NovoExpress root can both be ".".
         namespace = "personal:" if d["origin"] else ""
@@ -492,6 +509,7 @@ def library():
         files=docs,
         edits=edits,
         saved=saved,
+        progress=progress,
         server_compute=compute is not None,
         scan=scan if owner() else {"time": 0, "running": False, "message": ""},
         space=spaces.summary(home(), database, clouds.status(), owner()),
@@ -875,7 +893,166 @@ def cancel_revision(key):
 
 
 def valid_key(key):
-    return len(key) == 32 and all(c in "0123456789abcdef" for c in key)
+    return isinstance(key, str) and re.fullmatch("[a-f0-9]{32}", key) is not None
+
+
+def progress_blob(item):
+    if (
+        not isinstance(item, dict)
+        or not valid_key(item.get("id"))
+        or not isinstance(item.get("sha"), str)
+        or not re.fullmatch("[a-f0-9]{64}", item["sha"])
+        or type(item.get("size")) is not int
+        or not 0 < item["size"] <= 1024**3
+    ):
+        abort(400)
+    return {key: item[key] for key in ("id", "sha", "size")}
+
+
+def progress_sources(db, sources):
+    # An NCF may have many SDs. Read its inventory once for the whole save.
+    if not isinstance(sources, list) or len(sources) > 10000:
+        abort(400)
+    files = {}
+    result = []
+    for item in sources:
+        if not isinstance(item, dict) or not all(
+            isinstance(item.get(k), str) for k in ("id", "sample", "sha")
+        ):
+            abort(400)
+        key = item["id"]
+        if key not in files:
+            file = source_row(db, key)
+            files[key] = file, {row["id"]: row for row in json.loads(file["samples"])}
+        file, samples = files[key]
+        sample = samples.get(item["sample"])
+        if not sample or not file["digest"] or item["sha"] != file["digest"]:
+            abort(409)
+        result.append({
+            "id": key, "sha": file["digest"], "path": file["path"],
+            "sample": sample["id"], "name": sample["name"],
+        })
+    return result
+
+
+def progress_path(identifier):
+    # Keep autosaves separate from immutable manual versions, but in the
+    # same directory so all uploads and published bytes count against quota.
+    return PROJECTS / ("progress-" + identifier)
+
+
+def current_progress(db, key):
+    ensure_progress(db)
+    db.execute("BEGIN IMMEDIATE")
+    row = db.execute("SELECT payload FROM progress WHERE key=?", (key,)).fetchone()
+    return json.loads(row["payload"]) if row else {}
+
+
+def remove_progress_files(previous, keep=None):
+    for blob in (previous, previous.get("data")):
+        if blob and blob != keep:
+            try:
+                progress_path(blob["id"]).unlink(missing_ok=True)
+            except OSError:
+                app.logger.warning("Unable to remove superseded progress blob")
+
+
+@app.post("/api/progress")
+def save_progress():
+    body = request.get_json()
+    if (
+        not isinstance(body, dict)
+        or not valid_key(body.get("key"))
+        or "previous" not in body
+        or (body["previous"] is not None and not valid_key(body["previous"]))
+        or not isinstance(body.get("name"), str)
+        or not body["name"].strip() or len(body["name"]) > 512
+        or not isinstance(body.get("active"), str)
+        or len(body["active"]) > 1024
+        or any(type(body.get(k)) is not int or not 0 <= body[k] <= 2**31 - 1
+               for k in ("samples", "plots", "gates"))
+    ):
+        abort(400)
+    key = body["key"]
+    head = progress_blob(body.get("head"))
+    data = progress_blob(body["data"]) if "data" in body else None
+    if data and data["id"] == head["id"]:
+        abort(400)
+    with database() as db:
+        previous = current_progress(db, key)
+        if previous.get("id") != body["previous"]:
+            return jsonify(error="progress_conflict"), 409
+        spaces.check_quota(home(), 0)
+        result = {k: body[k] for k in ("key", "name", "active", "samples", "gates", "plots")}
+        result.update(head, stamp=now(), sources=progress_sources(db, body.get("sources")))
+        uploads = [head]
+        if data:
+            result["data"] = data
+            if previous.get("data") == data:
+                path = progress_path(data["id"])
+                if not path.is_file() or path.stat().st_size != data["size"]:
+                    abort(409)
+            else:
+                uploads.append(data)
+        for blob in uploads:
+            part = PROJECTS / (blob["id"] + ".part")
+            if progress_path(blob["id"]).exists() or not part.is_file() or part.stat().st_size != blob["size"]:
+                abort(409)
+            with part.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != blob["sha"]:
+                    abort(409)
+        # No consumer can discover the new blobs before the row commits.
+        # Roll back moves on failure, leaving the previous save readable.
+        moved = []
+        try:
+            for blob in uploads:
+                part = PROJECTS / (blob["id"] + ".part")
+                path = progress_path(blob["id"])
+                part.rename(path)
+                moved.append((part, path))
+            db.execute("""
+                INSERT INTO progress(key, head_id, data_id, updated, payload) VALUES(?,?,?,?,?)
+                ON CONFLICT(key) DO UPDATE SET head_id=excluded.head_id, data_id=excluded.data_id,
+                    updated=excluded.updated, payload=excluded.payload
+            """, (key, head["id"], data and data["id"], time.time_ns(), json.dumps(result)))
+            db.commit()
+        except Exception:
+            for part, path in reversed(moved):
+                path.rename(part)
+            raise
+    remove_progress_files(previous, keep=data)
+    return jsonify(result)
+
+
+@app.get("/api/progress/<identifier>")
+def download_progress(identifier):
+    if not valid_key(identifier):
+        abort(404)
+    with database() as db:
+        ensure_progress(db)
+        if not db.execute(
+            "SELECT 1 FROM progress WHERE head_id=? OR data_id=?", (identifier, identifier)
+        ).fetchone():
+            abort(404)
+    try:
+        return send_file(progress_path(identifier), mimetype="application/octet-stream", conditional=False)
+    except FileNotFoundError:
+        # A concurrent checkpoint/discard can supersede the requested ID.
+        abort(404)
+
+
+@app.post("/api/progress/<key>/discard")
+def discard_progress(key):
+    body = request.get_json()
+    if not valid_key(key) or not isinstance(body, dict) or not valid_key(body.get("previous")):
+        abort(400)
+    with database() as db:
+        previous = current_progress(db, key)
+        if previous.get("id") != body["previous"]:
+            return jsonify(error="progress_conflict"), 409
+        db.execute("DELETE FROM progress WHERE key=?", (key,))
+    remove_progress_files(previous)
+    return jsonify(ok=True)
 
 
 @app.post("/api/finish/<key>")
