@@ -1,0 +1,18 @@
+[package]
+name = "flow-project"
+default-run = "flow-project"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flow-core = { path = "../flow-core" }
+arrow-array = "60"
+arrow-schema = "60"
+arrow-ipc = "60"
+rusqlite = { version = "0.40", features = ["bundled", "fallible_uint", "backup", "blob"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }

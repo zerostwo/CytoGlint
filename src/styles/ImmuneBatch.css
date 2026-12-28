@@ -1,0 +1,253 @@
+dialog.immune-batch {
+  padding: 0;
+  width: min(980px, 96vw);
+  max-height: 92dvh;
+  border: 1px solid #99b5c7;
+  background: white;
+  color: #203e55;
+  border-radius: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 18px 60px #112d4655;
+}
+dialog.immune-batch[open] {
+  display: flex;
+  flex-direction: column;
+}
+.immune-batch::backdrop {
+  background: #19354e50;
+}
+.immune-batch :is(header, footer, .ib-tools, .ib-row) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  flex-wrap: wrap;
+}
+.immune-batch header {
+  padding-block: 3px;
+  background: #eaf3f8;
+  font-size: 13px;
+  border-bottom: 1px solid #c6d6e1;
+}
+.immune-batch header span,
+.immune-batch footer span {
+  flex: 1;
+  color: #496a7f;
+  min-width: 120px;
+}
+.immune-batch :is(button, select) {
+  font: inherit;
+}
+.immune-batch select {
+  color: inherit;
+  background: white;
+  border: 1px solid #b4cbd9;
+  border-radius: 3px;
+  padding: 2px 4px;
+  height: 24px;
+  max-width: 165px;
+}
+.immune-batch .button,
+.well-dialog .well-refit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #b4cbd9;
+  min-height: 24px;
+  padding: 2px 7px;
+  background: white;
+  border-radius: 3px;
+  color: #224b65;
+  cursor: pointer;
+}
+.immune-batch .button.primary,
+.well-dialog .well-refit {
+  background: #00796e;
+  color: white;
+  border-color: #00796e;
+}
+.well-dialog .well-refit {
+  margin-top: 12px;
+}
+.immune-batch :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.immune-batch .ib-tools label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.immune-batch .ib-tools label:last-of-type {
+  margin-left: auto;
+}
+.immune-batch .ib-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(285px, 1fr);
+  min-height: 0;
+  height: min(525px, 68dvh);
+  border-block: 1px solid #c6d6e1;
+}
+.immune-batch .ib-scroll,
+.immune-batch aside {
+  overflow: auto;
+}
+.immune-batch table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  text-align: right;
+}
+.immune-batch :is(td, th) {
+  padding: 3px 6px;
+  border-bottom: 1px solid #dae5ec;
+}
+.immune-batch thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #edf3f7;
+  color: #36566b;
+}
+.immune-batch th:nth-child(2) {
+  text-align: left;
+}
+.immune-batch tbody tr {
+  cursor: pointer;
+}
+.immune-batch tr:hover {
+  background: #f2f8fb;
+}
+.immune-batch tr[aria-selected="true"] {
+  background: #e1f4f1;
+  box-shadow: inset 3px 0 #00857b;
+}
+.immune-batch th button {
+  padding: 0;
+  border: none;
+  display: block;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  width: 100%;
+  text-align: left;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.immune-batch small {
+  display: block;
+  font-weight: 400;
+  color: #537185;
+  font-size: 11px;
+}
+.immune-batch [data-status="ready"] {
+  color: #0668a5;
+}
+.immune-batch [data-status="added"] {
+  color: #007367;
+}
+.immune-batch aside {
+  padding: 9px;
+  background: #f5f9fb;
+  border-left: 1px solid #c6d6e1;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.immune-batch .ib-row {
+  padding: 4px 0 0;
+  justify-content: space-between;
+}
+.immune-batch p {
+  margin: 5px 0;
+}
+.immune-batch .ib-review {
+  width: 100%;
+  min-height: 29px;
+}
+.immune-batch .ib-error {
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+}
+.immune-batch [role="alert"],
+.immune-batch [data-status="failed"] {
+  color: #a43d09;
+}
+.workbench button.ib-resume {
+  background: #ddf5ef;
+  color: #006d63;
+  border: 1px solid #9ccfc5;
+  border-radius: 3px;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+@media (max-width: 740px) {
+  .immune-batch .ib-content {
+    display: flex;
+    flex-direction: column;
+    height: 64dvh;
+  }
+  .immune-batch .ib-scroll,
+  .immune-batch aside {
+    flex: 1;
+  }
+  .immune-batch footer span {
+    flex-basis: 100%;
+  }
+  .immune-batch footer {
+    justify-content: flex-end;
+  }
+  .immune-batch .pop-cloud {
+    max-width: 300px;
+  }
+}
+.workbench dialog.immune-batch table :is(th, td) {
+  font: 12px/1.35 var(--ff-font, Arial, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: #17394f;
+  padding: 3px 6px;
+  background: transparent;
+  text-align: right;
+}
+.workbench dialog.immune-batch table th:nth-child(2) {
+  text-align: left;
+  font-weight: 600;
+}
+.workbench dialog.immune-batch table [data-status="failed"] {
+  color: #a34918;
+}
+.workbench dialog.immune-batch table [data-status="added"] {
+  color: #00685e;
+}
+.workbench dialog.immune-batch table [data-status="ready"] {
+  color: #075e98;
+}
+.immune-batch .ib-percent {
+  position: relative;
+}
+.ib-percent i {
+  display: block;
+  position: absolute;
+  right: 0;
+  top: 24%;
+  height: 52%;
+  background: #bee6e3;
+  opacity: 0.65;
+}
+.ib-percent span {
+  position: relative;
+}
+.immune-batch .ib-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.immune-batch .ib-next {
+  white-space: nowrap;
+}

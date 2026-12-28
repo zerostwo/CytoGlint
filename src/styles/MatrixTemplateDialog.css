@@ -1,0 +1,38 @@
+.tree-command-dialog.matrix-template[open] {
+  width:min(96vw,630px);
+  max-height:94dvh;
+  display:flex;
+  flex-direction:column;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+.matrix-template section { min-height:0; overflow:auto; padding:7px 9px; }
+.matrix-template .mt-row, .matrix-template .mt-source, .matrix-template .mt-basis {
+  display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:5px; overflow-wrap:anywhere;
+}
+.matrix-template .mt-row b { width:90px; }
+.matrix-template .mt-row button { border-color:#b7cbda; gap:4px; }
+.matrix-template header span, .matrix-template .mt-source span {
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; flex:1; text-align:right;
+}
+.matrix-template .mt-source { padding:4px; background:#ecf3f7; }
+.matrix-template .mt-source span { text-align:left; }
+.matrix-template .mt-source select { width:min(370px,100%); }
+.matrix-template .mt-basis { margin-top:9px; color:#344f64; }
+.matrix-template .mt-basis strong { margin-left:auto; color:#006d61; }
+.matrix-template .planned-matrix { max-height:min(35vh,320px); }
+.matrix-template .planned-matrix [data-diff] { color:#006458; background:#dcf2ee; font-weight:600; }
+.matrix-template .planned-matrix small { font-weight:400; }
+.matrix-template .mt-note,.matrix-template [role=status],.matrix-template [role=alert] {
+  margin-top:6px; color:#496479; overflow-wrap:anywhere;
+}
+.matrix-template [role=alert],.matrix-template .mt-warning b { color:#83460c; }
+.matrix-template footer .mt-stage { color:#fff; background:#00776c; border-color:#00776c; }
+.matrix-template footer .mt-stage:hover:enabled { background:#00594f; }
+@media(max-width:520px) {
+  .matrix-template .mt-row { display:grid; grid-template-columns:1fr 1fr; }
+  .matrix-template .mt-row b { width:auto; grid-column:span 2; }
+  .matrix-template .mt-row button { min-width:0; justify-content:center; white-space:normal; height:auto; min-height:24px; }
+  .matrix-template .mt-source select { min-width:0; }
+  .matrix-template .mt-source span { flex-basis:100%; }
+}

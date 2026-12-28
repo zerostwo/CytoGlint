@@ -1,0 +1,75 @@
+dialog.lf-dialog {
+  width:min(574px,96vw);max-width:98vw;max-height:94dvh;overflow:auto;
+  margin:auto;box-sizing:border-box;padding:0;border:1px solid #a4b9cb;border-radius:3px;
+  color:var(--ff-text,#1b384f);background:white;font:12px/1.4 var(--ff-font,Arial,sans-serif);
+  box-shadow:0 10px 32px #12304b3d;
+}
+.lf-dialog::backdrop{background:#152b4336}
+.lf-dialog :is(header,.lf-tabs,.lf-path,.lf-progress,footer,.lf-edit label) {
+  display:flex;align-items:center;gap:4px;padding:4px 7px;min-width:0;
+}
+.lf-dialog header{background:var(--ff-header,#e8f0f6);border-bottom:1px solid var(--ff-border,#bed0de)}
+.lf-dialog header strong,.lf-path :is(select,strong),.lf-edit label input,.lf-progress progress{flex:1;min-width:0}
+.lf-dialog :is(input,select,button:not(.gm-menu *)) {
+  min-width:0;min-height:var(--ff-row,24px);box-sizing:border-box;font:inherit;color:inherit;
+  border:1px solid var(--ff-border,#c1d2e0);border-radius:2px;background:white;padding:2px 6px;
+}
+.lf-dialog button:not(.gm-menu *) {
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer;
+}
+.lf-dialog svg{flex:none}
+.lf-dialog button:disabled{cursor:default;opacity:.5}
+.lf-dialog :is(header,.lf-path,.lf-tabs) button{background:none;border-color:transparent}
+.lf-dialog button:enabled:hover,.lf-matches a:hover{color:#155583;background:#e7f3fb}
+.lf-dialog button[aria-pressed=true]{color:#085b94;background:#dfeffb;border-color:#bad6eb}
+.lf-dialog .lf-tabs{flex-wrap:wrap;gap:2px;border-bottom:1px solid #dce6ef}
+.lf-dialog .lf-pick{margin-right:auto;font-weight:600;color:#075e67}
+.lf-dialog .lf-path {gap:3px;padding-block:5px}
+.lf-path label {
+  display:flex;align-items:center;background:white;gap:4px;
+  border:1px solid var(--ff-border,#bfd0df);border-radius:2px;padding-left:5px;width:30%;
+}
+.lf-dialog .lf-path input {border:none;width:100%;padding-inline:2px;min-height:22px}
+.lf-list,.lf-folders,.lf-matches {max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+.lf-list,.lf-folders {height:min(260px,44dvh);border-top:1px solid #dde7ef}
+.lf-dialog .lf-row,.lf-dialog .lf-folders button{
+  display:flex;justify-content:flex-start;text-align:left;width:100%;gap:6px;
+  border:none;border-radius:0;border-bottom:1px solid #ebeff4;padding:4px 9px;
+}
+.lf-dialog .lf-row[aria-pressed=true]{box-shadow:inset 3px 0 #00776c}
+.lf-dialog .lf-row svg:first-child,.lf-dialog .lf-folders svg:first-child{color:#2e709d}
+.lf-dialog :is(.lf-row,.lf-folders button):has(>svg:last-child) svg:first-child{color:#a6731b;fill:#ffedbf}
+.lf-dialog :is(.lf-row,.lf-folders button)>span,.lf-path :is(strong,select) {
+  min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lf-dialog time,.lf-dialog small{font-size:11px;color:#526a7c;font-variant-numeric:tabular-nums}
+.lf-dialog .lf-row small {min-width:66px;text-align:right}
+.lf-dialog .lf-empty,.lf-dialog .lf-intro,.lf-dialog .lf-edit,.lf-dialog .lf-matches{
+  display:grid;gap:7px;padding:10px;overflow-wrap:anywhere;
+}
+.lf-dialog .lf-matches a{display:flex;align-items:center;gap:4px;text-decoration:none;color:#175b88;padding:4px}
+.lf-dialog .lf-edit label,.lf-dialog .lf-edit .lf-path{padding:0}
+.lf-dialog .lf-log-row{display:flex;gap:3px 12px;flex-wrap:wrap;padding:5px 8px;border-bottom:1px solid #e1ebf2}
+.lf-log-row span{margin-left:auto;font-size:11px}
+.lf-log-row[data-status=done] span{color:#007061}
+.lf-log-row[data-status=failed] span{color:#a13326}
+.lf-log-row div{flex-basis:100%;overflow-wrap:anywhere}
+.lf-dialog footer {background:#f3f7fa;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid #c9d7e2}
+.lf-dialog footer small:first-child {margin-right:auto}
+.lf-dialog footer button.lf-confirm:enabled {background:#00756c;color:white;border-color:#006b64}
+.lf-dialog footer button[data-lf-action=trash] {color:#a0362e}
+.lf-dialog :is([role=alert],[role=status]){padding:4px 8px;overflow-wrap:anywhere}
+.lf-dialog [role=alert]{color:#9c2924;background:#fff4ee}
+.lf-dialog [role=status]{color:#0a655f}
+.hosted .ff-explorer .dock-heading:has(.local-folder-launch){gap:1px;padding-inline:4px}
+.hosted .ff-explorer .dock-heading:has(.local-folder-launch) button{padding-inline:3px}
+.hosted .ff-explorer .dock-heading strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ff-library .ff-library-tools:has(.local-folder-launch){flex-wrap:wrap}
+@media(max-width:490px){
+  .lf-row time{display:none}
+  .lf-dialog :is(.lf-tabs,footer){gap:2px;padding-inline:3px}
+  .lf-dialog :is(.lf-tabs,footer) button{padding-inline:4px;gap:2px}
+  .lf-dialog .lf-tabs:has(.lf-files) .lf-pick{font-size:0;gap:0}
+}
+
+.lf-dialog .lf-donor{white-space:normal;overflow-wrap:anywhere;text-align:left}

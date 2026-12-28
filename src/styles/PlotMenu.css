@@ -1,0 +1,479 @@
+.plot-menu .plot-menu-gate {
+  min-width: 0;
+  padding: 3px 0 4px;
+  border-bottom: 1px solid var(--ff-border);
+}
+.plot-menu .plot-menu-gate strong {
+  min-width: 0;
+  flex: 1;
+  color: #075e58;
+  padding-left: 3px;
+}
+.plot-menu .plot-menu-gate select {
+  width: 41%;
+  min-width: 0;
+}
+.plot-menu .plot-menu-gate button {
+  flex: none;
+}
+.plot-menu :is(.name-with-cd, .name-group-with-cd) {
+  padding-inline: 3px;
+  white-space: nowrap;
+}
+.plot-menu .plot-gate-display {
+  flex-wrap: wrap;
+  padding: 0 0 4px;
+  border-bottom: 1px solid var(--ff-border);
+}
+.plot-gate-display label {
+  cursor: pointer;
+  min-height: var(--ff-row);
+  padding-inline: 3px;
+}
+.plot-gate-display input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--ff-action);
+}
+.plot-menu .plot-gate-display button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding-inline: 5px;
+  white-space: nowrap;
+}
+.plot-menu .plot-gate-display [data-gate-label] {
+  flex: none;
+}
+.plot-menu .plot-gate-display i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #0002;
+  border-radius: var(--ff-radius);
+}
+.plot-gate-palette {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.plot-menu .plot-gate-palette > div:first-child {
+  gap: 3px;
+}
+.plot-menu .plot-gate-palette button[type="button"][aria-pressed] {
+  display: grid;
+  place-items: center;
+  color: white;
+  padding: 0;
+  border-color: #0002;
+}
+.plot-menu .plot-gate-palette button[aria-pressed]:hover {
+  outline: 1px solid var(--ff-text);
+  outline-offset: 1px;
+}
+.plot-gate-palette input[type="color"] {
+  width: 30px;
+  height: var(--ff-row);
+  padding: 0 2px;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  cursor: pointer;
+}
+.plot-gate-palette [data-gate-hex] {
+  min-width: 0;
+  width: 82px;
+}
+.plot-gate-palette [aria-invalid="true"] {
+  outline: 1px solid #bd3824;
+}
+.plot-menu .plot-gate-palette button[type="submit"]:enabled {
+  background: var(--ff-action);
+  border-color: var(--ff-action);
+  color: white;
+}
+.plot-menu .plot-menu-document button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.plot-menu .plot-menu-document button[aria-pressed="true"] {
+  color: #005e59;
+  background: #d8f2ea;
+  border-color: #88bcb3;
+}
+.plot-menu.plot-menu-populations {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(270px, 96vw);
+  padding: 4px;
+  max-height: min(440px, calc(100dvh - 16px));
+  overflow: hidden;
+}
+.plot-menu.plot-menu-populations > strong {
+  flex: none;
+  background: var(--ff-header);
+  margin: -4px -4px 3px;
+  padding: 4px 8px;
+}
+.plot-menu-populations > .plot-parent-search {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 2px 5px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--ff-border);
+  border-radius: 2px;
+  margin: 0 0 3px;
+}
+.plot-menu.plot-menu-populations .plot-parent-list {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.plot-parent-list > [role=status] { display:block; padding:4px 6px }
+.plot-menu.plot-menu-populations .plot-parent-list > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  border: none;
+  background: white;
+}
+.plot-menu.plot-menu-populations .plot-parent-list > button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plot-menu.plot-menu-populations .plot-parent-list > button[aria-checked="true"] {
+  background: #dff1ef;
+  color: #065d57;
+}
+.plot-menu.plot-menu-populations .plot-parent-list > button:enabled:is(:hover, :focus-visible) {
+  background: #deedfa;
+}
+.plot-menu.plot-menu-populations small {
+  font-size: 11px;
+  color: #46637b;
+  font-variant-numeric: tabular-nums;
+}
+.plot-menu .plot-menu-gml button:first-child {
+  flex: 0.74;
+}
+.plot-menu .plot-menu-partition span {
+  flex: 1;
+  padding-left: 3px;
+  color: #46637b;
+}
+.plot-menu .plot-menu-partition button {
+  flex: none;
+}
+.plot-menu .plot-menu-partition kbd {
+  margin-left: 4px;
+  font: inherit;
+  color: #46637b;
+}
+
+.plot-menu > .plot-menu-title {
+  display: flex;
+  gap: 2px;
+  padding-block: 2px;
+}
+.plot-menu-title span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plot-menu > .plot-menu-title button {
+  display: grid;
+  place-items: center;
+  min-height: 21px;
+  flex: 0 0 23px;
+  padding: 2px;
+  background: transparent;
+  border-color: transparent;
+}
+.plot-menu > .plot-menu-title button[aria-pressed="true"] {
+  background: var(--ff-action, #007b70);
+  color: white;
+}
+
+.plot-menu .plot-output-split {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.plot-menu .plot-output-split > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-inline: 4px;
+  white-space: nowrap;
+  border-radius: var(--ff-radius) 0 0 var(--ff-radius);
+}
+.plot-menu .plot-output-split > button[data-plot-more] {
+  flex: 0 0 24px;
+  border-left: 0;
+  border-radius: 0 var(--ff-radius) var(--ff-radius) 0;
+}
+.plot-menu [data-plot-more][aria-expanded="true"] {
+  color: #075c96;
+  background: var(--ff-hover);
+}
+.plot-menu .plot-output-menu {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  justify-content: stretch;
+  width: max-content;
+  min-width: min(140px, calc(100vw - 8px));
+  max-width: calc(100vw - 8px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 0;
+  padding: 3px;
+  color: var(--ff-text);
+  background: white;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  box-shadow: 0 4px 14px #1b40532b;
+}
+.plot-menu .plot-output-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 4px 8px;
+  border: 0;
+  background: white;
+}
+.plot-menu .plot-output-menu button:enabled:is(:hover, :focus-visible) {
+  background: var(--ff-hover);
+  color: #075c96;
+  outline: none;
+}
+
+/* Keep the point, gate and export commands visible together at laptop heights. */
+.plot-menu.plot-commands {
+  width:min(326px,calc(100vw - 14px));
+  max-height:calc(100dvh - 14px);
+  grid-template-columns:minmax(0,1fr);
+  gap:2px;
+  padding:5px;
+  overscroll-behavior:contain;
+  font:12px/1.25 var(--ff-font);
+}
+.plot-menu.plot-commands > .plot-menu-title {
+  margin:-5px -5px 1px;
+  min-height:25px;
+  padding:1px 4px 1px 8px;
+}
+.plot-menu.plot-commands > div {min-width:0; gap:2px}
+.plot-menu.plot-commands :is(button,select):not(.plot-output-menu *) {
+  min-width:0; min-height:22px; padding:2px 4px;
+}
+.plot-menu.plot-commands button:not(.plot-output-menu *) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  background:transparent;
+  border-color:transparent;
+  line-height:1.2;
+}
+.plot-menu.plot-commands button svg {flex:none}
+.plot-menu.plot-commands button[aria-pressed=true]:not(.plot-output-menu *) {
+  background:#d8f0ed; color:#005f58; border-color:#a4d4ce;
+}
+.plot-menu.plot-commands button:enabled:is(:hover,:focus-visible,[aria-expanded=true]):not(.plot-output-menu *) {
+  background:var(--ff-hover); color:#075c96; border-color:#aac8de;
+}
+.plot-menu.plot-commands :is([role=toolbar],.plot-menu-range) button {
+  background:var(--ff-header); padding-inline:2px;
+}
+.plot-menu.plot-commands .plot-menu-range button:has(svg) {flex:0 0 27px}
+.plot-menu.plot-commands .plot-output {
+  padding-block:2px;
+  border-block:1px solid var(--ff-border);
+}
+.plot-menu.plot-commands .plot-output-split>button[data-plot-more]:not(:hover) {
+  border-left-color:var(--ff-border);
+}
+.plot-menu.plot-commands > .plot-menu-fields {
+  flex-wrap:wrap; gap:4px;
+}
+.plot-menu.plot-commands .plot-menu-fields label {
+  min-width:0; flex:1 1 95px; gap:2px; color:#3b637b;
+}
+.plot-menu.plot-commands .plot-menu-fields label:last-child:nth-child(3) {flex:0.85 1 87px}
+.plot-menu.plot-commands .plot-menu-fields select {
+  width:0; flex:1; padding-inline:2px; text-overflow:ellipsis;
+}
+.plot-menu.plot-commands :is(.plot-analysis-shortcuts,.plot-menu-signal,.plot-menu-style,.plot-clipboard) {
+  justify-content:flex-start;
+}
+.plot-menu.plot-commands :is(.plot-analysis-shortcuts,.plot-menu-signal,.plot-menu-style,.plot-clipboard) button {
+  justify-content:flex-start; text-align:left;
+}
+.plot-menu.plot-commands :is(.plot-menu-gate,.plot-menu-gml,.plot-analysis-shortcuts) {
+  padding:3px 0 0; border-top:1px solid var(--ff-border); border-bottom:0;
+}
+.plot-menu.plot-commands .plot-menu-gate strong {padding-block:1px}
+.plot-menu.plot-commands .plot-gate-display {
+  border:0; padding:0; gap:3px; background:#f3f7fb;
+}
+.plot-menu.plot-commands .plot-gate-display label {min-height:22px}
+.plot-menu.plot-commands .plot-gate-display [data-gate-label] {flex:0 0 25px}
+.plot-menu.plot-commands .plot-menu-gml button {color:#426178}
+@media (max-width:330px) {
+  .plot-menu.plot-commands :is(.plot-analysis-shortcuts,.plot-menu-signal,.plot-menu-style,.plot-clipboard) button svg {display:none}
+  .plot-menu.plot-commands [role=toolbar] {flex-wrap:wrap}
+}
+
+.plot-menu.plot-commands .plot-gate-batch {
+  padding-top:3px; border-top:1px solid var(--ff-border);
+}
+.plot-menu.plot-commands .plot-gate-batch strong {
+  flex:1; min-width:0; color:#075e58; padding-left:3px; line-height:1.2;
+}
+.plot-menu.plot-commands .plot-gate-batch button { flex:0 0 24px }
+.plot-menu.plot-commands .plot-gate-batch [data-review-gates] { color:#a1322b }
+.plot-menu.plot-commands .plot-gate-display [aria-pressed=mixed] {
+  background:linear-gradient(135deg,#d8f0ed 50%,white 50%); border-color:#a4d4ce;
+}
+.plot-menu.plot-commands .plot-gate-display i.gm-mixed {
+  background:linear-gradient(135deg,#607990 50%,white 50%);
+}
+
+.plot-menu.plot-commands > .plot-menu-title [data-rename-plot] {
+  flex: 1;
+  text-align: left;
+  font-weight: inherit;
+  padding-inline: 2px;
+}
+.plot-menu.plot-commands .plot-menu-title .plot-menu-name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.plot-menu-name input {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  height: 22px;
+  padding: 1px 4px;
+  font: inherit;
+}
+.plot-menu-name input[aria-invalid=true] { box-shadow: inset 0 0 0 1px #d45b45 }
+.plot-menu.plot-commands .plot-gate-batch[data-selected-count="1"] strong {
+  color: var(--ff-ink, var(--ff-text));
+  font-weight: normal;
+  padding-block: 1px;
+}
+.plot-menu .plot-gate-batch [data-color-rank] { font-variant-numeric: tabular-nums }
+.plot-menu.plot-commands .plot-menu-gate :is([data-rename-gate], [data-review-gate]) { flex: 0 0 24px }
+.plot-menu.plot-commands .plot-menu-gate strong { color: var(--ff-ink, #075e58) }
+
+/* One target and one command group per page. Keep the same menu geometry
+   for keyboard and pointer navigation, even at the edge of the sheet. */
+.plot-menu.plot-commands.context-panel {
+  width:min(258px,calc(100vw - 16px));
+  gap:1px;
+  grid-auto-rows:max-content;
+  scroll-padding-block:30px 5px;
+  padding:4px;
+}
+.plot-menu.plot-commands.context-panel > .plot-menu-title {
+  position:sticky;
+  top:-4px;
+  padding:2px 5px;
+  margin:-4px -4px 2px;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  min-height:29px;
+  z-index:1;
+  background:var(--ff-head);
+  border-bottom:1px solid var(--ff-hair);
+}
+.plot-menu.plot-commands.context-panel > .plot-menu-title > button:not([data-rename-plot]),
+.plot-menu.plot-menu-populations [data-context-back] {
+  flex:0 0 24px;
+  height:24px;
+}
+.plot-menu.plot-commands.context-panel > .plot-menu-title > span {flex:1;min-width:0}
+.plot-menu.plot-commands.context-panel > button,
+.plot-menu.plot-commands.context-panel :is(.context-tools,.plot-analysis-shortcuts,.plot-menu-signal,.plot-menu-style) > button {
+  justify-content:flex-start;
+  min-height:26px;
+  padding:3px 8px;
+  gap:7px;
+  text-align:start;
+  border-radius:3px;
+}
+.plot-menu.plot-commands.context-panel > button[data-open] > svg:last-child,
+.plot-menu.plot-commands.context-panel > button > :is(small,kbd) {
+  margin-inline-start:auto;
+}
+.plot-menu.plot-commands.context-panel > button > small {
+  overflow:hidden;
+  max-width:50%;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-size:11px;
+}
+.plot-menu.plot-commands.context-panel > button[data-open] > small + svg:last-child {margin-inline-start:0}
+.plot-menu.plot-commands.context-panel > button > kbd {font:11px var(--ff-font);color:var(--ff-muted)}
+.plot-menu.plot-commands.context-panel :is(.context-tools,.plot-menu-style,.plot-menu-signal,.plot-analysis-shortcuts) {
+  display:grid;
+  align-items:stretch;
+  grid-template-columns:minmax(0,1fr);
+  gap:1px;
+  padding:0;
+}
+.plot-menu.plot-commands.context-panel .context-tools button:not([data-new-logic]) {background:transparent}
+.plot-menu.plot-commands.context-panel :is(.plot-output,.plot-menu-signal,[data-open=gate],[data-open=plot]) {
+  border-top:1px solid var(--ff-hair);
+  padding-top:4px;
+  margin-top:2px;
+}
+.plot-menu.plot-commands.context-panel .plot-menu-range {
+  flex-wrap:wrap;
+  justify-content:flex-start;
+}
+.plot-menu.plot-commands.context-panel .plot-menu-range > button:first-child,
+.plot-menu.plot-commands.context-panel .plot-menu-range > button:nth-child(2) {flex:1 0 45%;min-height:26px}
+.plot-menu.plot-commands.context-panel .plot-menu-range > button[data-range-tool],
+.plot-menu.plot-commands.context-panel .plot-menu-range > button[data-plot-grid] {flex:1 0 22%;min-height:25px}
+.plot-menu.plot-commands.context-panel .plot-menu-fields label {
+  display:flex;
+  width:100%;
+  gap:5px;
+  padding:3px 2px;
+  white-space:nowrap;
+}
+.plot-menu.plot-commands.context-panel .plot-menu-fields select {min-width:0;flex:1}
+.plot-menu.plot-commands.context-panel button:is([data-review-gate],[data-review-gates]) {color:var(--ff-danger)}
+.plot-menu.plot-commands.context-panel button:is([data-review-gate],[data-review-gates]):enabled:hover {background:var(--ff-danger-bg)}
+.plot-menu.plot-commands.context-panel :is(button,input,select):focus-visible,
+.plot-menu.plot-commands.context-panel:focus-visible {
+  outline:2px solid var(--ff-focus);
+  outline-offset:-2px;
+}
+.plot-menu.plot-commands.context-panel .context-tools button:enabled:is(:hover,:focus-visible) {background:var(--ff-active)}
+.plot-menu.plot-commands.context-panel .plot-gate-batch {flex-wrap:wrap}
+.plot-menu.plot-commands.context-panel .plot-gate-display {gap:4px;padding:5px}
+.plot-menu.plot-commands.context-panel .plot-gate-display :is(button,label) {min-height:26px}
+.plot-menu.plot-commands.context-panel .plot-gate-display [data-gate-label] {flex:1 0 100%;justify-content:flex-start}
+.plot-menu.plot-commands.context-panel .plot-gate-display [data-gate-label]::after {content:attr(aria-label)}
+.plot-menu.plot-menu-populations > strong:has([data-context-back]) {display:flex;align-items:center;gap:4px}
+@media(pointer:coarse) {
+  .plot-menu.plot-commands.context-panel > button,.plot-menu.plot-commands.context-panel .context-tools button {min-height:32px}
+}

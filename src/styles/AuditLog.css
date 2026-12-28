@@ -1,0 +1,46 @@
+.ff-preferences .lot-settings-row .al-launch, .audit-log .al-tabs button {
+  display:inline-flex; align-items:center; gap:4px; min-height:24px;
+  border:1px solid var(--rule); border-radius:2px; background:#fff;
+  padding:2px 6px; color:#214662; font:inherit; cursor:pointer;
+}
+.ff-preferences .lot-settings-row .al-launch:hover, .audit-log .al-tabs button:hover {
+  background:#e2f1fc; color:#005990;
+}
+.ff-preferences .lot-settings-row .al-launch { margin-left:auto }
+dialog.ff-preferences.audit-log { width:min(1090px,96vw); max-width:96vw; overflow:auto; font:12px/1.35 var(--ff-font,Arial,sans-serif) }
+.audit-log .al-tabs {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:4px 7px;
+  background:#f3f7fa; border-bottom:1px solid var(--rule);
+}
+.audit-log .al-tabs button[aria-pressed=true] { background:#d8eeeb; color:#005d55; border-color:#8abbb9; font-weight:600 }
+.audit-log .al-tabs button.al-open { margin-left:auto }
+.audit-log .al-empty {
+  flex:1; display:grid; place-content:center; justify-items:center; gap:6px;
+  padding:16px; color:#49657b; text-align:center;
+}
+.audit-log .al-empty svg { color:#267b86 }
+.audit-log .al-empty strong { font-weight:600; color:#1a435c }
+.audit-log [role=alert] { color:#9e311f }
+.audit-log .fa-controls { gap:4px 6px }
+.audit-log .fa-controls i { flex-basis:100%; margin-block:-2px }
+.audit-log .fa-controls label { flex:1 1 145px; overflow:hidden }
+.audit-log .fa-controls input[type=date] { min-width:0; flex:1; font-variant-numeric:tabular-nums }
+.audit-log .fa-controls input[aria-invalid=true] { border-color:#a93624 }
+.audit-log .fa-controls .fa-search { flex:1.3 1 160px }
+.audit-log .fa-scroll td { max-width:430px; color:#213f57 }
+.audit-log .fa-scroll td[data-column=id] { white-space:nowrap }
+.audit-log .fa-scroll td[data-column=comments] { min-width:250px }
+.audit-log .fa-scroll th button { max-width:420px; overflow:hidden; text-overflow:ellipsis }
+.audit-log .fa-picker>div { max-height:65dvh; overflow:auto }
+.audit-log .fa-picker label { white-space:normal; overflow-wrap:anywhere }
+@media(max-width:700px) {
+  .audit-log .fa-controls { display:flex; gap:4px }
+  .audit-log .fa-controls i { display:none }
+  .audit-log .fa-controls label { flex-basis:45% }
+  .audit-log .fa-controls .fa-search { flex-basis:45% }
+  .audit-log .fa-controls :is(button,input,select), .audit-log .al-tabs button { padding-inline:4px }
+}
+@media(max-height:520px) {
+  .audit-log .fa-controls { max-height:35dvh; overflow:auto }
+  .audit-log .fa-scroll { min-height:72px }
+}

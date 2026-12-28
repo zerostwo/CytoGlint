@@ -1,0 +1,440 @@
+dialog.batch-analysis.bt-dialog {
+  width: min(1060px, 96vw);
+  font: 12px/1.35 var(--ff-font);
+  color: var(--ff-text);
+  font-variant-numeric: tabular-nums;
+}
+.bt-dialog .bt-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block: 5px;
+}
+.bt-dialog nav.bt-tools {
+  border-bottom: 1px solid var(--ff-border);
+  padding-bottom: 6px;
+}
+.bt-dialog .bt-tools label,
+.bt-dialog button,
+.bt-dialog .bt-columns > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bt-dialog .bt-tools button[aria-pressed="true"] {
+  color: white;
+  background: var(--ff-action);
+  border-color: var(--ff-action);
+}
+.bt-dialog button.bt-close {
+  padding: 2px;
+  min-height: 20px;
+  background: transparent;
+  border: none;
+}
+.bt-dialog .bt-gap {
+  flex: 1;
+}
+.bt-dialog small,
+.bt-dialog .bt-note {
+  color: #49647e;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.bt-dialog input[type="search"] {
+  width: 150px;
+}
+.bt-dialog .bt-tools select {
+  max-width: 205px;
+}
+.bt-dialog .bt-tools .ff-number input {
+  width: 80px;
+}
+.bt-dialog .bt-heat-controls {
+  margin-top: 6px;
+}
+.bt-dialog .bt-columns {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  max-height: 23vh;
+  overflow: auto;
+  padding: 4px;
+  background: #f4f7fa;
+}
+.bt-dialog .bt-columns > div {
+  padding: 2px 5px;
+  border: 1px solid #dae3ea;
+  background: white;
+}
+.bt-dialog .bt-columns button {
+  padding: 0 3px;
+  min-height: 18px;
+}
+.bt-dialog article.bt-scroll {
+  border: 1px solid var(--ff-border);
+  overflow: auto;
+  max-height: min(67vh, 650px);
+  overscroll-behavior: contain;
+  min-height: 110px;
+}
+.bt-dialog .bt-scroll th {
+  background: var(--ff-header);
+  z-index: 1;
+}
+.bt-dialog .bt-scroll th button {
+  border: 0;
+  padding: 0 1px;
+  background: none;
+  color: inherit;
+  min-height: 19px;
+  font-weight: 600;
+}
+.bt-dialog .bt-scroll th[aria-sort="ascending"],
+.bt-dialog .bt-scroll th[aria-sort="descending"] {
+  background: #d6e8f4;
+}
+.bt-dialog .bt-scroll td {
+  max-width: 230px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.bt-dialog .bt-scroll td:first-child,
+.bt-dialog .bt-scroll th:first-child {
+  width: 25px;
+  position: sticky;
+  left: 0;
+}
+.bt-dialog .bt-scroll td:first-child {
+  background: white;
+}
+.bt-dialog .bt-scroll td[data-number="true"] {
+  text-align: right;
+}
+.bt-dialog .bt-scroll tr:nth-child(even) {
+  background: #f6f9fc;
+}
+.bt-dialog .bt-scroll tr[aria-selected="false"] {
+  color: #647b8f;
+  background: #edf1f4;
+}
+.bt-dialog .bt-scroll tr:hover {
+  background: #e4f1ff;
+}
+.bt-dialog .bt-scroll p {
+  padding: 6px;
+}
+.bt-dialog .bt-heat svg {
+  display: block;
+  min-width: min(520px, 100%);
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.bt-dialog main > section {
+  max-height: 50vh;
+}
+.bt-dialog main > section label {
+  padding: 3px 6px;
+  border-radius: var(--ff-radius);
+}
+
+.bt-dialog .bt-heat[data-actual="true"] svg {
+  max-width: none;
+  min-width: 0;
+}
+.bt-dialog .bt-scroll :is(th, td) {
+  color: inherit;
+}
+.bt-dialog .bt-scroll th {
+  color: #28445c;
+}
+.bt-dialog .bt-tools small {
+  font-size: 11.5px;
+}
+.bt-dialog .bt-file {
+  position: relative;
+  padding: 3px 7px;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  background: #f7fafc;
+  overflow: hidden;
+}
+.bt-dialog .bt-file:focus-within {
+  outline: 2px solid #1682b8;
+}
+.bt-dialog .bt-file:hover {
+  background: var(--ff-hover);
+}
+.bt-dialog .bt-file input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.bt-dialog .bt-formula {
+  padding: 1px 6px 4px;
+  background: #f4f7fa;
+  border: 1px solid var(--ff-border);
+  margin-bottom: 5px;
+}
+.bt-dialog .bt-formula .bt-expression {
+  flex: 1;
+  min-width: 175px;
+  font-family: ui-monospace, monospace;
+}
+dialog.bt-dialog .bt-formula .bt-tools input.bt-expression[aria-invalid="true"] {
+  color: #9f261c;
+  border-color: #c06f68;
+  outline-color: #b14430;
+}
+.bt-dialog .bt-formula button.bt-confirm:enabled {
+  background: var(--ff-action);
+  color: white;
+}
+.bt-dialog .bt-formula [role="alert"] {
+  color: #a32e1d;
+}
+.bt-dialog .bt-formula output,
+.bt-dialog .bt-heat-formula {
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.bt-dialog .bt-formula ~ article.bt-scroll {
+  max-height: max(120px, min(58vh, 100dvh - 340px));
+}
+.bt-dialog .bt-formula .bt-tools button {
+  min-width: 23px;
+  justify-content: center;
+}
+
+.bt-dialog .bt-channel-picker,
+.bt-dialog .bt-progress {
+  padding: 3px 5px;
+  border: 1px solid var(--ff-border);
+  background: #f5f9fc;
+}
+.bt-dialog .bt-progress progress {
+  width: 100px;
+  accent-color: var(--ff-action);
+}
+.bt-dialog .bt-progress details {
+  color: #983a24;
+  overflow-wrap: anywhere;
+}
+.bt-dialog .bt-progress details > div {
+  max-height: 80px;
+  overflow: auto;
+}
+.bt-dialog .bt-progress summary {
+  cursor: pointer;
+}
+.bt-dialog .bt-progress ~ main .bt-formula ~ article.bt-scroll {
+  max-height: max(120px, min(51vh, 100dvh - 395px));
+}
+.bt-dialog .bt-columns label {
+  max-width: 265px;
+  overflow-wrap: anywhere;
+}
+
+.bt-dialog .bt-scroll tfoot :is(th, td) {
+  background: #eaf3f9;
+  border-top: 1px solid #ccdae5;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bt-dialog .bt-scroll tfoot th:first-child {
+  width: auto;
+  text-align: left;
+  padding-inline: 4px;
+  z-index: 1;
+}
+.bt-dialog .bt-views {
+  width: min(440px, 94vw);
+  font: inherit;
+  padding: 0;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--ff-border);
+}
+.bt-dialog .bt-views::backdrop {
+  background: #18385432;
+}
+.bt-dialog .bt-views header {
+  font: 600 12px/1.35 var(--ff-font);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 9px;
+  background: var(--ff-header);
+  border-bottom: 1px solid var(--ff-border);
+}
+.bt-views .bt-view-body {
+  padding: 6px 10px;
+}
+.bt-views .bt-view-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-block: 7px;
+  gap: 6px;
+}
+.bt-dialog .bt-views .bt-view-actions > select {
+  height: 100%;
+  background: white;
+  appearance: auto;
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  padding: 0;
+}
+.bt-views option {
+  padding: 4px 6px;
+}
+.bt-views .bt-view-actions > div {
+  display: grid;
+  gap: 3px;
+}
+.bt-views .bt-view-actions button {
+  justify-content: center;
+}
+.bt-views .bt-view-actions button:first-child:enabled {
+  background: var(--ff-action);
+  color: white;
+}
+.bt-views .bt-view-actions button:last-child:enabled,
+.bt-views [role="alert"] {
+  color: #9f261c;
+}
+.bt-views .bt-tools input,
+.bt-views .bt-tools span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bt-dialog .bt-views p.bt-note {
+  margin-block: 3px;
+}
+.bt-dialog .bt-views option:checked {
+  background: var(--ff-hover);
+  color: var(--ff-text);
+  font-weight: 600;
+}
+
+.bt-dialog .bt-tools .bt-fit-select,
+.bt-dialog .bt-fit-controls select {
+  max-width: min(310px, 45vw);
+}
+.bt-dialog .bt-heat-status {
+  display: block;
+  margin-bottom: 4px;
+}
+.bt-dialog tr[data-fit-status]:not([data-fit-status="ok"]) td {
+  color: #72511d;
+  background-color: #fff9eb;
+}
+
+.bt-dialog input.bt-rank {
+  width: 78px;
+}
+.bt-dialog .bt-column-settings:empty {
+  display: none;
+}
+.bt-dialog .bt-column-settings input:not(.bt-rank) {
+  width: 200px;
+}
+
+/* Use the same margins as the docked heat maps. Keep the grid available
+   while dragging, including on smaller screens with wrapping controls. */
+dialog.batch-analysis.bt-dialog[data-table-dock][open] {
+  position: fixed;
+  inset: 66px 6px auto auto;
+  z-index: 135;
+  margin: 0;
+  width: clamp(400px, 45vw, 780px);
+  max-width: calc(100vw - 14px);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog.batch-analysis.bt-dialog[data-table-dock="left"][open] {
+  left: 6px;
+  right: auto;
+}
+dialog.batch-analysis[data-table-dock][open] > header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.bt-dialog[data-table-dock] .bt-grid-tools > small:last-child,
+.bt-dialog[data-table-dock] .bt-grid-body + .bt-tools > small:last-child {
+  display: none;
+}
+.bt-dialog .bt-grid-body .bt-scroll:is([data-dropping], [data-gate-drop]) {
+  outline: 2px dashed var(--ff-action);
+  outline-offset: -2px;
+}
+.bt-dialog .bt-grid-body .bt-scroll[data-gate-drop="cancel"] {
+  outline-color: #b77530;
+}
+.bt-dialog .bt-drop-guide {
+  color: #005f58;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11.5px;
+}
+.gate-drop-hint[data-mode="table"] {
+  background: #e2f6f1;
+  color: #005f58;
+  border-color: #6daea4;
+}
+@media (max-width: 650px) {
+  dialog.batch-analysis.bt-dialog[data-table-dock][open] {
+    top: auto;
+    bottom: 6px;
+    max-height: 57dvh;
+  }
+}
+
+.bt-dialog .bt-grid-body .bt-scroll[data-pin] {
+  container-type: inline-size;
+}
+@container (min-width: 425px) {
+  .bt-dialog .bt-grid-body .bt-scroll[data-pin] :is(td, th)[data-bt-col="0"] {
+    position: sticky;
+    left: var(--bt-first, 52px);
+    border-right: 1px solid var(--ff-border);
+    max-width: min(180px, 32cqi);
+    z-index: 1;
+  }
+  .bt-dialog .bt-grid-body .bt-scroll[data-pin] thead th[data-bt-col="0"] {
+    z-index: 3;
+  }
+  .bt-dialog .bt-grid-body .bt-scroll[data-pin] thead th[data-bt-col="0"] button {
+    display: block;
+    white-space: nowrap;
+    max-width: min(162px, 29cqi);
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .bt-dialog .bt-scroll[data-pin] tbody td[data-bt-col="0"]:not([data-bt-selected="true"]) {
+    background: #fff;
+  }
+  .bt-dialog .bt-scroll[data-pin] tbody tr:nth-child(even) td[data-bt-col="0"]:not([data-bt-selected="true"]) {
+    background: #f6f9fc;
+  }
+}
+.bt-dialog .bt-tools.bt-multi label {
+  display: grid;
+}
+.bt-dialog .bt-multi > div button + button {
+  margin-left: 3px;
+}

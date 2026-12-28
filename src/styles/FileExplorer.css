@@ -1,0 +1,58 @@
+.ff-explorer {
+  height:100%; width:100%; min-height:0; min-width:0; display:flex; flex-direction:column;
+  color:var(--ff-text); font:12px/1.3 var(--ff-font); overflow:hidden;
+}
+.hosted .ff-explorer .dock-heading {
+  min-height:calc(var(--ff-row) + 3px); gap:4px; background:#e7eef5;
+  border-bottom:1px solid var(--ff-border); padding:1px 4px 1px 8px;
+}
+.ff-explorer .dock-heading strong {flex:1}
+.ff-explorer button {
+  display:flex; align-items:center; justify-content:center; gap:4px; flex:none;
+  min-height:var(--ff-row); padding:1px 4px; border:none; border-radius:var(--ff-radius);
+  background:none; color:inherit; font:inherit; white-space:nowrap;
+}
+.ff-explorer button:disabled {opacity:.45}
+.ff-explorer button:enabled:hover {background:var(--ff-hover);color:#164e76}
+.ff-explorer svg {flex:none}
+.ff-explorer .fe-tools, .ff-explorer .fe-selection {
+  display:flex; flex:none; align-items:center; gap:2px; padding:4px;
+}
+.ff-explorer select {
+  min-width:0; flex:1; border:1px solid var(--ff-border); border-radius:var(--ff-radius);
+  font:inherit; color:inherit; background:white; height:var(--ff-row); text-overflow:ellipsis;
+}
+.ff-explorer .manager-search {margin:0 6px 4px}
+.ff-explorer .fe-tree {min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 3px}
+.ff-explorer .fe-tree button {width:100%; justify-content:flex-start; gap:3px}
+.ff-explorer .fe-tree button[aria-current=true] {color:#006a65; font-weight:700}
+.ff-explorer .fe-tree button[aria-selected=true] {background:#dcebf9; box-shadow:inset 2px 0 #237bae}
+.ff-explorer .fe-tree small {font-size:10.5px; font-weight:400; color:#536c82}
+.ff-explorer .fe-label, .ff-explorer .fe-selection span {
+  flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left;
+}
+.ff-explorer .fe-tree button > svg {color:#3d7099}
+.ff-explorer .fe-tree [data-kind=folder] > svg {color:#9a6b27; fill:#fae4b6}
+.ff-explorer .fe-tree [data-kind=revision] > svg {color:var(--ff-action)}
+.ff-explorer .fe-chevron {display:grid;place-content:center;width:14px;align-self:stretch;color:#456685;flex:none}
+.ff-explorer [aria-expanded=true] .fe-chevron svg {transform:rotate(90deg)}
+.ff-explorer .fe-selection {
+  margin-top:auto; border-top:1px solid var(--ff-border);
+  background:var(--ff-header); padding:2px 5px; font-size:11px;
+}
+.ff-explorer .fe-selection button {color:#005d93; font-weight:600}
+.ff-explorer [role=alert],.ff-explorer .fe-empty {padding:6px 8px;color:#506980;overflow-wrap:anywhere}
+.ff-explorer [role=alert] {color:#a33232}
+
+/* Keep a pointer on the same file through focus, double-click and contextmenu.
+   An alert uses the tree's trailing scroll space, preserving the scroll limit
+   without reserving a visible banner above or below a healthy directory. */
+.ff-explorer {--fe-feedback-size: 6.5em}
+.ff-explorer .fe-selection[aria-hidden=true] {visibility:hidden}
+.ff-explorer .fe-tree[data-feedback=false]:not(:empty)::after {
+  content:""; display:block; height:var(--fe-feedback-size);
+}
+.ff-explorer .fe-feedback {
+  flex:none; box-sizing:border-box; height:var(--fe-feedback-size); overflow:auto;
+  padding:6px 8px; overflow-wrap:anywhere;
+}

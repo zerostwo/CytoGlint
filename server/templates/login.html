@@ -1,0 +1,97 @@
+<!doctype html>
+{% set zh = request.accept_languages.best_match(['en','zh','zh-CN','zh-Hans'],default='en') != 'en' %}
+<html lang="{{ 'zh-CN' if zh else 'en' }}">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%2240%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%230867cc%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M24.7%207.6a13.4%2013.4%200%201%200%207.5%2019.8l-4.6-2.6a8.2%208.2%200%201%201-4.5-12.2Z%22%2F%3E%3Cpath%20fill%3D%22%23a1f5e9%22%20d%3D%22M29%205c1.3%206.7%202.3%207.7%208%209-5.7%201.3-6.7%202.3-8%209-1.3-6.7-2.3-7.7-8-9%205.7-1.3%206.7-2.3%208-9Z%22%2F%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2221%22%20r%3D%222%22%20fill%3D%22%23a1f5e9%22%2F%3E%3C%2Fsvg%3E">
+<title>{{ "登录" if zh else "Sign in" }} · CytoGlint</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root {
+  color-scheme:light;
+  --ink:#162231; --muted:#546478; --line:#d6dfe9; --edge:#899bb0;
+  --paper:white; --desk:#f2f6fb; --field:white; --focus:#086acf;
+  --fill:#075fbd; --hover:#034d9b; --error:#9c3026; --tint:#fff0ed;
+  --plot:#397fd1; --second:#1698b7;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; display:grid; place-items:center; min-height:100vh; min-height:100dvh; padding:24px 16px;
+  color:var(--ink); background:var(--desk);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",Arial,sans-serif;
+}
+.field{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;color:var(--plot)}
+main{
+  position:relative; width:min(400px,100%); padding:36px; border:1px solid var(--line);
+  border-radius:14px; background:var(--paper); box-shadow:0 14px 46px #25436e0f,0 2px 6px #25436e08;
+}
+header{display:flex;align-items:center;gap:13px;margin-bottom:28px}
+header svg{width:46px;height:46px;flex:none}
+h1{font-size:26px;letter-spacing:-.9px;line-height:1.12;font-weight:680;margin:0}
+header p{font-size:13px;color:var(--muted);margin:4px 0 0}
+label{display:block;font-size:14px;font-weight:550;margin-top:18px}
+input,button{
+  display:block; width:100%; min-height:44px; color:inherit; font:inherit; font-size:16px;
+  font-weight:400; background:var(--field); padding:9px 12px; border:1px solid var(--edge); border-radius:6px;
+}
+input{margin-top:6px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input:focus{border-color:var(--focus)}
+button{margin-top:26px;background:var(--fill);color:#fff;cursor:pointer;font-size:15px;font-weight:600;border-color:transparent}
+button:hover{background:var(--hover)}
+button:active{transform:translateY(1px)}
+[role=alert]{font-size:14px;overflow-wrap:anywhere;margin:18px 0 0;padding:9px 12px;color:var(--error);background:var(--tint);border-left:3px solid;border-radius:3px}
+@media(max-width:480px),(max-height:520px){
+  main{padding:26px 22px}header{margin-bottom:22px}body{padding:14px}
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;--ink:#edf2f9;--muted:#a9bbcf;--line:#414c5b;--edge:#8292a5;--paper:#22272e;
+    --desk:#161b21;--field:#191f26;--focus:#84bdff;--fill:#0865c6;--hover:#0756a9;
+    --error:#ffb4ab;--tint:#532d30;--plot:#56a9ff;--second:#3ac2d9;
+  }
+}
+@media(forced-colors:active){.field{display:none}button{border-color:ButtonText}}
+</style>
+</head>
+<body>
+<svg class="field" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="population" fill="currentColor">
+      {% for i in range(1,12) %}
+      <path d="M-18-72C31-79 98-53 107-6S91 62 39 68C-15 75-115 49-108-8C-104-47-65-65-18-72Z"
+            transform="scale({{0.18 + i*i*0.021}})" fill-opacity=".012"
+            stroke="currentColor" stroke-opacity="{{0.29-i*0.021}}" vector-effect="non-scaling-stroke"/>
+      {% endfor %}
+      {% for i in range(113) %}
+      <circle cx="{{ ((i*79)%179 - 89) * (i%7+2) / 3.1 }}" cy="{{ ((i*i*53)%127 - 63) * (i%11+2) / 5 }}"
+              r="{{ 1 + i%4*0.32 }}" opacity="{{ 0.16 + i%6*0.064 }}"/>
+      {% endfor %}
+    </g>
+  </defs>
+  <use href="#population" transform="translate(182 622) rotate(-43) scale(1.56 1.26)"/>
+  <use href="#population" transform="translate(352 382) rotate(-24) scale(.67 .62)" color="var(--second)"/>
+  <use href="#population" transform="translate(1212 246) rotate(-42) scale(1.72 1.17)"/>
+  <use href="#population" transform="translate(1335 510) rotate(-18) scale(.76 .65)" color="var(--second)"/>
+</svg>
+<main>
+<header>
+  <svg width="46" height="46" viewBox="0 0 40 40" aria-hidden="true">
+    <rect width="40" height="40" rx="10" fill="#0867cc"/>
+    <path fill="#fff" d="M24.7 7.6a13.4 13.4 0 1 0 7.5 19.8l-4.6-2.6a8.2 8.2 0 1 1-4.5-12.2Z"/>
+    <path fill="#a1f5e9" d="M29 5c1.3 6.7 2.3 7.7 8 9-5.7 1.3-6.7 2.3-8 9-1.3-6.7-2.3-7.7-8-9 5.7-1.3 6.7-2.3 8-9Z"/>
+    <circle cx="19" cy="21" r="2" fill="#a1f5e9"/>
+  </svg>
+  <div><h1>CytoGlint</h1><p>{{ "流式细胞分析" if zh else "Flow cytometry analysis" }}</p></div>
+</header>
+<form method="post">
+  <label>{{ "用户名" if zh else "Username" }}<input required autocomplete="username" name="username" autofocus maxlength="128"></label>
+  <label>{{ "密码" if zh else "Password" }}<input required type="password" name="password" autocomplete="current-password" maxlength="512"></label>
+  {% if error %}
+  <p role="alert">{% if zh and error == "Incorrect username or password." %}用户名或密码错误。{% elif zh and error == "Too many attempts. Try again in two minutes." %}尝试次数过多，请在两分钟后重试。{% else %}{{ error }}{% endif %}</p>
+  {% endif %}
+  <button type="submit">{{ "登录 CytoGlint" if zh else "Sign in to CytoGlint" }}</button>
+</form>
+</main>
+</body>
+</html>

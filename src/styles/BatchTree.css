@@ -1,0 +1,140 @@
+.experiment-panel .tree-views {
+  container-type: inline-size;
+  font:
+    12px/1.3 system-ui,
+    sans-serif;
+}
+.tree-views nav {
+  z-index: 1;
+}
+.tree-views nav button {
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 3px;
+  min-height: 25px;
+  font-size: 11px;
+}
+.tree-views nav button[data-drop] {
+  background: #d0ede7;
+  outline: 1px solid #007c75;
+  outline-offset: -1px;
+}
+.tree-views div button[aria-pressed="true"] {
+  background: #dcecf8;
+  box-shadow: inset 3px 0 #007c75;
+}
+.tree-views div [role="alert"],
+.view-tree-tip {
+  display: block;
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+  color: #00746d;
+  font-size: 11px;
+}
+.tree-views div [role="alert"] {
+  color: #8b3c14;
+}
+.view-tree-menu strong {
+  display: block;
+  padding: 3px 7px;
+  background: #ebf2f7;
+}
+.view-tree-dialog strong {
+  overflow-wrap: anywhere;
+}
+@container (width < 238px) {
+  .tree-views nav button {
+    padding: 4px 2px;
+    gap: 2px;
+  }
+}
+@container (width < 218px) {
+  .tree-views nav button:not(:last-child) svg {
+    display: none;
+  }
+}
+.view-tree-dialog .view-template {margin-block:6px;overflow-wrap:anywhere;color:var(--ff-text)}
+.view-tree-dialog .view-template details {padding:5px 7px;margin-top:6px;background:#eff7fa;max-height:min(27vh,200px);overflow:auto}
+.view-tree-dialog .view-template summary {cursor:pointer;font-weight:600}
+.view-tree-dialog .view-template small {font-size:11px}
+
+/* Use the parent workspace palette for the list and both tree portals. */
+.ff-studio #experiment-manager .tree-views {
+  border-color: var(--ff-hair);
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+}
+.ff-studio #experiment-manager .tree-views nav {background: var(--ff-head)}
+.ff-studio #experiment-manager .tree-views button:is(:enabled:hover,[aria-expanded=true],[aria-pressed=true],[data-drop]) {
+  background: var(--ff-active);
+  color: var(--ff-ink);
+}
+.ff-studio #experiment-manager .tree-views button[aria-pressed=true] {box-shadow: inset 3px 0 var(--ff-blue)}
+.ff-studio #experiment-manager .tree-views button[data-drop] {outline-color: var(--ff-blue)}
+.ff-studio .tree-views div small {color: var(--ff-muted)}
+.ff-studio .view-tree-tip {color: var(--ff-blue)}
+.ff-studio :is(.view-tree-menu,.view-tree-dialog) {
+  --ff-header: var(--ff-head);
+  --ff-text: var(--ff-ink);
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+  font: 12px/1.35 var(--ff-font);
+}
+.ff-studio[data-theme=dark] :is(.view-tree-menu,.view-tree-dialog) {color-scheme: dark}
+.ff-studio .view-tree-menu button {min-height: 22px; background: transparent}
+.ff-studio .view-tree-menu strong,
+.ff-studio .view-tree-dialog :is(header,footer,.view-template details) {background: var(--ff-head)}
+.ff-studio .view-tree-menu kbd,
+.ff-studio .view-tree-dialog small {color: var(--ff-muted)}
+.ff-studio .view-tree-menu button:enabled:is(:hover,:focus-visible) {background: var(--ff-active)}
+.ff-studio :is(.tree-views,.view-tree-menu,.view-tree-dialog) button:focus-visible {
+  outline: 1px solid var(--ff-blue);
+  outline-offset: -1px;
+}
+.ff-studio[data-theme=dark] :is(.view-tree-dialog,.tree-views) [role=alert] {color: #ffba93}
+.ff-studio .view-tree-dialog {
+  width: min(366px, calc(100vw - 16px));
+  max-height: 92dvh;
+}
+.ff-studio .view-tree-dialog form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 90dvh;
+}
+.ff-studio .view-tree-dialog header {font-weight: 600}
+.ff-studio .view-tree-dialog form > div {padding: 7px 8px; overflow: auto}
+.ff-studio .view-tree-dialog form > div > label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ff-studio .view-tree-dialog :is(input,select) {
+  flex: 1;
+  min-width: 0;
+  height: 23px;
+  padding: 2px 5px;
+  font: inherit;
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border: 1px solid var(--ff-hair);
+  border-radius: 2px;
+}
+.ff-studio .view-tree-dialog .view-template {margin-bottom: 0}
+.ff-studio .view-tree-dialog footer {flex-wrap: wrap}
+.ff-studio .view-tree-dialog footer button {
+  padding: 2px 8px;
+  min-height: 22px;
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+  color: var(--ff-ink);
+}
+.ff-studio .view-tree-dialog footer button[type=submit] {
+  background: var(--ff-active);
+  border-color: var(--ff-blue);
+  font-weight: 600;
+}
+.ff-studio .view-tree-dialog footer button:enabled:hover {
+  background: var(--ff-active);
+  border-color: var(--ff-blue);
+}

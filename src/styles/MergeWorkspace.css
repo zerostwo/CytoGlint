@@ -1,0 +1,236 @@
+dialog.ff-preferences.merge-workspace {
+  width: min(948px, 96vw);
+  max-height: 94dvh;
+  overflow: auto;
+  color: var(--ff-ink, #203c52);
+  font-variant-numeric: tabular-nums;
+}
+.merge-workspace > :is(header, footer) {
+  position: sticky;
+  z-index: 3;
+}
+.merge-workspace > header {
+  top: 0;
+}
+.merge-workspace > footer {
+  bottom: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.merge-workspace > header > span,
+.merge-workspace > footer > span {
+  flex: 1;
+  min-width: 100px;
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+}
+.merge-workspace header strong,
+.merge-workspace .mw-success,
+.merge-workspace footer button,
+.merge-workspace .mw-entry,
+.mw-destination {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.merge-workspace .mw-entry,
+.mw-destination {
+  flex-wrap: wrap;
+  gap: 7px 12px;
+}
+.merge-workspace fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 9px;
+}
+.merge-workspace .mw-entry label,
+.bt-dialog .mw-destination label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  flex: 1 0 auto;
+}
+.merge-workspace .mw-entry .mw-destination {
+  flex: 2 1 390px;
+}
+.merge-workspace .mw-entry label > :is(input, select),
+.bt-dialog .mw-destination label > :is(input, select) {
+  flex: 1;
+  min-width: 105px;
+  width: 146px;
+  max-width: none;
+  border: 1px solid var(--ff-hair, #b1c6d6);
+  height: 25px;
+  padding: 2px 5px;
+  border-radius: 2px;
+  background: var(--ff-paper, white);
+  color: var(--ff-ink, inherit);
+  font: inherit;
+}
+.merge-workspace .mw-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: var(--ff-chrome, #f2f7fa);
+  color: var(--ff-muted, #41617b);
+  font-size: 11.5px;
+  padding: 5px 9px;
+  border-top: 1px solid var(--ff-hair, #cedeeb);
+}
+.merge-workspace .mw-scroll {
+  overflow: auto;
+  max-height: 44dvh;
+  padding: 0;
+}
+.merge-workspace .mw-scroll table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: auto;
+}
+.merge-workspace .mw-scroll :is(td, th) {
+  max-width: 230px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 7px;
+  height: 26px;
+  text-align: left;
+  font-size: 11.5px;
+  color: inherit;
+  border-bottom: 1px solid var(--ff-hair, #e2ebf1);
+}
+.merge-workspace .mw-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ff-head, #e8f0f6);
+  font-weight: 600;
+}
+.merge-workspace .mw-scroll :is(td, th):first-child {
+  width: 27px;
+  text-align: center;
+  padding-inline: 5px;
+}
+.merge-workspace .mw-scroll :is(td, th):nth-child(2) {
+  width: 35px;
+}
+.merge-workspace .mw-scroll :is(td, th):nth-child(n + 6) {
+  text-align: right;
+}
+.merge-workspace .mw-scroll input[type="checkbox"] {
+  vertical-align: middle;
+  margin: 0;
+  accent-color: var(--ff-blue, #087c70);
+}
+.merge-workspace .mw-rows tr:nth-child(even) {
+  background: var(--ff-chrome, #f6f9fb);
+}
+.merge-workspace .mw-rows tr:has(input:enabled) {
+  cursor: pointer;
+}
+.merge-workspace .mw-rows tr[aria-selected="false"] {
+  color: var(--ff-muted, #718598);
+}
+.merge-workspace .mw-rows tr:has(input:enabled):hover {
+  background: var(--ff-active, #e5f5f3);
+}
+dialog.ff-preferences.merge-workspace footer button {
+  gap: 5px;
+  align-items: center;
+  min-height: 25px;
+}
+dialog.ff-preferences.merge-workspace footer button.secondary {
+  background: var(--ff-paper, white);
+  color: var(--ff-ink, #23425b);
+  border: 1px solid var(--ff-hair, #b5c9d7);
+  padding: 3px 10px;
+}
+dialog.ff-preferences.merge-workspace footer button.secondary:hover {
+  background: var(--ff-active, #e1eef8);
+}
+dialog.ff-preferences.merge-workspace button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.merge-workspace [role="alert"] {
+  color: #983c1f;
+}
+.merge-workspace .mw-success {
+  color: var(--ff-ink, #006b60);
+}
+.merge-workspace progress {
+  accent-color: var(--ff-blue, #087c70);
+  width: 88px;
+  height: 9px;
+}
+.bt-dialog .mw-destination {
+  margin: 5px 0;
+}
+.bt-dialog .mw-destination label {
+  flex: 0 1 auto;
+}
+@media (max-width: 640px) {
+  .merge-workspace .mw-entry .mw-destination {
+    flex-basis: 100%;
+  }
+  .merge-workspace .mw-entry label {
+    min-width: 100%;
+  }
+  .merge-workspace .mw-entry label > :is(input, select) {
+    flex: 0 1 calc(100% - 103px);
+  }
+}
+
+.mw-destination .mw-notice {
+  flex-basis: 100%;
+  color: #894208;
+  font-size: 11px;
+}
+
+.ff-studio dialog.ff-preferences.merge-workspace {
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+  color: var(--ff-ink);
+}
+.ff-studio dialog.merge-workspace[data-details="true"] {
+  width: min(1110px, 96vw);
+}
+.ff-studio dialog.merge-workspace > :is(header, footer) {
+  background: var(--ff-chrome);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.ff-studio dialog.merge-workspace header button,
+.ff-studio dialog.merge-workspace .mw-entry label {
+  color: inherit;
+}
+.ff-studio dialog.merge-workspace header button:enabled:hover,
+.ff-studio dialog.merge-workspace footer button.mw-details[aria-pressed="true"] {
+  background: var(--ff-active);
+  border-color: var(--ff-blue);
+}
+.ff-studio dialog.merge-workspace footer button.mw-start {
+  background: var(--ff-blue);
+  color: var(--ff-paper);
+}
+.ff-studio dialog.merge-workspace footer button.mw-start:enabled:hover {
+  filter: brightness(.92);
+}
+.ff-studio dialog.merge-workspace :is(button, input, select, .mw-scroll):focus-visible {
+  outline: 2px solid var(--ff-blue);
+  outline-offset: -2px;
+}
+.ff-studio[data-theme="dark"] dialog.merge-workspace {
+  color-scheme: dark;
+}
+.ff-studio[data-theme="dark"] .merge-workspace :is([role="alert"], .mw-notice) {
+  color: #ffb492;
+}
+
+.merge-workspace[data-complete="true"] .mw-scroll tr > :first-child {
+  display: none;
+}

@@ -1,0 +1,223 @@
+dialog.paper-plot-editor {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  border: 1px solid var(--ff-action, #007b70);
+  color: #193e59;
+  background: white;
+  font:
+    12px/1.35 Arial,
+    sans-serif;
+  box-shadow: 0 4px 18px #132e4529;
+}
+dialog.paper-plot-editor::backdrop {
+  background: rgb(23 50 75 / 10%);
+}
+.paper-live > header,
+.paper-live > [role="toolbar"],
+.paper-live > footer {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  background: #f1f6fa;
+  padding: 2px 4px;
+  gap: 1px;
+}
+.paper-live > header {
+  background: #d7ede9;
+  border-bottom: 1px solid #a5cfc8;
+}
+.paper-live > header strong,
+.paper-live > footer strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paper-live > header strong {
+  flex: 1 1 auto;
+  padding-left: 4px;
+}
+.paper-live > [role="toolbar"] {
+  padding-inline: 1px;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-bottom: 1px solid #d5e2ec;
+}
+.paper-live > :is(header, [role="toolbar"]) button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  width: 24px;
+  height: 23px;
+  flex-shrink: 0;
+  font: inherit;
+}
+.paper-live > :is(header, [role="toolbar"]) svg {
+  width: 15px;
+  height: 15px;
+}
+.paper-live > :is(header, [role="toolbar"]) button:enabled:hover {
+  background: #c1dfef;
+  color: #0a4c73;
+}
+.paper-live > :is(header, [role="toolbar"]) button:disabled {
+  opacity: 0.45;
+}
+.paper-live > [role="toolbar"] button[aria-pressed="true"],
+.paper-live > header button.paper-done {
+  background: var(--ff-action, #007b70);
+  color: white;
+}
+.paper-live > [role="toolbar"] button[data-repeat=true] {
+  outline: 2px solid #1868bb;
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 2px white;
+}
+.paper-live > header button.paper-done {
+  width: auto;
+  padding-inline: 8px;
+}
+.paper-live > footer {
+  border-top: 1px solid #d5e2ec;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  gap: 6px;
+}
+.paper-live > footer span {
+  white-space: nowrap;
+  color: #415f76;
+}
+.paper-live > [role="alert"] {
+  max-height: 65px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: #973e0c;
+  padding: 4px;
+}
+.paper-live-view > .plot-canvas-host.has-axes {
+  display: grid;
+  height: var(--paper-side);
+  min-height: 0;
+  min-width: 0;
+  place-items: center;
+  contain: strict;
+}
+.paper-live-view canvas {
+  position: absolute;
+  inset: 0;
+}
+.paper-settings {
+  display: flex;
+  gap: 4px;
+  padding: 2px 6px;
+  border-bottom: 1px solid #d5e2ec;
+}
+.paper-settings button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 3px;
+  background: #eef5fa;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.paper-settings button:first-child { flex: 1; }
+.paper-settings span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.paper-settings button:is(:hover, [aria-expanded=true]):enabled {
+  color: #005f54;
+  background: #d8f0ea;
+}
+.paper-live[data-menu=tools] .report-context.report-actions { width: 272px; }
+.paper-live[data-menu=tools] .report-context [role=group]:nth-last-child(-n+3) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.paper-live .report-context .report-choice {
+  display: inline-block;
+  width: 16px;
+  color: #006e66;
+  font-weight: bold;
+}
+.paper-live[data-menu=gating] .report-context.report-actions { width: 258px; }
+.paper-live .report-context button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  background: white;
+  font: inherit;
+}
+@media print {
+  dialog.paper-plot-editor {
+    display: none !important;
+  }
+}
+
+.paper-live > header .paper-identity {
+  flex: none;
+  max-width: 30%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  color: #075853;
+  background: #effaf7;
+  font-variant-numeric: tabular-nums;
+}
+.paper-live-view:focus-visible {
+  outline: 2px solid #007875;
+  outline-offset: -2px;
+}
+@media screen {
+  /* This dialog is portalled outside the parent report. Only theme its
+     controls and menu. The plotted background remains the source format. */
+  body:has(.ff-studio[data-theme=dark]) dialog.paper-plot-editor {
+    --pp-ink: #edf2f9;
+    --pp-edge: #495260;
+    --pp-panel: #282e36;
+    --pp-field: #303741;
+    --pp-active: #24466a;
+    --pp-link: #97c8ff;
+    color: var(--pp-ink);
+    background: var(--pp-panel);
+    border-color: var(--pp-edge);
+    & .paper-live > :where(header,footer,[role=toolbar],.paper-settings),
+    & .report-context.report-actions {
+      background: var(--pp-panel);
+      color: var(--pp-ink);
+      border-color: var(--pp-edge);
+    }
+    & .paper-live > header, & .paper-settings button { background: var(--pp-field); }
+    & .paper-live .report-context [role=group] { border-color: var(--pp-edge); }
+    & .paper-live .report-context button { background: transparent; }
+    & .paper-live > header .paper-identity,
+    & .paper-live > :is(header,[role=toolbar],.paper-settings,.report-context) button:enabled:is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true]) {
+      background: var(--pp-active);
+      color: var(--pp-link);
+    }
+    & .paper-live > footer span { color: #b4c3d7; }
+    & .paper-live > [role=alert] { color: #ffcf9d; }
+    & .paper-live .report-choice { color: var(--pp-link); }
+  }
+}

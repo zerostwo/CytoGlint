@@ -1,0 +1,121 @@
+.plot-frame > button.workspace-legend {
+  position: absolute;
+  cursor: move;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  z-index: 5;
+  touch-action: none;
+  color: inherit;
+  box-shadow: none;
+}
+.workspace-legend:focus-visible,
+.workspace-legend[aria-expanded="true"] {
+  outline: 1px solid #007f77;
+}
+.legend-menu-slot {
+  display: contents;
+}
+.plot-tile .plot-population .workspace-layer-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+.workspace-layer-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 17px;
+  min-width: 16px;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  font: inherit;
+  color: #05665e;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.workspace-layer-tools button:hover {
+  background: #d6efea;
+}
+.plot-tile > .ps-grid.ps-overlay.expanded {
+  height: var(--ps-height) !important;
+  max-height: none;
+}
+.ff-report .ff-overlay button.overlay-ok {
+  background: #006f65;
+  color: white;
+  border-color: #006f65;
+}
+.ff-report .ff-overlay button.overlay-apply {
+  color: #005f57;
+  border-color: #8bbeb7;
+}
+
+.ff-report.workspace-overlay-dialog {
+  width: min(990px, 96vw);
+  padding: 0 10px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.workspace-overlay-dialog > header.report-actions {
+  z-index: 3;
+  gap: 6px;
+  padding: 4px 8px;
+  color: #153b54;
+}
+.workspace-overlay-dialog > header.report-actions button {
+  padding: 3px;
+  display: flex;
+}
+.workspace-overlay-dialog .ff-overlay {
+  margin: 0;
+  border: 0;
+}
+.workspace-overlay-dialog .ff-overlay .report-actions {
+  padding-block: 5px;
+}
+.workspace-overlay-dialog .ff-overlay .overlay-toggle {
+  display: none;
+}
+.ff-report .ff-overlay button.overlay-ok:enabled:hover {
+  background: #005950;
+}
+
+.plot-tile[data-overlay-drop] {
+  outline: 2px solid var(--ff-action, #007c75);
+  outline-offset: -2px;
+  position: relative;
+}
+.plot-tile[data-overlay-drop]::after {
+  content: attr(data-overlay-drop);
+  position: absolute;
+  inset: 1px 1px auto 1px;
+  padding-inline: 5px;
+  line-height: 20px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #035c56;
+  background: #d5f1ea;
+  pointer-events: none;
+  z-index: 5;
+}
+.plot-tile[data-overlay-blocked] {
+  outline-color: #b77530;
+}
+.plot-tile[data-overlay-blocked]::after {
+  color: #704312;
+  background: #fff1da;
+}
+
+.ff-studio[data-theme=dark] .plot-tile[data-overlay-drop]::after {
+  background: var(--ff-active);
+  color: var(--ff-ink);
+}
+.ff-studio[data-theme=dark] .plot-tile[data-overlay-blocked]::after {
+  background: #47351f;
+  color: #ffd7a3;
+}

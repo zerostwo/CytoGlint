@@ -1,0 +1,188 @@
+/* One fixed frame per panel, whether the two quick rails are shown or hidden. */
+.bi-grid-window .bi-plot-stage {
+  --rail: 12px;
+  --frame: var(--bivariate-plot-size,200px);
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-rows:24px var(--frame);
+  align-items:center;
+  gap:0 2px;
+  padding:0 2px calc(var(--rail) + 3px);
+  --frame-left:calc((100% - var(--frame) - var(--rail) - 2px) / 2);
+}
+.bi-grid-window .bi-plot-stage > .bi-thumbnail {
+  grid-area:2/1/3/-1;
+  margin-left:var(--frame-left);
+  margin-right:0;
+}
+.bi-grid-window .bi-panel-tools { display:flex; align-items:center; gap:1px; }
+.bi-grid-window .bi-panel-tools .bivariate-options { display:flex; gap:1px; flex-wrap:nowrap; margin:0; }
+.bi-grid-window .bi-panel-tools .bivariate-options .button {
+  display:inline-flex; gap:1px; white-space:nowrap; min-width:0; min-height:18px; height:18px;
+  padding:0 3px; font-size:10px; line-height:1; border:1px solid transparent;
+  color:var(--ff-text); background:transparent; border-radius:var(--ff-radius);
+}
+.bi-grid-window .bi-panel-tools .button:enabled:hover { background:var(--ff-hover); border-color:var(--ff-border); }
+.bi-grid-window .bi-panel-tools svg { flex:none; }
+.bi-grid-window .bi-plot-stage:has(.bivariate-quick-direction) .bi-panel-tools .button { padding-inline:1px; }
+.bi-grid-window .bi-panel-tools .button svg,
+.bi-grid-window .bi-plot-stage:has(.bivariate-quick-direction) .bi-tool-name { display:none; }
+.bi-grid-window .bi-plot-stage:has(.bivariate-quick-direction) .bi-panel-tools svg { display:block; }
+.bi-grid-window .bivariate-quick-direction {
+  color:var(--ff-text); font:10px/1 var(--ff-font); font-variant-numeric:tabular-nums;
+}
+.bi-grid-window .bivariate-quick-direction label {
+  display:flex; align-items:center; gap:1px; height:17px; padding-inline:1px;
+  background:var(--ff-header); color:#456882; border-radius:var(--ff-radius);
+}
+.bi-grid-window .bivariate-quick-direction b { color:var(--ff-action); font-size:10px; }
+.bi-grid-window .bivariate-quick-direction label .ff-number { width:34px; font-size:10px; }
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label .ff-number input {
+  width:100%; min-height:15px; height:15px; font:10px/15px var(--ff-font);
+  font-variant-numeric:tabular-nums; border:0; background:transparent; border-radius:1px; padding:0 1px;
+}
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label .ff-number input:focus { background:white; outline:1px solid var(--ff-action); }
+.bi-grid-window .bivariate-quick-direction .ff-number-display { inset-inline:1px; }
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label .ff-number input[aria-invalid=true] { background:#ffeced; color:#9d2430; }
+.bi-grid-window .bivariate-quick-controls {
+  display:flex; position:absolute; align-items:center; gap:7px; touch-action:none;
+  background:var(--ff-header); color:#456882; user-select:none;
+}
+.bi-grid-window .vertical .bivariate-quick-controls {
+  flex-direction:column; width:var(--rail); height:var(--frame);
+  top:24px; left:calc(var(--frame-left) + var(--frame) + 2px);
+}
+.bi-grid-window .horizontal .bivariate-quick-controls {
+  width:var(--frame); height:var(--rail); left:var(--frame-left); bottom:1px;
+}
+.bi-grid-window .bivariate-quick-controls button {
+  flex:none; width:var(--rail); height:var(--rail); display:grid; place-items:center;
+  min-width:0; min-height:0; padding:0; color:inherit; background:transparent; border:none; border-radius:var(--ff-radius);
+}
+.bi-grid-window .bivariate-quick-controls button:enabled:hover { background:var(--ff-hover); color:var(--ff-action); }
+.bi-grid-window .bivariate-quick-controls button[data-held]:enabled {
+  color:white;
+  background:var(--ff-action);
+}
+.bi-grid-window .bivariate-quick-direction:has([data-dragging]) label {
+  background:#ddf2ee;
+  box-shadow:inset 0 0 0 1px var(--ff-action);
+}
+.bi-grid-window .bivariate-quick-controls button span {
+  background:currentColor; width:5px; height:7px; clip-path:polygon(100% 0,100% 100%,0 50%);
+}
+.bi-grid-window .horizontal .bivariate-quick-controls button:last-child span { transform:rotate(180deg); }
+.bi-grid-window .vertical .bivariate-quick-controls button:first-child span { transform:rotate(90deg); }
+.bi-grid-window .vertical .bivariate-quick-controls button:last-child span { transform:rotate(-90deg); }
+.bi-grid-window .bivariate-quick-track {
+  position:relative; flex:1; min-width:0; min-height:0; width:100%; height:100%; touch-action:none; cursor:pointer;
+}
+.bi-grid-window .bivariate-quick-track::before { position:absolute; content:""; inset:0 -7px; }
+.bi-grid-window .vertical .bivariate-quick-track::before { inset:-7px 0; }
+.bi-grid-window .bivariate-quick-track[aria-disabled=true] { opacity:.45; cursor:default; }
+.bi-grid-window .bivariate-quick-track:focus-visible { outline:1px solid var(--ff-action); }
+.bi-grid-window .bivariate-quick-thumb,.bi-grid-window .bivariate-quick-zero {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:14px; height:100%; border:1px solid #56859e; border-radius:1px; background:#94b6cd;
+}
+.bi-grid-window .vertical .bivariate-quick-thumb { height:14px; width:100%; }
+.bi-grid-window .bivariate-quick-zero { border:0; background:#526b7f; width:2px; }
+.bi-grid-window .vertical .bivariate-quick-zero { height:2px; width:100%; }
+.bi-grid-window .bivariate-quick-track[aria-disabled=false]:is(:hover,:focus-visible,[data-dragging]) .bivariate-quick-thumb {
+  border-color:var(--ff-action); background:var(--ff-action);
+}
+.bi-grid-window .bivariate-quick-direction:has([data-dragging]) .ff-number input:disabled { color:var(--ff-action); opacity:1; }
+
+.bi-grid-window .bivariate-parameters .bi-signal-only { min-height:19px; height:19px; padding:0 4px; font-size:11px; color:var(--ff-action); }
+.bi-grid-window [data-bivariate-axis-editor] { min-width:0; border:1px solid var(--ff-border); border-radius:var(--ff-radius); }
+.bi-grid-window .bi-panel-tools .bi-tool-name { margin-right:2px; }
+
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label { gap:1px; }
+.bi-grid-window .bi-plot-stage .bi-panel-tools .button { flex:none; }
+.bi-grid-window .bi-plot-stage:has(.bivariate-quick-direction) .bi-panel-tools .button { width:21px; justify-content:center; padding:0; }
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction { min-width:0; }
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label:focus-within .ff-number { z-index:1; }
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label .ff-number input:focus { width:76px; position:absolute; right:0; top:50%; transform:translateY(-50%); }
+.bi-grid-window .bi-plot-stage .bivariate-quick-direction label .ff-number:focus-within { height:15px; }
+.bi-grid-window .bivariate-content .bi-grid-body .bivariate-matrix { flex-basis:310px; }
+.bi-grid-window .bi-grid-body .bivariate-matrix>h3 { line-height:20px; }
+.bi-grid-window .bi-grid-body .bivariate-matrix .bi-matrix-help { display:inline-block; margin:0 0 4px; }
+.bi-grid-window .bi-grid-body .bivariate-matrix .bi-matrix-help[open] { display:block; }
+.bi-grid-window .bi-grid-body .bivariate-matrix>label { display:block; }
+
+.bi-grid-window .bi-plot-stage:has(.bi-quick-warning) .bi-panel-tools { visibility:hidden; }
+.bi-grid-window .bi-quick-warning {
+  position:absolute; top:3px; left:3px; padding-inline:3px; white-space:nowrap;
+  border-radius:var(--ff-radius); background:#ffeced; color:#9d2430; line-height:17px;
+}
+
+/* The compensation editor shares the plot dialog palette. Leave the
+   measurement canvas, event colors and selected region outline intact. */
+.workbench.hosted.ff-studio .bivariate-modal:not([data-plots-only]) {
+  & :is(.bivariate-panel,.bi-grid-body,.bi-panel-tools,.bivariate-matrix,.bivariate-matrix-scroll,.bivariate-matrix h3) {
+    background: var(--ff-paper);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+  & :is(.bivariate-matrix th,.ordinary-slider,.bivariate-quick-direction label) {
+    background: var(--ff-head);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+  & .bivariate-matrix td { border-color: var(--ff-hair); }
+  & .bivariate-matrix td[data-spillover-active] {
+    background: var(--ff-active);
+    box-shadow: inset 0 0 0 1px var(--ff-blue);
+  }
+  & :is(.ordinary-slider output,.bi-matrix-help summary,.bivariate-quick-direction b) { color: var(--ff-blue); }
+  & .ordinary-slider input[type=range] {
+    background-image: linear-gradient(var(--ff-rail-track),var(--ff-rail-track));
+    --thumb: var(--ff-rail-thumb);
+    --edge: var(--ff-rail-thumb);
+  }
+  & .ordinary-slider input[type=range]:enabled:is(:hover,:focus-visible,:active) {
+    --thumb: var(--ff-blue);
+    --edge: var(--ff-blue);
+  }
+  & .bivariate-quick-controls {
+    color: var(--ff-muted);
+    background: transparent;
+  }
+  & .bivariate-quick-controls button[data-held]:enabled {
+    color: white;
+    background: var(--ff-rail-active);
+  }
+  & .bivariate-quick-direction:has([data-dragging]) label { background: var(--ff-active); }
+  & .bivariate-quick-direction label :is(.ff-number,input:not([aria-invalid=true])) {
+    color: var(--ff-ink);
+    background: transparent;
+  }
+  & .bivariate-quick-direction label input:not([aria-invalid=true]):focus {
+    background: var(--ff-paper);
+    color: var(--ff-ink);
+  }
+  & .bivariate-quick-track::before {
+    background: var(--ff-rail-track);
+    border-radius: 2px;
+    height: 3px;
+    top: calc(50% - 1.5px);
+  }
+  & .vertical .bivariate-quick-track::before {
+    height: auto;
+    width: 3px;
+    top: -7px;
+    left: calc(50% - 1.5px);
+  }
+  & .bivariate-quick-thumb {
+    width: 15px;
+    height: 6px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--ff-rail-thumb);
+  }
+  & .vertical .bivariate-quick-thumb { width: 6px; height: 15px; }
+  & .bivariate-quick-track[aria-disabled=false]:is(:hover,:focus-visible,[data-dragging]) .bivariate-quick-thumb {
+    background: var(--ff-blue);
+  }
+}

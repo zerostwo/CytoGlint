@@ -1,0 +1,1 @@
+These three synthetic calibration examples were created for the isolated build. The original examples were absent from the build snapshot. The polynomial is x² + 2x + 2. MESF uses a factor of 10. The four-parameter logistic curve has A=1000, B=1.5, C=5 and D=10.

@@ -1,0 +1,177 @@
+dialog.ff-preferences.plot-export {
+  width: min(690px, 96vw);
+  max-height: 94vh;
+  overflow: auto;
+  font-size: 12px;
+  color: #213f58;
+}
+.plot-export header span {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+.plot-export fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.plot-export .px-choices,
+.plot-export .px-options,
+.plot-export label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.plot-export .px-choices,
+.plot-export .px-options {
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  padding: 9px 12px 4px;
+}
+.plot-export .px-options {
+  padding: 4px 12px 8px;
+}
+dialog.plot-export .px-choices label {
+  gap: 6px;
+}
+dialog.plot-export .px-choices select.px-format {
+  width: 144px;
+}
+dialog.plot-export .px-choices select {
+  width: 90px;
+  max-width: none;
+  min-width: 75px;
+  font: inherit;
+  height: 25px;
+  color: inherit;
+  background: white;
+  padding: 1px 5px;
+  border: 1px solid #b6cada;
+  border-radius: 2px;
+}
+.plot-export .px-choices small {
+  color: #486780;
+  font-size: 11px;
+  margin-left: auto;
+}
+.plot-export .px-choices .px-paper {
+  display: grid;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.plot-export input[type="checkbox"] {
+  accent-color: #087c70;
+  vertical-align: middle;
+  margin: 0;
+  width: 13px;
+  height: 13px;
+}
+.plot-export .px-files {
+  max-height: min(42vh, 340px);
+  overflow: auto;
+  border-block: 1px solid #bccfdd;
+}
+.plot-export table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font: inherit;
+}
+dialog.plot-export :is(th, td) {
+  font-size: 11.5px;
+  color: #25475f;
+  padding: 4px 6px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 24px;
+  border-bottom: 1px solid #e3ecf3;
+}
+dialog.plot-export th {
+  background: #e8f0f6;
+  color: #2c4861;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.plot-export :is(td, th):first-child {
+  text-align: center;
+  width: 32px;
+}
+.plot-export :is(td, th):nth-child(2) {
+  width: 24%;
+}
+.plot-export :is(td, th):nth-child(3) {
+  width: 25%;
+}
+.plot-export tbody tr {
+  background: white;
+  cursor: pointer;
+}
+.plot-export tbody tr:nth-child(even) {
+  background: #f6f9fb;
+}
+.plot-export tbody tr:hover {
+  background: #e6f4f2;
+}
+dialog.plot-export td:last-child {
+  text-align: right;
+  direction: rtl;
+  color: #45647e;
+}
+.plot-export td small {
+  color: #536d84;
+  margin-left: 4px;
+  font-size: 10px;
+}
+.plot-export .px-empty {
+  text-align: center;
+  color: #567189;
+  margin: 15px;
+}
+dialog.ff-preferences.plot-export footer {
+  gap: 6px;
+}
+dialog.ff-preferences.plot-export footer button {
+  align-items: center;
+  gap: 4px;
+}
+dialog.ff-preferences.plot-export footer .secondary {
+  background: white;
+  color: #25475f;
+  border: 1px solid #b6c9d8;
+}
+dialog.ff-preferences.plot-export footer .secondary:hover {
+  background: #e1eef8;
+}
+dialog.ff-preferences.plot-export footer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.plot-export footer span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.plot-export footer [role="alert"] {
+  color: #9e3a23;
+}
+@media (max-width: 500px) {
+  .plot-export .px-choices small {
+    display: none;
+  }
+  .plot-export .px-choices,
+  .plot-export .px-options {
+    gap: 5px 9px;
+  }
+}
+
+dialog.plot-export tbody tr[aria-disabled] {
+  cursor: default;
+  background: #f1f4f6;
+}
+dialog.plot-export tbody tr[aria-disabled] td:last-child {
+  color: #944605;
+}

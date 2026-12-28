@@ -1,0 +1,271 @@
+.ncf-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  background: #f5f8fb;
+  color: #193650;
+  text-align: center;
+}
+.ncf-opening strong {
+  font-size: 18px;
+}
+.ncf-opening progress {
+  width: 100%;
+  accent-color: #05847b;
+}
+.ncf-origin {
+  border: none;
+  background: transparent;
+  color: #233c50;
+  display: flex;
+  align-items: center;
+  font: inherit;
+  gap: 12px;
+  cursor: pointer;
+}
+.ncf-origin strong,
+.ncf-diff {
+  color: #935412;
+  font-weight: 600;
+  background: #fff3db;
+}
+.ncf-origin strong {
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+.ncf-origin:hover strong {
+  text-decoration: underline;
+}
+.ncf-detail {
+  width: min(920px, 93vw);
+  max-height: 90vh;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: 0 8px 32px #142b4055;
+  overflow: auto;
+  padding: 0;
+  font:
+    12px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  color: #203b51;
+}
+.ncf-detail::backdrop {
+  background: #132c4280;
+}
+.ncf-detail > header,
+.ncf-detail > nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 9px;
+}
+.ncf-detail > header {
+  background: var(--ff-header);
+  border-bottom: 1px solid var(--ff-border);
+  color: var(--ff-text);
+  font-size: 12px;
+}
+.ncf-detail > header span {
+  color: #415e75;
+  font-size: 12px;
+}
+.ncf-detail > header button {
+  color: inherit;
+  margin-left: auto;
+  display: flex;
+}
+.ncf-detail > nav {
+  padding: 0 14px;
+  border-bottom: 1px solid #c9d5df;
+}
+.ncf-detail > nav button,
+.ncf-detail > header button {
+  padding: 5px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.ncf-detail > nav button {
+  color: #41617e;
+  border-bottom: 3px solid transparent;
+}
+.ncf-detail > nav button[aria-pressed="true"] {
+  color: #00776f;
+  font-weight: 600;
+  border-color: #00776f;
+}
+.ncf-info {
+  padding: 5px 10px;
+  color: #526c80;
+}
+.ncf-scroll {
+  padding: 7px 10px;
+  max-height: 61vh;
+  overflow: auto;
+}
+.ncf-scroll > p {
+  margin: 0 0 6px;
+  color: #6a501e;
+}
+.ncf-scroll > table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.ncf-scroll > table :is(td, th) {
+  border-bottom: 1px solid #dbe4ea;
+  padding: 3px 8px;
+}
+.ncf-scroll > table thead th {
+  background: #eef3f7;
+}
+.ncf-scroll > table th i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+}
+.ncf-export {
+  border: 0;
+  border-radius: 2px;
+  background: #00776f;
+  color: white;
+  padding: 4px 8px;
+  margin-top: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+.ncf-tips code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.hosted .workbench-titlebar .ncf-origin {
+  color: #d9f2f1;
+  font-size: 12px;
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+.hosted .workbench-titlebar .ncf-origin strong {
+  background: #ffe5a9;
+  color: #663f04;
+  font-weight: 600;
+}
+.hosted .workbench-titlebar .ncf-origin strong[data-match=true] {
+  color: #b1f1e2;
+  background: #244b56;
+}
+.hosted .workbench-titlebar:has(.ncf-origin) .workbench-file-actions {
+  margin-left: 0;
+}
+.hosted .axis-caption[data-short="true"] {
+  font-size: 10.5px;
+  gap: 2px;
+}
+.hosted .axis-caption[data-short="true"] small,
+.hosted .axis-caption[data-short="true"] svg {
+  display: none;
+}
+.hosted .axis-caption[data-short="true"] strong {
+  font-weight: 600;
+}
+@media (max-width: 1320px) {
+  .ncf-origin > span {
+    display: none;
+  }
+}
+
+.ncf-detail header select {
+  font: inherit;
+  max-width: 60%;
+  color: inherit;
+  min-height: var(--ff-row);
+  background: white;
+  padding: 2px 5px;
+  border: 1px solid var(--ff-border);
+  border-radius: 2px;
+}
+.ncf-export + .ncf-export {
+  margin-left: 8px;
+}
+
+/* The original plate and its acquisitions share one experiment manager. */
+.ncf-browser {flex: none}
+.ncf-summary {padding: 4px 9px 6px}
+.ncf-summary > b, .ncf-tree b, .source-acquisitions b {
+  display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+  font-size: 11.5px; font-weight: 550;
+}
+.ncf-summary small, .ncf-tree small {
+  font-size: 10.5px; color: #50687b; font-variant-numeric: tabular-nums;
+}
+.ncf-map {
+  display: grid; grid-template-columns: repeat(13, 1fr); align-items: center;
+  gap: 3px; margin: 4px auto; max-width: 211px; text-align: center;
+  color: #486682; font: 10px/1.2 Arial, sans-serif;
+}
+.ncf-map i, .ncf-map button {
+  aspect-ratio: 1; width: 100%; border-radius: 50%;
+  background: #e9eff4; border: 1px solid #cfdeea; padding: 0;
+}
+.ncf-map [data-group], .ncf-group-label [data-group] {--group: #4eab9e}
+.ncf-map [data-group="1"], .ncf-group-label [data-group="1"] {--group: #6699d5}
+.ncf-map [data-group="2"], .ncf-group-label [data-group="2"] {--group: #c99445}
+.ncf-map [data-group="3"], .ncf-group-label [data-group="3"] {--group: #9680bc}
+.ncf-group-label [data-group] {color:var(--group); fill:var(--group)}
+.ncf-map button {background: var(--group); border-color: #18314636; cursor: pointer}
+.ncf-map button:enabled:hover {background:#225471}
+.ncf-map button[aria-current=true] {
+  background:#183146; box-shadow:inset 0 0 0 1.5px white,0 0 0 1px #183146;
+}
+.ncf-summary .ncf-link {
+  display:flex; align-items:center; justify-content:center; gap:4px; width:100%;
+  border:1px solid #b4d6d3; border-radius:2px; margin:4px 0; padding:3px;
+  color:#00685f; background:#e7f6f3; font:inherit; cursor:pointer;
+}
+.ncf-tree :is(.ncf-tube, .ncf-group-label) {
+  display:flex; gap:5px; align-items:center; width:100%; padding:2px 5px;
+  background:transparent; border:none; cursor:pointer; color:#26475b;
+  text-align:left; min-height:20px;
+}
+.ncf-tree .ncf-tube {padding-left:14px}
+.ncf-tree .ncf-tube .tube-count {min-width:56px; text-align:right}
+.ncf-tree .ncf-tube:not(:has(.lucide-check)) {padding-right:22px}
+.ncf-tree .ncf-tube > span {min-width:23px; color:#476886; font-weight:600}
+.ncf-tree .ncf-tube b, .ncf-tree .ncf-group-label b {flex:1}
+.ncf-tree .ncf-group-label b {font-weight:650}
+.ncf-tree .ncf-group-label {background:#edf3f8}
+.ncf-tree .ncf-current > button {background:#d6eeea; box-shadow:inset 3px 0 #007c75; color:#005c55}
+.ncf-tree :is(.ncf-tube,.ncf-group-label):enabled:hover {background:#dcecf8}
+.ncf-tree .ncf-analysis {margin-left:21px; padding:2px 0 4px; border-left:1px solid var(--rule)}
+.ncf-tree .ncf-analysis .experiment-plot-node {padding-left:4px}
+.ncf-tree .ncf-analysis .experiment-models {padding:0 5px; display:flex; flex-wrap:wrap}
+.ncf-tree .ncf-analysis .experiment-models button {width:auto}
+.ncf-tree .ncf-analysis .experiment-gate {padding-left:14px}
+.ncf-tree .ncf-analysis .experiment-gate small {font-size:10.5px}
+.ncf-tree .ncf-analysis .sample-processing {padding-left:8px; color:#526b80}
+.ncf-tree .ncf-analysis .tree-organize {width:calc(100% - 12px)}
+.ncf-tree .ncf-analysis .analysis-node {padding-left:8px}
+.ncf-browser .dock-heading button {font-weight:600}
+:is(.ncf-tree, .ncf-browser) [aria-expanded=true] > .lucide-chevron-right {transform:rotate(90deg)}
+.ncf-detail nav {overflow-x:auto; white-space:nowrap}
+.ncf-detail .ncf-scroll > table :is(th,td) {
+  font:12px/1.35 var(--ff-font); color:var(--ff-text); font-variant-numeric:tabular-nums;
+}
+.ncf-detail .ncf-scroll > table thead th {font-weight:600; background:var(--ff-header)}
+.ncf-detail .ncf-scroll > table td.ncf-diff {color:#a6430a; font-weight:600}
+.ncf-scroll > table :is(th,td) {text-align:left}
+.ncf-scroll > table :is(th,td):nth-last-child(-n+3) {text-align:right}
+.ncf-tree .ncf-tube[draggable=true] {cursor:grab}
+.ncf-tree .ncf-group-label[data-well-drop=true] {
+  box-shadow:inset 0 0 0 2px #008278; background:#cdf1ea;
+}
+.ncf-tree .ncf-tube[data-group-gates=true] > span {color:#007366; text-decoration:underline dotted}

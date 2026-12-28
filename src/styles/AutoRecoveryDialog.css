@@ -1,0 +1,10 @@
+dialog.ff-preferences.transfer-dialog.auto-recovery {width:min(505px,95vw)}
+.auto-recovery .mt-content {padding:8px 0;overflow-wrap:anywhere}
+.auto-recovery .mt-content p {margin:5px 0}
+.auto-recovery .mt-content ul {padding:0; margin:5px 0; border:1px solid #c3d1e0}
+.auto-recovery li {display:flex;justify-content:space-between; gap:10px; padding:4px 6px}
+.auto-recovery li:nth-child(odd) {background:#edf4fa}
+.auto-recovery li b {font-weight:600; color:#794005}
+.auto-recovery footer .mt-cancel {margin-left:auto}
+.experiment-tree .experiment-sample > summary span[data-manual-compensation],
+.experiment-tree .experiment-group > summary span[data-manual-compensation] {font-weight:750;color:#774300}

@@ -1,0 +1,156 @@
+/* The single-file dialog is portalled to body, outside the studio palette. */
+body:has(.ff-studio[data-theme=dark]) > dialog.ff-preferences.gate-archive {
+  --ff-paper:#22272e; --ff-chrome:#282e36; --ff-head:#303741;
+  --ff-ink:#edf2f9; --ff-muted:#a9bbcf; --ff-hair:#495260;
+  --ff-blue:#61acff; --ff-active:#24466a;
+}
+body:has(.ff-studio[data-theme=dark]) dialog.ff-preferences.gate-archive {
+  color-scheme:dark; --ga-link:var(--ff-blue); --ga-warning:#ffc781;
+}
+dialog.ff-preferences.gate-archive {
+  --ink:var(--ff-ink,#162231); --rule:var(--ff-hair,#bec8d5);
+  --sea:#0765c7; --ga-link:#07528a; --ga-warning:#884408;
+  width:min(554px,96vw);font-size:12px;
+  background:var(--ff-paper,white);color:var(--ink);border-color:var(--rule);
+}
+dialog.ff-preferences.gate-archive > :is(header,footer) {
+  background:var(--ff-head,#eff2f6); color:var(--ink); border-color:var(--rule);
+}
+dialog.ff-preferences.gate-archive input[type=checkbox] {
+  accent-color:var(--ff-blue,#077af4); margin:0; width:13px; height:13px;
+}
+dialog.ff-preferences.gate-archive footer button:not(.secondary):enabled:hover {background:#0054a9}
+dialog.ff-preferences.gate-archive header button:enabled:hover {background:var(--ff-active,#dfedff)}
+dialog.ff-preferences.gate-archive:not(.gml-single) .ga-list td:last-child {
+  white-space:normal; overflow-wrap:anywhere; user-select:text;
+}
+.gate-archive label {display:flex;align-items:center;gap:6px}
+.gate-archive .ga-list {overflow:auto;max-height:46vh;min-height:64px;border-block:1px solid var(--rule)}
+.gate-archive table {width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.gate-archive :is(th,td) {height:24px;text-align:left;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gate-archive th {position:sticky;top:0;background:var(--ff-head,#eff2f6);z-index:1}
+.gate-archive th:first-child {width:30px}
+.gate-archive th:nth-child(2) {width:28%}
+.gate-archive :is(td,th):nth-child(3) {width:55px;text-align:right}
+.gate-archive tbody tr:nth-child(even) {background:var(--ff-chrome,#f6f8fa)}
+.gate-archive .ga-list tbody tr:hover td {background:var(--ff-head,#eff2f6)}
+.gate-archive .ga-list tbody tr:has(input:checked) td {background:var(--ff-active,#dfedff);border-bottom:1px solid var(--ff-paper,white)}
+.gate-archive p {margin:6px 11px;color:var(--ff-muted,#546478)}
+.gate-archive .ga-error {color:var(--ga-warning)}
+
+dialog.ff-preferences.gate-archive :is(th,td) {font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+dialog.ff-preferences.gate-archive td.ga-error {color:var(--ga-warning)}
+dialog.ff-preferences.gate-archive footer {justify-content:flex-end;gap:6px}
+dialog.ff-preferences.gate-archive footer button.secondary {color:var(--ink);border:1px solid var(--rule);background:var(--ff-paper,white);padding:3px 12px}
+dialog.ff-preferences.gate-archive footer button.secondary:hover {background:var(--ff-active,#dfedff)}
+dialog.ff-preferences.gate-archive footer button:disabled {opacity:.48;cursor:default}
+
+dialog.ff-preferences.gml-single {width:min(500px,96vw)}
+.gml-single header strong,.gate-archive footer button {display:flex;align-items:center;gap:5px;white-space:nowrap}
+.gml-single header span {flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ff-muted,#546478);font-size:12px}
+.gml-single .gml-settings {border:0;padding:0;margin:0;min-width:0}
+dialog.ff-preferences.gate-archive .ga-fields {display:flex;align-items:center;gap:12px;padding:6px 10px;flex-wrap:wrap}
+.gate-archive .ga-fields label {white-space:nowrap;gap:5px}
+.gate-archive label:has(input:disabled) {color:var(--ff-muted,#546478)}
+dialog.ff-preferences.gate-archive select,
+dialog.ff-preferences.gate-archive input.gml-name {
+  width:auto;max-width:none;padding:2px 5px;height:24px;font:inherit;background:var(--ff-paper,white);color:var(--ink);
+  border:1px solid var(--rule);border-radius:2px;
+}
+dialog.ff-preferences.gate-archive .ga-suffix {margin-left:auto}
+.gml-single .gml-count {margin-left:auto;color:var(--ff-muted,#546478);font-variant-numeric:tabular-nums}
+dialog.ff-preferences.gate-archive .ga-list {padding:0}
+.gml-single .ga-list {max-height:35dvh;min-height:0}
+.gml-single .ga-list th:nth-child(2) {width:35%}
+.gml-single .ga-list :is(td,th):nth-child(3) {width:98px;text-align:left}
+.gml-single tr[data-dependency="false"] td:nth-child(3) {color:var(--ga-link)}
+.gml-single tr[data-dependency="true"] td:nth-child(3) {color:var(--ff-muted,#546478)}
+.gml-single .gml-file {display:flex;align-items:center;gap:6px;margin:6px 10px 0}
+.gml-single .gml-file label,.gml-single .gml-file input {flex:1;min-width:0;white-space:nowrap}
+.gml-single .gml-preview {flex:1;min-width:min(180px,100%);color:var(--ga-link);overflow-wrap:anywhere;text-align:right}
+.gate-archive .ga-folder {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gate-archive footer {flex-wrap:wrap}
+.gate-archive footer .ga-picker {margin-right:auto}
+dialog.ff-preferences.gate-archive footer .ga-picker {max-width:190px}
+dialog.ff-preferences.gate-archive .ga-list td.ga-done {color:var(--ga-link)}
+
+/* Show just the recorded exports, in the same compact dialog. */
+dialog.ff-preferences.gate-archive footer[hidden] {display:none}
+.gate-archive .ga-location-prompt strong {flex:1 1 180px;color:var(--ink);font-weight:500}
+.gate-archive .ga-location-view .ga-fields {gap:6px}
+.gate-archive .ga-location-view .ga-fields strong {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gate-archive .ga-location-view .ga-fields span {color:var(--ff-muted,#546478)}
+.gate-archive .ga-location-list {max-height:52dvh;overflow:auto;border-top:1px solid var(--rule)}
+.gate-archive .ga-location-row {
+  display:grid;align-items:center;gap:2px 8px;grid-template-columns:minmax(0,1fr) auto auto;
+  padding:3px 9px;color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.gate-archive .ga-location-row:nth-child(even) {background:var(--ff-chrome,#f6f8fa)}
+.gate-archive .ga-location-row>span {min-width:0;overflow-wrap:anywhere;user-select:text}
+.gate-archive .ga-location-row small {font-size:11px;color:var(--ff-muted,#546478)}
+.gate-archive .ga-location-issue {color:var(--ga-warning)}
+.gate-archive .ga-location-download {
+  display:grid;place-items:center;color:var(--ga-link);border:1px solid transparent;
+  background:transparent;padding:4px;border-radius:2px;cursor:pointer;
+}
+.gate-archive .ga-location-download:disabled {opacity:.48;cursor:default}
+.gate-archive .ga-location-download:hover:enabled {background:var(--ff-active,#dfedff);border-color:var(--rule)}
+.gate-archive .ga-location-refresh {margin-right:auto}
+@media(max-width:500px) {
+  .gate-archive .ga-location-row {grid-template-columns:minmax(0,1fr) auto}
+  .gate-archive .ga-location-row>small,.gate-archive .ga-location-issue {grid-column:1}
+  .gate-archive .ga-location-download {grid-column:2;grid-row:1/3}
+}
+
+/* Distinguish long exported IDs even on touch screens without hover. */
+dialog.gml-single .ga-list td:is(:nth-child(2),:last-child) {
+  white-space:normal; overflow-wrap:anywhere; user-select:text;
+}
+@media(max-width:480px) {
+  dialog.gml-single .ga-list :is(th,td) { padding-inline:4px }
+  dialog.gml-single .ga-list :is(th,td):first-child { width:21px }
+  dialog.gml-single .ga-list th:nth-child(2) { width:30% }
+  dialog.gml-single .ga-list :is(th,td):nth-child(3) { width:83px }
+  dialog.gml-single .ga-list th:last-child { white-space:normal; overflow-wrap:anywhere }
+  dialog.gml-single .gml-preview { text-align:left }
+  dialog.gml-single .gml-file { margin-inline:8px }
+  dialog.ff-preferences.gate-archive .ga-fields {gap:4px 8px;padding:4px 8px}
+  dialog.ff-preferences.gate-archive footer {gap:4px;padding:4px 6px}
+  dialog.ff-preferences.gate-archive footer button:is(.secondary,.ga-save,.gml-download) {padding-inline:6px}
+  dialog.gate-archive:not(.gml-single) .ga-list :is(th,td) {padding-inline:4px}
+  dialog.gate-archive:not(.gml-single) .ga-list th:first-child {width:22px}
+  dialog.gate-archive:not(.gml-single) .ga-list :is(td,th):nth-child(3) {width:42px}
+}
+
+.gate-archive .ga-boundary {
+  display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;
+  padding:4px 10px;color:var(--ink);border-bottom:1px solid var(--rule);
+}
+.gate-archive .ga-boundary :is(span,small) {font-size:11px;color:var(--ff-muted,#546478)}
+.gate-archive .ga-boundary span {margin-left:auto;font-variant-numeric:tabular-nums}
+.gate-archive.gml-single .ga-list input[type=checkbox] {display:block}
+.gate-archive.gml-single tr[data-dependency=true] td {background:var(--ff-head,#eff2f6)}
+@media(max-width:440px){
+  dialog.gate-archive.gml-single .ga-list :is(td,th):first-child {padding-inline:4px;width:23px}
+  .gate-archive.gml-single .ga-fields select.gml-scope {max-width:75vw}
+}
+
+dialog.ff-preferences.gate-archive:not(.gml-single) .ga-summary {
+  display:flex;align-items:center;gap:3px 12px;flex-wrap:wrap;padding:5px 10px;
+  border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums;
+}
+.gate-archive .ga-summary b {
+  flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.gate-archive .ga-numbered {color:var(--ga-link)}
+dialog.gate-archive:not(.gml-single) .ga-list th:nth-child(2) {width:40%}
+dialog.gate-archive:not(.gml-single) .ga-list td.ga-source {
+  white-space:normal;overflow-wrap:anywhere;user-select:text;padding-block:4px;
+}
+.gate-archive .ga-source small {display:block;color:var(--ff-muted,#546478);font-size:11px}
+@media(max-width:480px) {
+  dialog.gate-archive:not(.gml-single) .ga-list th:nth-child(2) {width:35%}
+  dialog.gate-archive:not(.gml-single) .ga-list th:last-child {white-space:normal}
+}
+
+.gate-archive .ga-file-source {display:block;overflow-wrap:anywhere}

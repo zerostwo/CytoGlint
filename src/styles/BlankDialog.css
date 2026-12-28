@@ -1,0 +1,162 @@
+dialog.ff-preferences.blank-dialog {
+  width: min(455px, 96vw);
+  max-height: 92dvh;
+  overflow: auto;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.blank-dialog
+  :is(header strong, footer button, .bs-member, .bs-source, .bs-overview, .bs-check, .bs-settings button) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.blank-dialog :is(header, footer) > span {
+  flex: 1;
+  min-width: 90px;
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+}
+.blank-dialog .bs-settings {
+  padding: 9px 11px;
+  display: grid;
+  gap: 7px;
+  border: none;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+}
+.blank-dialog .bs-settings > label:not(.bs-check),
+.blank-dialog .bs-note {
+  display: grid;
+  grid-template-columns: 95px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.blank-dialog .bs-settings :is(input:not([type="checkbox"]), select, textarea, button) {
+  min-height: 24px;
+  border: 1px solid #b5c9d9;
+  background: white;
+  border-radius: 2px;
+  padding: 2px 5px;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+.blank-dialog .bs-note textarea {
+  resize: vertical;
+  min-height: 38px;
+  max-height: 28dvh;
+  line-height: 1.4;
+}
+.blank-dialog .bs-note textarea[aria-invalid="true"] { border-color: #9d3d14; }
+.blank-dialog .bs-note span { display: grid; gap: 3px; justify-items: start; }
+.blank-dialog .bs-note small { color: var(--ff-muted, #506680); }
+.blank-dialog .bs-settings input[type="file"] {
+  font-size: 11px;
+}
+.blank-dialog input[type="checkbox"] {
+  margin: 0;
+  accent-color: #00796f;
+}
+.blank-dialog .bs-member,
+.blank-dialog .bs-overview,
+.blank-dialog .bs-source {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  min-height: 24px;
+}
+.blank-dialog :is(.bs-member, .bs-overview, .bs-source) > span {
+  color: #45617c;
+  font-size: 11.5px;
+}
+.blank-dialog .bs-overview {
+  background: #eaf3f8;
+  padding: 5px 7px;
+}
+.blank-dialog .bs-member > span {
+  max-width: 68%;
+}
+.blank-dialog .bs-keys {
+  border-top: 1px solid var(--rule);
+  padding-top: 6px;
+}
+.blank-dialog .bs-scroll {
+  max-height: 29vh;
+  overflow: auto;
+}
+.blank-dialog .bs-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 25px;
+  gap: 5px;
+  margin-top: 4px;
+}
+.blank-dialog .bs-settings button:hover {
+  background: #e6f3fa;
+}
+.blank-dialog [role="alert"] {
+  color: #9d3d14;
+}
+dialog.ff-preferences.blank-dialog footer button.bs-cancel {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+dialog.ff-preferences.blank-dialog footer button[data-remove] {
+  background: #a13923;
+  color: white;
+}
+.blank-dialog :disabled {
+  cursor: default;
+}
+.blank-dialog button:disabled {
+  opacity: 0.45;
+}
+.blank-dialog footer {
+  position: sticky;
+  bottom: 0;
+  flex-wrap: wrap;
+  gap: 5px;
+  z-index: 1;
+}
+
+.blank-dialog .bs-picker{position:relative;display:flex;align-items:center;gap:7px;min-width:0;color:#45617c}
+.blank-dialog .bs-picker>span:first-child{background:white;border:1px solid #b5c9d9;color:#075b86;border-radius:2px;line-height:22px;padding:0 7px;flex:none}
+.blank-dialog .bs-picker:hover>span:first-child{background:#e6f3fa}
+.blank-dialog .bs-picker>span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.blank-dialog .bs-picker:focus-within{outline:1px solid #00796f}
+.blank-dialog input.bs-file{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
+.blank-dialog .bs-next { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; }
+.blank-dialog .bs-next > span { flex:1; min-width:120px; overflow-wrap:anywhere; color:var(--ff-muted, #506680); }
+
+dialog.ff-preferences.blank-dialog.bs-duplicate {
+  width: min(528px, 96vw);
+}
+.blank-dialog .bs-count { width: 75px; }
+.blank-dialog.bs-duplicate .bs-settings { grid-template-columns: minmax(0, 1fr); }
+.blank-dialog.bs-duplicate .bs-copy-row > span { min-width: 0; }
+.blank-dialog.bs-duplicate .bs-copy-row input { width: 100%; box-sizing: border-box; }
+.blank-dialog .bs-copy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) 77px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.blank-dialog .bs-copy-row > span:last-child { text-align: right; }
+.blank-dialog .bs-copy-row :is(strong,small) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.blank-dialog .bs-copy-row small {
+  color: var(--ff-muted, #506680);
+  font-size: 11px;
+}
+.blank-dialog .bs-copy-head {
+  background: #eaf3f8;
+  margin-bottom: -7px;
+}

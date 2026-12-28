@@ -1,0 +1,111 @@
+/* Saved well comparison shares the active workspace theme. The matrix still
+   encodes signed spillover, and gate dots come directly from the source. */
+@media screen {
+  .workbench .raw-session select {
+    background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-edge); border-radius:4px;
+  }
+  .ff-studio[data-theme=dark] .raw-session { background:#473420; color:#ffcf8f }
+  .ff-studio #experiment-manager .experiment-tree .ncf-current > .ncf-tube {
+    color:var(--ff-accent);
+  }
+  .ff-studio #experiment-manager .experiment-tree .tree-organize {
+    background:var(--ff-chrome); color:var(--ff-ink); border:1px solid var(--ff-hair);
+  }
+  .ff-studio #experiment-manager .experiment-tree .tree-organize:enabled:hover {
+    background:var(--ff-active); color:var(--ff-accent);
+  }
+  dialog.ncf-detail[open] {
+    --ncf-warning:#87420b;
+    --ncf-delta:#fff3db;
+    --ncf-marker:#884300;
+    --ff-text:var(--ff-ink);
+    --ff-header:var(--ff-head);
+    --ff-border:var(--ff-hair);
+    --ink:var(--ff-ink);
+    background:var(--ff-paper);
+    color:var(--ff-ink);
+    color-scheme:light;
+    display:flex;
+    flex-direction:column;
+    max-height:94dvh;
+    max-width:calc(100vw - 12px);
+    line-height:1.45;
+    & > :is(header,nav,.ncf-info) { flex:none }
+    & > header { gap:8px; padding:7px 12px }
+    & > header span { color:var(--ff-muted); overflow-wrap:anywhere }
+    & > header select, & .ncf-matrix textarea {
+      background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-edge);
+      border-radius:4px; min-height:27px; min-width:0;
+    }
+    & > header button {
+      min-width:28px; min-height:28px; align-items:center; justify-content:center;
+      border-radius:4px; color:var(--ff-ink);
+    }
+    & .ncf-info { padding:7px 12px; color:var(--ff-muted); overflow-wrap:anywhere }
+    & > nav { padding:0 10px; border-color:var(--ff-hair); gap:2px }
+    & > nav button { color:var(--ff-muted); padding:6px 9px; border-bottom-width:2px }
+    & > nav button[aria-pressed=true] { color:var(--ff-accent); border-color:var(--ff-focus) }
+    & > :is(nav,header) button:enabled:hover,
+    & .ncf-matrix-heading button.button:enabled:hover { background:var(--ff-active); color:var(--ff-accent) }
+    & .ncf-scroll {
+      padding:12px; min-height:min(115px,37dvh); max-height:65dvh; overflow:auto;
+      overscroll-behavior:contain; scrollbar-width:thin;
+    }
+    & .ncf-scroll > p { color:var(--ncf-warning); margin-bottom:9px }
+    & .ncf-scroll > table {
+      border-collapse:separate; border-spacing:0;
+      & :is(th,td) { border-color:var(--ff-divider); color:var(--ff-ink); padding:5px 7px }
+      & thead th { background:var(--ff-head); position:sticky; top:-12px }
+      & tbody tr > :is(th,td) { background:var(--ff-paper) }
+      & tbody tr:nth-child(even) > :is(th,td) { background:var(--ff-chrome) }
+      & tbody tr:hover > :is(th,td) { background:var(--ff-active) }
+      & th i { outline:1px solid var(--ff-edge); outline-offset:1px; margin-left:2px }
+      & tbody tr > td.ncf-diff, & tbody tr:is(:hover,:nth-child(even)) > td.ncf-diff {
+        color:var(--ncf-warning); background:var(--ncf-delta); font-weight:650;
+      }
+    }
+    & .ncf-export { margin-top:12px; min-height:28px; border-radius:4px; font-weight:600 }
+    & .ncf-tips { max-width:75ch; margin-inline:auto; line-height:1.6 }
+    & .ncf-tips p:first-child { margin-top:0 }
+    & .ncf-tips b { color:var(--ff-accent) }
+    & .ncf-matrix { padding:0; color:var(--ff-ink) }
+    & .ncf-matrix p { color:var(--ff-muted); font-size:inherit; margin-block:8px }
+    & .ncf-matrix p.ncf-matrix-detail { color:var(--ff-ink) }
+    & .ncf-matrix-heading button.button {
+      background:var(--ff-chrome); color:var(--ff-ink); border:1px solid var(--ff-hair); font:inherit;
+    }
+    & .ncf-matrix-scroll { border-color:var(--ff-hair) }
+    & .ncf-matrix-scroll table {
+      background:var(--ff-paper);
+      & :is(th,td) { border-color:var(--ff-divider); font-size:12px; padding:5px 7px }
+      & td { color:var(--ff-muted); background:var(--ff-paper) }
+      & th { background:var(--ff-head); color:var(--ff-ink) }
+      & th span { color:var(--ff-muted) }
+      & tr.ncf-area > :is(th,td) { border-top-color:var(--ff-edge) }
+      & tr > :is(th,td).ncf-area { border-left-color:var(--ff-edge) }
+      & th[data-current=true] { color:var(--ff-accent); background:var(--ff-active) }
+      & td[data-current=true] { outline-color:var(--ncf-marker); box-shadow:inset 0 0 0 3px var(--ff-paper) }
+    }
+  }
+  .ff-studio[data-theme=dark] dialog.ncf-detail[open] {
+    color-scheme:dark;
+    --ncf-warning:#ffc67a;
+    --ncf-delta:#51371e;
+    --ncf-marker:#ffca75;
+    --ncf-heat-ink:white;
+  }
+  @media (max-width:540px) {
+    dialog.ncf-detail[open] {
+      width:calc(100vw - 12px);
+      & > header { gap:6px; padding:5px 7px }
+      & > header select { flex:1 }
+      & > nav { padding-inline:4px }
+      & > nav button { padding:7px 6px }
+      & .ncf-info { padding:5px 8px }
+      & .ncf-scroll > table { min-width:max-content }
+    }
+  }
+  @media (forced-colors:active) {
+    dialog.ncf-detail > nav button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-2px }
+  }
+}

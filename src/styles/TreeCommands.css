@@ -1,0 +1,483 @@
+.tree-context,
+.tree-command-dialog {
+  background: #fff;
+  color: #1e4158;
+  border: 1px solid #a6bbcf;
+  border-radius: 3px;
+  box-shadow: 0 8px 24px #122f4940;
+  font:
+    12px/1.35 system-ui,
+    sans-serif;
+}
+.tree-context {
+  position: fixed;
+  z-index: 1520;
+  padding: 3px;
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  min-width: 218px;
+}
+.tree-context button,
+.tree-command-dialog button,
+.experiment-panel .tree-tools button:not(.tree-organize) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  background: white;
+  border: 1px solid transparent;
+  font: inherit;
+  color: inherit;
+  border-radius: 2px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.tree-context button {
+  width: 100%;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+@media (max-height: 760px) and (pointer: fine) {
+  .tree-context button {
+    min-height: 22px;
+    padding-block: 1px;
+  }
+}
+.tree-context-title {
+  background: #edf4fa;
+  color: #23445d;
+  padding: 3px 7px;
+  font-weight: 600;
+  max-width: min(270px, 78vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-context button:is([data-plot-action="delete-all"], [data-blank-action^="remove"]) {
+  color: #9a2c24;
+}
+.tree-context button:is([data-plot-action="delete-all"], [data-blank-action^="remove"]):enabled:is(:hover, :focus-visible) {
+  background: #ffefed;
+}
+.tree-context button[data-tree-group-menu="create"],
+.tree-context button[data-tree-group-menu="analysis"] {
+  border-top-color: #dce7ef;
+}
+.tree-context kbd {
+  font: 11px system-ui;
+  color: #506e86;
+}
+.tree-context button:enabled:is(:hover, :focus-visible),
+.tree-command-dialog button:enabled:hover,
+.experiment-panel .tree-tools button:enabled:hover {
+  background: #dfeefa;
+}
+.tree-context button:disabled,
+.tree-command-dialog button:disabled,
+.experiment-panel .tree-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tree-command-dialog {
+  width: min(440px, 95vw);
+  padding: 0;
+}
+.tree-command-dialog::backdrop {
+  background: #18324a44;
+}
+.tree-command-dialog :is(header, footer) {
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #eff4f8;
+}
+.tree-command-dialog header {
+  justify-content: space-between;
+}
+.tree-command-dialog footer {
+  justify-content: flex-end;
+}
+.tree-command-dialog form > div {
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.tree-command-dialog input {
+  box-sizing: border-box;
+  height: 26px;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.tree-command-dialog :is(ul, p) {
+  margin: 5px 0;
+}
+.tree-command-dialog ul {
+  max-height: 42dvh;
+  overflow: auto;
+  padding-left: 20px;
+}
+.tree-command-dialog em {
+  color: #9b4e17;
+}
+.tree-command-dialog footer button {
+  border-color: #bdd0dc;
+  padding: 3px 9px;
+}
+.tree-command-dialog footer button[type="submit"] {
+  background: #00776c;
+  color: white;
+}
+.tree-command-dialog footer button[type="submit"]:hover {
+  background: #00655c;
+}
+.experiment-panel .tree-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 5px 0;
+}
+.experiment-panel .tree-tools .tree-organize {
+  margin: 0 !important;
+  min-width: 0;
+  flex: 1;
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.experiment-panel .tree-tools button:not(.tree-organize) {
+  background: #f7fafc;
+  border-color: #c4d3df;
+  padding: 3px 5px;
+}
+.experiment-panel .tree-status {
+  font-size: 11px;
+  padding: 4px 8px;
+  background: #eff7fa;
+  overflow-wrap: anywhere;
+}
+.experiment-tree [data-tree-drop="true"] {
+  outline: 1px solid #007e72;
+  outline-offset: -1px;
+  background: #d9f2eb !important;
+}
+.sample-name-editor {
+  display: grid;
+  gap: 9px;
+}
+.sample-location-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px 10px;
+  margin-block: 9px;
+}
+.sample-location-editor .sample-location-shared {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+}
+.sample-location-editor .sample-location-shared input {
+  width: auto;
+  height: auto;
+}
+.sample-location-editor :is(.sample-location-shared, [role="alert"]) {
+  grid-column: 1 / -1;
+}
+.sample-location-editor label,
+.sample-name-editor label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.sample-location-editor input,
+.sample-name-editor input {
+  padding: 4px 6px;
+  border: 1px solid #809db4;
+  border-radius: 3px;
+}
+.sample-name-editor button {
+  justify-self: start;
+  color: #006c64;
+  text-decoration: underline;
+}
+.sample-location-editor [role="alert"],
+.sample-name-feedback [role="alert"],
+.sample-name-editor [role="alert"] { color: #a43816; }
+.sample-name-feedback small { font-size: 11px; color: #49667d; }
+.tree-command-dialog label:has(select) {
+  display:grid;
+  gap:4px;
+  margin-block:8px;
+  font-weight:600;
+}
+.tree-command-dialog select {
+  color:#183146;
+  background:white;
+  border:1px solid #a6bbcf;
+  border-radius:2px;
+  font:400 12px system-ui,sans-serif;
+  min-width:0;
+  width:100%;
+  height:24px;
+}
+.tree-operation-error {
+  display:flex;
+  align-items:flex-start;
+  background:#fff4eb;
+  color:#8b3c14;
+  padding:4px 6px;
+  font-size:11.5px;
+  overflow-wrap:anywhere;
+}
+.tree-operation-error button {border:0; background:transparent; color:inherit; cursor:pointer}
+.tree-command-dialog [role="alert"] {color:#8b3c14}
+
+/* Pending rows never claim an event count or use the active sample badge. */
+.experiment-tree .tree-blank-row {
+  display:flex;
+  align-items:center;
+  margin-left:9px;
+  padding-left:4px;
+  color:#245b84;
+  border-left:2px dotted #74a1c1;
+}
+.experiment-tree .tree-blank-row button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:2px;
+  min-height:23px;
+  padding:2px 3px;
+  cursor:pointer;
+  color:inherit;
+  font:inherit;
+}
+.experiment-tree .tree-blank-row button:disabled {opacity:.55;cursor:default}
+.experiment-tree .tree-blank-row button:enabled:is(:hover,:focus-visible) {background:#dfeefa}
+.experiment-tree .tree-blank-row [data-tree-blank] {
+  flex:1;
+  min-width:0;
+  text-align:left;
+}
+.experiment-tree [data-tree-blank] svg {flex:none}
+.experiment-tree [data-tree-blank] span {
+  flex:1;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.experiment-tree [data-tree-specimen-no] {
+  display: inline-block;
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  margin-inline-end: 3px;
+  font-variant-numeric: tabular-nums;
+  color: #006c65;
+}
+.experiment-tree .tree-pending > summary {color:#245b84;background:#eef7fb}
+.experiment-panel .tree-tools:has([data-blank-action]) button:not(.tree-organize) {padding-inline:3px}
+.tree-command-dialog footer:has([data-blank-action],[data-specimen-action]) {flex-wrap:wrap}
+.tree-command-dialog footer :is([data-blank-action="dropNew"], [data-specimen-action="dropNew"]) {background:#00776c;color:#fff}
+.tree-command-dialog footer :is([data-blank-action="dropNew"], [data-specimen-action="dropNew"]):enabled:hover {background:#00655c}
+.experiment-tree summary[data-specimen-copied] > svg:nth-child(2) {color:#925100;fill:#f9d684}
+.tree-context button[data-specimen-action="export"] {border-bottom-color:#dce7ef}
+
+.experiment-tree .tree-matrix {display:flex;flex-direction:row;align-items:center;gap:1px}
+.experiment-tree .tree-matrix > button {
+  border:0;
+  background:none;
+  color:#446594;
+  font:inherit;
+  padding:2px 4px;
+  text-align:left;
+  cursor:pointer;
+  border-radius:2px;
+}
+.experiment-tree .tree-matrix > button:disabled {opacity:.55;cursor:default}
+.experiment-tree .tree-matrix > button:enabled:hover {background:#e5eef9}
+.experiment-tree .tree-matrix > button:last-child {flex:1;min-width:0}
+.experiment-tree .tree-matrix > button[data-matrix-state="filled"] {color:#005fa3}
+.experiment-tree .tree-matrix > button[data-matrix-state="empty"] {color:#10171c}
+.experiment-tree .tree-matrix .tree-comp-handle {display:flex;align-items:center;justify-content:center}
+.experiment-tree .tree-matrix [data-comp-selected] {background:#dbefe9;color:#095e57}
+.experiment-tree .tree-matrix .tree-comp-handle[data-comp-copied] {background:#ffefbf}
+.experiment-tree [data-comp-status] {display:inline-flex;align-items:center;color:#677c91;flex:none}
+.experiment-tree .experiment-group > summary > [data-comp-status] {flex:none}
+.experiment-tree .experiment-group > summary > [data-comp-status] svg {transform:none}
+.experiment-tree .experiment-root > [data-comp-status] {margin-left:auto}
+.experiment-tree [data-comp-status="all"] {color:#067968}
+.experiment-tree [data-comp-status="partial"] {color:#9a5b0a}
+.tree-context button[data-tree-back] {background:#f1f6fb;font-weight:600}
+.tree-context button[data-submenu] span {font-size:14px;line-height:1}
+.tree-context button:is([data-report-action="undo"],[data-scope-action="undo"]) {border-top-color:#dce7ef}
+.experiment-panel :is([data-tree-cytometer],[data-tree-report],[data-tree-scope]) {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:21px;
+  width:100%;
+  padding:2px 6px 2px 13px;
+  border:0;
+  border-radius:2px;
+  color:#446594;
+  background:transparent;
+  cursor:pointer;
+  font:inherit;
+}
+.experiment-panel :is([data-tree-cytometer],[data-tree-report],[data-tree-scope]) small {margin-left:auto;color:#096c63}
+.experiment-panel :is([data-tree-cytometer],[data-tree-report],[data-tree-scope]):enabled:is(:hover,:focus-visible) {background:#e5eef9}
+.experiment-panel :is([data-tree-cytometer],[data-tree-report],[data-tree-scope])[aria-pressed="true"] {background:#dbefe9;color:#095e57}
+.experiment-panel :is([data-tree-cytometer],[data-tree-report],[data-tree-scope]):disabled {opacity:.55;cursor:default}
+.experiment-panel [data-tree-cytometer][data-cytometer-copied] {box-shadow:inset 2px 0 var(--sea)}
+.channel-aliases[data-cytometer-preview] tr[data-modified="true"] strong {color:#006b60}
+.channel-aliases[data-cytometer-preview] .alias-body td {font:inherit;white-space:normal;color:#38556e}
+.channel-aliases[data-cytometer-preview] nav {align-items:center}
+.channel-aliases[data-cytometer-preview] nav span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.experiment-tree summary[data-tree-order="before"] {box-shadow:inset 0 2px #0075c7 !important}
+.experiment-tree summary[data-tree-order="after"] {box-shadow:inset 0 -2px #0075c7 !important}
+.tree-command-dialog .tree-new-name {display:grid;gap:4px;font-weight:600}
+.tree-command-dialog .tree-new-name input {border:1px solid #a6bbcf;border-radius:2px;padding:3px 5px;font-weight:400}
+.tree-command-dialog p[role=alert] {color:#a43816}
+
+.experiment-tree button[data-report-drop="ready"]:enabled {
+  outline: 1px dashed #168078;
+  outline-offset: -1px;
+}
+.experiment-tree button[data-report-drop="over"]:enabled {
+  background: #08786f;
+  color: white;
+}
+.experiment-tree button[data-report-drop="over"]:enabled small {color: inherit}
+
+.experiment-plot-node { position: relative }
+.experiment-plot-node > [data-tree-plot-name] {
+  position: absolute;
+  top: 0;
+  left: 20px;
+  width: calc(100% - 20px);
+  min-width: 0;
+  height: calc(var(--ff-row, 23px) - 2px);
+  box-sizing: border-box;
+  border: 1px solid var(--ff-action);
+  border-radius: var(--ff-radius);
+  padding: 0 3px;
+  background: white;
+  color: var(--ff-text);
+  font: 12px var(--ff-font);
+}
+.ff-studio .experiment-plot-node > [data-tree-plot-name] {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-blue);
+}
+.ff-studio[data-theme=dark] .experiment-plot-node > [data-tree-plot-name][aria-invalid="true"] {
+  border-color: #ffb1ab;
+}
+.ff-studio[data-theme=dark] .tree-plot-name-error {color: #ffb1ab}
+.experiment-plot-node > [data-tree-plot-armed] {
+  opacity: 0;
+  pointer-events: none;
+}
+.experiment-plot-node > [data-tree-plot-name][aria-invalid="true"] {
+  border-color: #aa3327;
+  outline-color: #aa3327;
+}
+.tree-plot-name-error {
+  color: #aa3327;
+  margin: 2px 0 2px 20px;
+  font-size: 11px;
+}
+
+.experiment-tree .experiment-group > summary[data-branch-marked] {
+  box-shadow: inset 3px 0 var(--ff-action, #087a74);
+  background: #d9f1ee;
+  color: #075f59;
+}
+.tree-tools .tree-branch-total {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: #075f59;
+}
+
+/* Active windows and selected nodes are independent. Keep a visible tick
+   even when a selected plot is also the active plot. */
+#experiment-manager .experiment-tree button[data-tree-marked=true],
+.experiment-tree button[data-tree-marked=true] {
+  color:var(--ff-ink,#17436a);
+  background:var(--ff-active,#e3f1fd) !important;
+  box-shadow:inset 3px 0 var(--ff-blue,#1269ad);
+}
+.experiment-tree button[data-tree-marked=true]::after {
+  content:"";
+  flex:none;
+  width:4px;
+  height:8px;
+  margin:0 4px 2px 2px;
+  border:solid var(--ff-blue,#1269ad);
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+.tree-tools [data-tree-leaves].tree-branch-total {color:var(--ff-ink,#17436a)}
+
+/* Tree menus are portaled to body, outside the inherited studio palette. */
+body:has(.ff-studio[data-theme=dark]) > .tree-context {
+  background:#22272e;
+  border-color:#495260;
+  color:#edf2f9;
+  color-scheme:dark;
+}
+body:has(.ff-studio[data-theme=dark]) > .tree-context .tree-context-title {
+  background:#303741;
+  color:#edf2f9;
+}
+body:has(.ff-studio[data-theme=dark]) > .tree-context button {background:transparent}
+body:has(.ff-studio[data-theme=dark]) > .tree-context button[data-tree-group-menu] {border-top-color:#495260}
+body:has(.ff-studio[data-theme=dark]) > .tree-context button:is([data-plot-action="delete-all"],[data-blank-action^="remove"]) {color:#ffb1ab}
+body:has(.ff-studio[data-theme=dark]) > .tree-context kbd {color:#a9bbcf}
+body:has(.ff-studio[data-theme=dark]) > .tree-context button:enabled:is(:hover,:focus-visible) {background:#24466a}
+#experiment-manager .tree-leaf-tools > strong {font-weight:600;color:var(--ff-ink);font-variant-numeric:tabular-nums}
+#experiment-manager .tree-leaf-tools > button {
+  width:22px;height:calc(var(--ff-bar) - 2px);
+  display:grid;place-items:center;
+  background:none;border:0;color:var(--ff-muted);padding:0;cursor:pointer;
+}
+#experiment-manager .tree-leaf-tools > button:enabled:hover {color:var(--ff-blue);background:var(--ff-active)}
+
+/* Tree popups mounted on body need the workspace palette as well. */
+body:has(.ff-studio) > :is(dialog.delete-sample-plots, dialog.tree-command-dialog:has([data-tree-rename])) {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  font-variant-numeric: tabular-nums;
+  & :is(header,footer) {background: var(--ff-head)}
+  & [data-tree-rename] {
+    border: 1px solid var(--ff-hair);
+    background: var(--ff-paper);
+    color: var(--ff-ink);
+    padding: 2px 6px;
+    border-radius: 2px;
+    height: var(--ff-bar);
+  }
+  & button[type=button]:not([data-confirm-delete-plots]) {
+    border-color: var(--ff-hair);
+    background: var(--ff-chrome);
+    color: var(--ff-ink);
+  }
+  & button[type=button]:not([data-confirm-delete-plots]):enabled:is(:hover,:focus-visible) {background: var(--ff-active)}
+  & :is(button,input):focus-visible {outline: 1px solid var(--ff-blue); outline-offset: 1px}
+}
+body:has(.ff-studio[data-theme=dark]) > :is(dialog.delete-sample-plots, dialog.tree-command-dialog:has([data-tree-rename])) {
+  color-scheme: dark;
+  & [role=alert] {color: #ffc781}
+}

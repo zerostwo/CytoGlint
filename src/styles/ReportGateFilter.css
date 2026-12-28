@@ -1,0 +1,103 @@
+dialog.ff-gate-filter[open] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: min(340px, 93vw);
+  height: fit-content;
+  margin: auto;
+  padding: 0;
+  color: var(--ff-text);
+  border: 1px solid var(--ff-border);
+  border-radius: 3px;
+  font: 12px/1.4 var(--ff-font);
+  box-shadow: 0 8px 24px #17375129;
+  background: #f5f9fc;
+}
+.ff-gate-filter::backdrop { background: #142d422e; }
+.ff-gate-filter form { display: grid; gap: 6px; padding: 8px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.ff-gate-filter :is(header, footer, .ff-filter-toolbar, label) { display: flex; align-items: center; gap: 5px; }
+.ff-gate-filter header { margin: -8px -8px 0; padding: 6px 9px; background: #e5eef6; border-bottom: 1px solid var(--ff-border); }
+.ff-gate-filter header span { margin-left: auto; color: #47647b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%; }
+.ff-gate-filter :is(output,.ff-filter-toolbar label) { margin-right: auto; }
+.ff-gate-filter input[type=search], .ff-gate-filter button { border: 1px solid var(--ff-border); background: white; color: inherit; border-radius: 3px; min-height: 25px; padding: 2px 8px; font: inherit; }
+.ff-gate-filter button:hover, .ff-gate-filter .ff-filter-rows label:hover { background: #e6f4fa; }
+.ff-gate-filter button[type=submit] { background: var(--ff-accent,#007b76); color: white; border-color: transparent; }
+.ff-gate-filter button:disabled { opacity: .55; }
+.ff-gate-filter .ff-filter-rows { max-height: min(47vh,326px); overflow: auto; background: white; border: 1px solid var(--ff-border); }
+.ff-gate-filter .ff-filter-rows label { min-height: 24px; padding: 2px 6px; overflow-wrap: anywhere; cursor: pointer; }
+.ff-gate-filter input[type=checkbox] { margin: 0; flex: none; }
+.ff-gate-filter .ff-filter-rows [data-match] span { color: #08665f; font-weight: 600; }
+.ff-gate-filter .ff-filter-toolbar { flex-wrap: wrap; }
+
+/* Limit the tree and theme overrides to the report row filter. */
+dialog.ff-gate-filter.report-gate-rows[open] {
+  --rg-panel: var(--re-chrome, #f5f9fc);
+  --rg-field: var(--re-head, white);
+  --rg-muted: var(--re-link, #47647b);
+  --rg-active: var(--re-action, #e6f4fa);
+  --ff-border: var(--re-line, #becedf);
+  background: var(--rg-panel);
+  color: var(--re-ink, var(--ff-text));
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+}
+dialog.ff-gate-filter.report-gate-rows header {
+  color: inherit;
+  border-color: var(--ff-border);
+  background: var(--re-head, #e5eef6);
+}
+.report-gate-rows :is(header span, .ff-filter-rows small) {
+  color: var(--rg-muted);
+}
+.report-gate-rows :is(input[type=search], .ff-filter-rows, button:not([type=submit])) {
+  background: var(--rg-field);
+}
+dialog.ff-gate-filter.report-gate-rows :is(button:not([type=submit]),input[type=search]) {
+  color: inherit;
+}
+.report-gate-rows input[type=search] { width: 100%; min-width: 0; }
+.report-gate-rows input[type=search]::placeholder { color: var(--re-link, #586c7e); }
+.report-gate-rows :is(button,input):focus-visible { outline: 2px solid var(--re-link, #007875); outline-offset: -1px; }
+.report-gate-rows .ff-filter-rows { max-height: min(45dvh, 326px); }
+.report-gate-rows .rg-node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  min-height: 23px;
+}
+.report-gate-rows .rg-root {
+  padding-inline-start: 5px;
+  background: var(--rg-panel);
+  border-bottom: 1px solid var(--ff-border);
+  font-weight: 600;
+}
+.report-gate-rows .rg-node > :is(button,i) {
+  flex: 0 0 17px;
+  display: grid;
+  place-content: center;
+  min-height: 19px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.report-gate-rows .rg-node label {
+  min-height: 23px;
+  min-width: 0;
+  padding: 1px 5px 1px 0;
+  flex: 1;
+}
+.report-gate-rows .rg-node small { min-width: 0; overflow-wrap: anywhere; margin-inline-start: auto; font-size: 11px; text-align: end; }
+.report-gate-rows .rg-node span { min-width: 0; overflow-wrap: anywhere; }
+.report-gate-rows .rg-node span:has(+small) { max-width: 46%; }
+.report-gate-rows .rg-node:has(:focus-visible),
+.report-gate-rows .rg-node:hover, .report-gate-rows .rg-node label:hover,
+.report-gate-rows button:not([type=submit]):hover { background: var(--rg-active); }
+.report-gate-rows .ff-filter-rows [data-match] span { color: var(--re-link, #08665f); }
+.report-gate-rows .rg-missing {
+  padding: 3px 6px;
+  border-inline-start: 3px solid #cd881b;
+  background: var(--rg-field);
+  cursor: pointer;
+}
+body:has(.ff-studio[data-theme=dark]) dialog.report-gate-rows { color-scheme: dark; }

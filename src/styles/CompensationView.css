@@ -1,0 +1,187 @@
+.compensation-modal .matrix-owner {
+  display: block;
+  max-width: min(36vw, 360px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #345570;
+  font-weight: 600;
+}
+
+.workbench .compensation-modal [data-matrix-draft] {
+  background: #fff6da;
+  border-inline-start: 3px solid #bc760d;
+  color: #704000;
+}
+
+.workbench .compensation-modal .spillover-tools {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px;
+}
+.workbench .compensation-modal .spillover-tools .matrix-clipboard-tools {
+  display:flex;
+  gap:4px;
+  margin:0;
+  flex-wrap:wrap;
+}
+.spillover-tools .matrix-clipboard-tools > p.muted.small {display:none}
+.spillover-tools .spillover-reference {width:190px}
+.spillover-tools .muted.small {font-size:11px}
+.compensation-modal .matrix-caption {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:4px;
+}
+.spillover-summary {font-weight:600; color:#275875}
+.workbench .compensation-modal .matrix-table td .spillover-before {
+  display:block;
+  margin-top:1px;
+  color:#49677c;
+  font-size:11px;
+  line-height:15px;
+  white-space:nowrap;
+  text-align:right;
+  padding-inline-end:3px;
+}
+.spillover-before[data-change="up"] b {color:#9c4a0b}
+.spillover-before[data-change="down"] b {color:#175e9e}
+.workbench .compensation-modal .matrix-table td:has(.spillover-before:not([data-change="same"])):not([data-spillover-active]) {
+  background:#fff5d9;
+}
+
+
+.workbench .modal.compensation-modal[data-compact-matrix]:has(.matrix-table-scroll .matrix-table) {
+  width:min(754px,96vw);
+}
+.workbench .compensation-modal .spillover-options {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  margin:4px 0;
+  background:#f5f8fb;
+  border:1px solid #d4dff1;
+}
+.workbench .compensation-modal .spillover-options :is(.main-compensation-preview-controls,.main-compensation-modes) {
+  padding:5px 7px;
+  border:none;
+  margin:0;
+}
+.workbench .compensation-modal:has(.spillover-tools) .csv-toggle {
+  margin:4px 10px 4px 0;
+  color:#36526a;
+  font-size:11.5px;
+}
+.workbench .compensation-modal .ordinary-matrix-help:not([open]) {
+  display:inline-block;
+}
+.workbench .compensation-modal .spillover-compare[aria-pressed=true]:hover {
+  background:var(--ff-action);
+  color:white;
+}
+
+/* One sample previews over the workspace, without reserving a column.
+ * Keep the pair and slider available while the rest of the editor is folded.
+ */
+.workbench .main-compensation-preview-backdrop[data-preview-start] {
+  justify-content:flex-start !important;
+}
+.workbench .modal.compensation-modal[data-spillover-editor] {
+  &.main-compensation-preview-dock {
+    width:min(calc(50vw - 12px),680px) !important;
+  }
+  &.main-compensation-preview-dock[data-slider-only] {
+    width:min(calc(50vw - 12px),460px) !important;
+    padding-bottom:0;
+    & > :is(.ordinary-matrix-tabs,.channel-checks,.spillover-tools,.matrix-caption,.spillover-grid,
+      .csv-toggle,.ordinary-matrix-help,.modal-footer),
+    & .main-compensation-modes {display:none}
+  }
+  & .ordinary-matrix-tabs .matrix-channels {
+    margin-inline-start:6px;
+    border-inline-start:1px solid var(--ff-border);
+  }
+  & .ordinary-matrix-tabs .matrix-channels[aria-expanded=true] {
+    background:var(--ff-active,#dcecf8);
+  }
+  & .channel-checks {
+    max-height:min(132px,22dvh);
+    overflow:auto;
+  }
+  & .matrix-table-scroll {
+    scroll-padding-left:min(35vw,154px);
+    scroll-padding-top:25px;
+  }
+  & .matrix-table th {
+    max-width:min(35vw,154px);
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  & .matrix-table thead th:first-child {left:0; z-index:3}
+  & .spillover-grid .matrix-table th[data-spillover-header] {
+    background:#cceae6;
+    color:#005f59;
+  }
+  & .matrix-table :is(th,td) {height:24px; padding:1px 3px}
+  & .matrix-table td input {width:74px; min-height:21px}
+  & .matrix-table td > span:not(.ff-number) {margin-left:2px}
+  & .spillover-grid .matrix-table td[data-spillover-active] {background:#d5f3ef}
+  & .ordinary-slider {gap:2px}
+  & .ordinary-slider strong {max-width:min(40%,180px)}
+  & .ordinary-slider output {flex:0 0 66px}
+  & .spillover-tools {margin:3px 0; padding:3px; gap:3px}
+}
+.workbench.ff-studio[data-theme=dark] .modal.compensation-modal[data-spillover-editor] {
+  & .spillover-tools {background:var(--ff-chrome); border-color:var(--ff-hair)}
+  & .csv-toggle, & .matrix-table td > span:not(.ff-number) {color:var(--ff-muted)}
+  & .spillover-grid .matrix-table th[data-spillover-header],
+  & .spillover-grid .matrix-table td[data-spillover-active] {
+    background:var(--ff-active);
+    color:var(--ff-ink);
+    box-shadow:inset 0 0 0 1px var(--ff-blue);
+  }
+  & [data-matrix-draft] {
+    background:#503c24; color:#ffe4b8;
+  }
+}
+@media (max-width:760px) {
+  .workbench .main-compensation-preview-backdrop[data-preview-start] {align-items:flex-start !important}
+  .workbench .main-compensation-preview-backdrop:has([data-spillover-editor]) {
+    justify-content:center !important;
+  }
+  .workbench .modal.compensation-modal[data-spillover-editor] {
+    &.main-compensation-preview-dock, &.main-compensation-preview-dock[data-slider-only] {
+      width:min(96vw,520px) !important;
+    }
+    & .matrix-swap-edge svg {transform:rotate(90deg)}
+  }
+}
+@media (max-width:520px) {
+  .workbench .modal.compensation-modal[data-spillover-editor] {
+    & .ordinary-matrix-tabs > span {display:none}
+    & .modal-heading {flex-wrap:nowrap}
+    & .modal-heading-actions {flex-wrap:nowrap}
+    & .matrix-owner {max-width:23vw}
+    & .matrix-table-scroll {max-height:min(30dvh,200px)}
+    & .matrix-table td input {width:71px}
+    & .matrix-table th {max-width:27vw}
+    & .matrix-table thead th:first-child {white-space:normal; line-height:1.2}
+    & .matrix-table-scroll {scroll-padding-left:27vw; scroll-padding-top:36px}
+    & .ordinary-slider strong {max-width:32%}
+    & .ordinary-slider output {flex-basis:64px}
+    & .ordinary-matrix-tabs .button,
+    & .spillover-tools .button {padding-inline:4px}
+  }
+}
+@media (max-width:390px) {
+  /* Let the channel names and value share a line, leaving room to drag. */
+  .workbench .modal.compensation-modal[data-spillover-editor] .ordinary-slider {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) 32px auto;
+    & strong {grid-area:1 / 1 / 2 / 3; max-width:100%}
+    & output {grid-area:1 / 3 / 2 / 5; justify-self:end}
+    & input {grid-column:2 / 4; width:100%}
+  }
+}

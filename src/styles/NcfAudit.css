@@ -1,0 +1,10 @@
+.workbench-file-actions .ncf-audit {min-width:24px;justify-content:center}
+.ncf-audit-load {width:min(330px,94vw);padding:0;background:white;color:var(--ff-text);font:12px/1.4 var(--ff-font);border:1px solid var(--ff-border);border-radius:var(--ff-radius)}
+.ncf-audit-load::backdrop {background:rgba(16,39,60,.25)}
+.ncf-audit-load header,.ncf-audit-load footer {display:flex;align-items:center;background:var(--ff-header);gap:5px;padding:4px 8px}
+.ncf-audit-load header {justify-content:space-between}
+.ncf-audit-load header button {border:0;background:transparent;display:flex;padding:4px;color:inherit}
+.ncf-audit-load header button:hover {background:var(--ff-hover)}
+.ncf-audit-load p {margin:12px}
+.ncf-audit-load footer {justify-content:flex-end}
+.ncf-audit-load footer button {font-size:12px;min-height:24px}

@@ -1,0 +1,227 @@
+/* The library uses the same navigation height, status strip and colors as
+   the analysis workspace. Scope controls to avoid styling Settings here. */
+.ff-library-host { display: contents; }
+.ff-library-host .ff-library {
+  --muted-text: var(--ff-muted);
+  --ff-text: var(--ff-ink);
+  --ff-border: var(--ff-hair);
+  --ff-header: var(--ff-chrome);
+  --ff-hover: var(--ff-active);
+  --rule: var(--ff-divider);
+  --ff-action: var(--ff-fill);
+  --accent: var(--ff-blue);
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  font: 12px/1.4 var(--ff-font);
+}
+.ff-library-host[data-theme=dark] .ff-library { color-scheme: dark; }
+.ff-library .library-header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  padding: 0 6px;
+  background: var(--ff-paper);
+  border-bottom: 1px solid var(--ff-hair);
+}
+.ff-library .ff-library-title { display: contents; color: inherit; background: transparent; }
+.ff-library .ff-library-title h1 { color: inherit; border-color: var(--ff-hair); padding: 0; }
+.ff-library .library-header > .studio-brand,
+.ff-library .ff-library-title :is(h1 > button.ff-file-menu, nav button, button.library-workspace) {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: max(var(--ff-row),calc(var(--ff-bar) - 1px));
+  padding: 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: 13px/1.2 var(--ff-font);
+}
+.ff-library .library-header > button.studio-brand { font-size: 14px; font-weight: 650; letter-spacing: -.22px; padding-left: 7px; }
+.ff-library .library-header > button.studio-brand svg:first-child { width: 19px; height: 19px; color: var(--ff-blue); }
+.ff-library .library-header .studio-gear { color: var(--ff-muted); }
+.ff-library .ff-library-title nav { overflow-x: auto; }
+.ff-library .ff-library-title nav button[aria-pressed=true] {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+  box-shadow: inset 0 -2px var(--ff-blue);
+}
+.ff-library-host .ff-library :is(.ff-library-tools,.ff-library-status) {
+  padding: 1px 6px;
+  gap: 2px;
+  min-height: var(--ff-bar);
+  background: var(--ff-chrome);
+  border-color: var(--ff-hair);
+}
+.ff-library .ff-library-tools { flex-wrap: wrap; }
+.ff-library .ff-library-tools .library-more { margin-left: auto; }
+.ff-library .ff-library-status .ff-sync { margin-left: 8px; }
+.ff-library-host .ff-library :is(.ff-library-title,.ff-library-tools,.ff-list,.ff-owner) svg:not(dialog *) { color: var(--ff-accent); }
+.ff-library-host .ff-library :is(.library-header,.ff-library-tools,.ff-library-status,.ff-main) button:enabled:hover:not(dialog *),
+.ff-library-host .ff-library :is(.library-more,.ff-file-menu,.ff-channel-count, .space-tools button)[aria-expanded=true],
+.ff-library-host .ff-library .ff-meta button:enabled:hover {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+  border-color: transparent;
+}
+.ff-library-host .ff-library .ff-main :is(.space-browser,.ff-columns,.ff-versions,.ff-connect,.ff-meta) button.primary {
+  background: var(--ff-fill);
+  color: white;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding-inline: 8px;
+}
+.ff-library-host .ff-library .ff-main button.primary:enabled:hover {
+  color: white;
+  background: var(--ff-fill-hover);
+}
+.ff-library-host .ff-library .ff-main button.primary svg { color: inherit; }
+.ff-library-host .ff-library .space-actions .space-remove:enabled:is(:hover,:focus-visible) {
+  color: var(--ff-danger);
+  background: var(--ff-danger-bg);
+  border-color: currentColor;
+}
+.ff-library-host .ff-library :is(button,summary,a,.ff-tube,input,select,textarea):focus-visible:not(.ff-preferences *) {
+  outline: 2px solid var(--ff-focus);
+  outline-offset: -2px;
+}
+.ff-library-host .ff-library .ff-main button.primary:focus-visible {
+  outline-color: white;
+  outline-offset: -4px;
+}
+.ff-library-host .ff-library .ff-main :is(input,textarea,select) {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-edge);
+}
+.ff-library-host .ff-library :is(input,textarea)::placeholder,
+dialog:is(.lf-dialog,.file-audit) input::placeholder { color: var(--ff-muted); opacity: 1; }
+.ff-library-host .ff-library .ff-main :is(summary,.ff-channel-count,.ff-connect > a,.ff-connect > svg),
+.ff-library-host .ff-library .ff-main .ff-table-scroll .ff-channel-count { color: var(--ff-accent); }
+.ff-library-host .ff-library .ff-main .ff-strip {
+  min-height: var(--ff-bar);
+  padding: 3px 8px;
+  border-color: var(--ff-hair);
+  background: var(--ff-head);
+  color: var(--ff-ink);
+  flex-wrap: wrap;
+}
+.ff-library-host .ff-library .ff-main .ff-info {
+  background: var(--ff-chrome);
+  color: var(--ff-ink);
+  border-left-color: var(--ff-blue);
+}
+.ff-library .ff-connect > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.ff-library-host .ff-library :is(.ff-files,.ff-connect,.ff-load,.ff-channels,.ff-tube:nth-child(even)) {
+  background: var(--ff-chrome);
+  color: var(--ff-ink);
+}
+.ff-library-host .ff-library :is(.ff-table-scroll td,.ff-list button) { border-color: var(--ff-divider); }
+.ff-library-host .ff-library .ff-tube td:first-child { color: var(--ff-muted); }
+.ff-library-host .ff-library .ff-main .ff-list button[aria-current=true],
+.ff-library-host .ff-library .ff-main .ff-tube[aria-selected=true] {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+  box-shadow: inset 3px 0 var(--ff-blue);
+}
+.ff-library-host .ff-library .ff-tube[aria-selected=true] td { background: transparent; }
+.ff-library-host .ff-library .ff-table-scroll { scroll-padding-top: calc(var(--ff-row) + 4px); }
+.ff-library-host .ff-library .ff-table-scroll th {
+  background: var(--ff-head);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  font-weight: 600;
+}
+.ff-library-host .ff-library .ff-meta,
+.ff-library-host .ff-library .ff-transfer {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  box-shadow: var(--ff-popup-shadow);
+}
+.ff-library-host .ff-library dialog.ff-meta { border: 1px solid var(--ff-hair); }
+.ff-library-host .ff-library .ff-meta footer { background: var(--ff-chrome); }
+.ff-library .ff-versions article { flex-wrap: wrap; align-items: center; }
+.ff-library .ff-versions article > div { flex: 1 1 268px; overflow-wrap: anywhere; }
+.ff-library .ff-versions article > button { border-color: var(--ff-hair); }
+.ff-library .ff-versions article > div > p { margin: 2px 0; }
+.ff-library .ff-versions article details[open] { background: var(--ff-chrome); padding: 4px; }
+
+/* Local folder and audit windows render under body, outside the library. */
+dialog.lf-dialog,
+dialog.ff-preferences:is(.file-audit,.fa-picker) {
+  --ink: var(--ff-ink);
+  --rule: var(--ff-hair);
+  --sea: var(--ff-fill);
+  --ff-border: var(--ff-hair);
+  --ff-header: var(--ff-head);
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  box-shadow: var(--ff-popup-shadow);
+}
+body:has(:is(.ff-library-host,.ff-studio)[data-theme=dark]) :is(dialog.lf-dialog,dialog.file-audit,dialog.fa-picker) { color-scheme: dark; }
+dialog.lf-dialog :is(.lf-list,.lf-folders,.lf-log-row,.lf-tabs,.lf-row,.lf-folders button),
+dialog.file-audit .fa-scroll :is(td,th) { border-color: var(--ff-divider); }
+dialog.lf-dialog footer,
+dialog.ff-preferences:is(.file-audit,.fa-picker) > :is(header,footer,.al-tabs,.fa-controls),
+dialog.file-audit .fa-scroll th { background: var(--ff-head); border-color: var(--ff-hair); }
+dialog.file-audit .fa-scroll :is(td,th button),
+dialog.file-audit .al-empty strong { color: var(--ff-ink); }
+dialog.file-audit .fa-scroll td.fa-empty,
+dialog.file-audit :is(.al-empty,header span,output),
+dialog.lf-dialog :is(time,small) { color: var(--ff-muted); }
+dialog.lf-dialog :is(.lf-path label,input,select,.lf-edit button,.lf-tabs button,footer button,.lf-folders button,.lf-row),
+dialog.file-audit :is(.fa-controls,.al-tabs) :is(button,input,select),
+dialog.file-audit > footer button:not(.fa-close),
+dialog.ff-preferences.fa-picker footer button:not(:last-child) {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+dialog.file-audit .fa-controls :is(input,select):not([aria-invalid=true]) { border-color: var(--ff-edge); }
+dialog.file-audit .fa-controls input[aria-invalid=true] { border-color: var(--ff-danger); }
+dialog.file-audit .fa-scroll tbody tr:hover,
+dialog.file-audit .fa-scroll th[aria-sort] button,
+dialog.file-audit :is(.fa-controls,.al-tabs,th,footer) button:enabled:hover,
+dialog.lf-dialog button:enabled:hover { background: var(--ff-active); color: var(--ff-ink); }
+dialog.lf-dialog .lf-log-row[data-status=failed] span,
+dialog.lf-dialog footer button[data-lf-action=trash],
+dialog.file-audit [role=alert] { color: var(--ff-danger); }
+dialog.lf-dialog [role=status] { color: var(--ff-accent); }
+body:has(:is(.ff-library-host,.ff-studio)[data-theme=dark]) .lf-log-row[data-status=done] span { color: #77d1b1; }
+dialog.lf-dialog .lf-row:has(time) svg:first-child,
+dialog.lf-dialog .lf-tabs .lf-pick,
+dialog.lf-dialog .lf-matches a,
+dialog.file-audit .al-empty svg,
+.gm-menu .ff-document-list > button:first-child { color: var(--ff-accent); }
+dialog.lf-dialog .lf-row[aria-pressed=true] { box-shadow: inset 3px 0 var(--ff-blue); }
+dialog.lf-dialog :is(.lf-tabs button,.lf-row)[aria-pressed=true],
+dialog.audit-log .al-tabs button[aria-pressed=true] {
+  background: var(--ff-active);
+  border-color: var(--ff-hair);
+  color: var(--ff-ink);
+}
+dialog.lf-dialog footer button.lf-confirm:enabled,
+dialog.file-audit .fa-controls button.fa-query,
+dialog.file-audit > footer button.fa-close,
+dialog.file-audit .fa-picker footer button:last-child { background: var(--ff-fill); border-color: var(--ff-fill); color: white; }
+dialog.lf-dialog footer button.lf-confirm:enabled:hover,
+dialog.file-audit .fa-controls button.fa-query:enabled:hover,
+dialog.file-audit > footer button.fa-close:enabled:hover,
+dialog.file-audit .fa-picker footer button:last-child:enabled:hover { background: var(--ff-fill-hover); }
+
+@media (max-width: 810px) {
+  .ff-library .ff-library-title nav { flex: 1 1 100%; }
+  .ff-library-host .ff-library .ff-library-title > nav button { padding-inline: 3px; font-size: 12px; }
+  .ff-library .ff-library-title .library-workspace { margin-left: auto; }
+  .ff-library-host .ff-library .ff-library-tools > button { padding-inline: 4px; min-height: max(28px,var(--ff-row)); }
+}
+@media (max-width: 490px) {
+  .ff-library-host .ff-library .library-header { padding-inline: 2px; }
+  .ff-library-host .ff-library .library-header > button.studio-brand { padding-inline: 4px; }
+  .ff-library-host .ff-library .ff-library-title > button.library-workspace { padding-inline: 4px; font-size: 12px; }
+  .ff-library .ff-tube-search .ff-search { flex: 1 1 180px; }
+  .ff-library .ff-source-info details { margin-left: 0; }
+}

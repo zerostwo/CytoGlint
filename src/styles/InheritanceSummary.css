@@ -1,0 +1,77 @@
+.hosted .workbench-status .inheritance-summary {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  border: 1px solid #adccce;
+  color: #075e60;
+  background: #e1f3f0;
+  padding: 0 4px;
+  line-height: 16px;
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.hosted .workbench-status .inheritance-summary[data-attention=true] {
+  background: #fff2d5;
+  border-color: #e9cf97;
+  color: #744508;
+}
+.hosted .workbench-status .inheritance-summary:hover { border-color: #32728e }
+dialog.ff-preferences.inheritance-review {
+  width: min(748px,96vw);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+dialog.inheritance-review:not([open]) {display:none}
+dialog.inheritance-review .ih-content {
+  overflow: auto;
+  padding: 7px;
+  min-height: 0;
+}
+.inheritance-review .ih-scroll {max-height:47dvh;overflow:auto;border:1px solid #bdcedd}
+.inheritance-review table {width:100%;border-collapse:separate;border-spacing:0;color:#1e394f;font-size:12px}
+.inheritance-review th, .inheritance-review td {
+  font-size: 11.5px;
+  color: #1e394f;
+  border-bottom: 0;
+  padding: 4px 6px;
+  text-align: left;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.inheritance-review th {font-weight:600;color:#234257;border-bottom:1px solid #c8d6e2;position:sticky;top:0;z-index:1;background:#e9f0f6;white-space:nowrap}
+.inheritance-review tr + tr td {border-top:1px solid #dfe8ef}
+.inheritance-review tbody tr:nth-child(even) {background:#f6f9fc}
+.inheritance-review tr[data-current=true] td:nth-child(3) {color:#00645e;font-weight:600}
+.inheritance-review :is(tr[data-status=review],tr[data-unknown=true]) .ih-result {color:#885000}
+.inheritance-review tr:is([data-selected=true],:hover) td {background:#e6f4f3}
+.inheritance-review .ih-tools {display:flex;align-items:center;gap:4px}
+.inheritance-review .ih-tools button,
+dialog.ff-preferences.inheritance-review footer .ih-history {
+  border: 1px solid #bdcedd;
+  border-radius: 2px;
+  color: #175976;
+  background:white;
+  padding: 2px 6px;
+  font:inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.inheritance-review .ih-tools button:is([aria-expanded=true],:hover),
+dialog.ff-preferences.inheritance-review footer button.ih-history:hover {background:#dcebf4}
+.inheritance-review .ih-gains {padding-top:6px}
+.inheritance-review .ih-gains .gain-check .gain-list {max-height:20dvh}
+.inheritance-review .ih-gains .gain-check label {justify-content:flex-start; gap:4px}
+.inheritance-review .ih-gains .gain-check header button {color:#15587b; background:white; border:1px solid #bbccda}
+.inheritance-review .ih-aggregate {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.inheritance-review footer {flex-wrap:wrap}
+.inheritance-review footer span {margin-right:auto}
+.inheritance-review footer button {align-items:center;gap:5px}
+.inheritance-review [role=alert] {color:#8e431d}
+.inheritance-review button:disabled {opacity:.52;cursor:default}
+.blank-dialog .bs-inherit {overflow-wrap:anywhere}

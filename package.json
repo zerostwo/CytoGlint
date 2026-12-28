@@ -1,0 +1,32 @@
+{
+  "name": "cytoglint",
+  "version": "0.1.33",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test-concurrency=1 --test tests/*.test.ts tests/*.test.mjs",
+    "build:engines": "node scripts/build-engines.mjs",
+    "build:server": "bash scripts/build-server.sh"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "fflate": "0.8.2",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  },
+  "license": "GPL-3.0-only"
+}

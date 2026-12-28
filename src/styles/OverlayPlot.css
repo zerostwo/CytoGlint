@@ -1,0 +1,604 @@
+.ff-report .ff-overlay {
+  border-block: 1px solid #b5c8d6;
+  font:
+    12px/1.3 system-ui,
+    sans-serif;
+  break-inside: avoid;
+  scroll-margin-top: 44px;
+  margin-block: 8px;
+}
+.ff-report .ff-overlay :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  height: 24px;
+  font: inherit;
+  color: #1d465f;
+  padding: 2px 5px;
+  border: 1px solid #bcccd9;
+  border-radius: 3px;
+  background: white;
+}
+.ff-report .ff-overlay button:is([aria-pressed="true"], .overlay-toggle[aria-expanded="true"]) {
+  color: #035c56;
+  background: #e2f4f0;
+  border-color: #78b6ae;
+}
+.ff-report .ff-overlay button:enabled:hover {
+  background: #dceef9;
+}
+.ff-report .ff-overlay button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.ff-overlay .overlay-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ff-overlay .overlay-tools > span,
+.ff-overlay small {
+  color: #48667c;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-overlay .overlay-copy {
+  margin-left: auto;
+}
+.ff-overlay .overlay-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(266px, 32%);
+  gap: 8px;
+  align-items: start;
+  margin-bottom: 6px;
+}
+.ff-overlay .overlay-preview {
+  position: relative;
+  min-width: 0;
+}
+.ff-overlay .overlay-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+/* The menu portal lives directly inside the report dialog. Keep its rows
+   consistent with the menu opened on the workspace legend. */
+.ff-report .gm-menu button {
+  width: 100%;
+  max-width: none;
+  padding: 0 6px;
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
+}
+.ff-report .gm-menu button:enabled:is(:focus-visible, :hover) {
+  background: #dfedf8;
+  color: #0f517c;
+}
+.ff-overlay .overlay-layers {
+  min-width: 0;
+  max-height: 364px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ff-overlay .overlay-layer,
+.ff-overlay .overlay-picker {
+  padding: 4px;
+  border: 1px solid #cadae6;
+  background: #f5f9fc;
+  margin-bottom: 3px;
+}
+.ff-overlay .overlay-picker {
+  display: grid;
+  gap: 4px;
+  background: #edf4f9;
+}
+.ff-overlay .overlay-picker > div {
+  display: flex;
+  gap: 4px;
+}
+.ff-report .ff-overlay .overlay-picker select[multiple] {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 1px;
+}
+.ff-overlay .overlay-picker option {
+  padding: 2px;
+}
+.ff-overlay .overlay-layer {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 20px 23px 23px 8px minmax(22px,1fr) 35px 23px 23px;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-overlay .overlay-layer > select {
+  grid-column: 3/7;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.ff-overlay .overlay-axes,
+.ff-overlay .overlay-stroke,
+.ff-overlay .overlay-axes label,
+.ff-overlay .overlay-stroke label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+.ff-overlay .overlay-axes {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+  color: #1d465f;
+}
+.ff-overlay .overlay-axes label {
+  flex: 1 1 180px;
+  max-width: 280px;
+}
+.ff-overlay .overlay-axes select {
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.ff-overlay .overlay-stroke {
+  grid-column: 1/-1;
+  color: #48667c;
+}
+.ff-overlay .overlay-stroke > select {
+  flex: 1;
+}
+.ff-overlay .overlay-stroke label {
+  margin-left: auto;
+}
+.ff-overlay .overlay-layer button {
+  padding: 1px;
+}
+.ff-overlay .overlay-layer small {
+  grid-column: 1/5;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ff-overlay .overlay-layer [type="color"] {
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.ff-overlay .overlay-layer [type="range"] {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  accent-color: #087e73;
+}
+.ff-overlay .overlay-layer output {
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ff-overlay .overlay-layer[data-visible="false"] {
+  background: white;
+}
+@media (max-width: 760px) {
+  .ff-overlay .overlay-content {
+    grid-template-columns: 1fr;
+  }
+  .ff-overlay .overlay-layers {
+    max-height: none;
+  }
+}
+@media print {
+  .ff-overlay[data-open="false"],
+  .ff-overlay .overlay-layers,
+  .ff-overlay .gm-menu {
+    display: none !important;
+  }
+  .ff-overlay .overlay-content {
+    display: block;
+  }
+}
+
+.ff-overlay .overlay-source {
+  display: grid;
+  grid-column: 4/8;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 2px;
+  min-width: 0;
+}
+.ff-report .ff-overlay .overlay-source select {
+  width: 100%;
+  padding: 0 2px;
+  text-overflow: ellipsis;
+}
+.ff-overlay .overlay-gates,
+.ff-overlay .overlay-gate-table > .report-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ff-report .ff-overlay .overlay-gates {
+  border-top: 1px solid #d3dee7;
+}
+.ff-overlay .overlay-gates b,
+.ff-overlay .overlay-gate-table b {
+  font-size: 11px;
+}
+.ff-overlay .overlay-gates [role="alert"],
+.ff-overlay .overlay-missing [role="alert"] {
+  color: #8e4800;
+}
+.ff-overlay .overlay-preview canvas[data-drawing="true"] {
+  cursor: crosshair !important;
+}
+.ff-overlay .overlay-gate-table {
+  border: 1px solid #c9d7e2;
+  margin: 3px 0;
+  font-size: 11px;
+}
+.ff-overlay .overlay-gate-table > .report-actions {
+  padding: 2px 4px;
+  background: #edf4f9;
+}
+.ff-overlay .overlay-gate-table button {
+  margin-left: auto;
+}
+.ff-overlay .overlay-gate-table > div:last-child {
+  overflow: auto;
+  max-height: 182px;
+}
+.ff-report .ff-overlay .overlay-gate-table table {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ff-report .ff-overlay .overlay-gate-table :is(th, td) {
+  padding: 3px 4px;
+  text-align: right;
+  border-bottom: 1px solid #dce6ec;
+  color: #203b50;
+}
+.ff-report .ff-overlay .overlay-gate-table th {
+  position: sticky;
+  top: 0;
+  background: #f2f6f9;
+  font-weight: 600;
+}
+.ff-report .ff-overlay .overlay-gate-table :is(th, td):nth-child(-n + 4) {
+  text-align: left;
+}
+.ff-overlay .overlay-missing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px;
+}
+@media print {
+  .ff-overlay .overlay-gate-table > div:last-child {
+    max-height: none;
+    overflow: visible;
+  }
+  .ff-report .ff-overlay .overlay-gate-table table {
+    font-size: 9px;
+    white-space: normal;
+  }
+}
+
+.ff-report .ff-overlay .overlay-gate-table + .ps-grid.ps-overlay:not(.expanded) {
+  height: 20px;
+  position: relative;
+}
+.ff-overlay .overlay-gates .overlay-remove-gate {
+  color: #005f57;
+  border-color: #82b8b1;
+  background: #e5f5ef;
+}
+.ff-overlay .overlay-gates .overlay-remove-gate:hover {
+  color: #943d39;
+  background: #ffefed;
+}
+
+.ff-overlay .overlay-choice-mode {
+  align-items: center;
+}
+.ff-overlay .overlay-choice-mode small {
+  margin-left: auto;
+}
+.ff-overlay .overlay-picker {
+  grid-template-columns: minmax(0,1fr);
+}
+.ff-overlay .overlay-picker input[type="search"] {
+  min-width: 0;
+  width: 100%;
+  height: 24px;
+  border: 1px solid #bcccd9;
+  border-radius: 3px;
+  color: #1d465f;
+  font: inherit;
+  padding: 2px 5px;
+}
+.ff-overlay .overlay-picker [role="alert"] {
+  color: #8e4800;
+}
+
+/* The chart menu and its toolbar dropdown use the same compact output panel. */
+:is(.gm-menu,.plot-share-menu) .overlay-outputs {
+  display: grid;
+  width: min(282px, calc(100vw - 30px));
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 1px;
+}
+:is(.gm-menu,.plot-share-menu) .overlay-outputs > button[data-mode] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  height: 24px;
+  padding: 0 4px;
+  min-width: 0;
+  white-space: nowrap;
+  font: 12px/1.25 Arial, sans-serif;
+}
+:is(.gm-menu,.plot-share-menu) .overlay-outputs > button[data-mode=png] {
+  border-top: 1px solid #d8e2ea;
+}
+.overlay-outputs > :is(.plot-save-formats,[data-mode=pptx-stats]) {
+  grid-column: 1 / -1;
+}
+.gm-menu .overlay-presets {
+  display: flex;
+  gap: 2px;
+  padding: 1px;
+}
+.ff-report .gm-menu .overlay-presets button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 1px;
+  background: #f0f5fa;
+}
+.gm-menu .overlay-presets span:empty { display: none }
+.ff-report .gm-menu .overlay-presets button[aria-checked=true] {
+  color: #035c56;
+  background: #e2f4f0;
+  border-color: #78b6ae;
+}
+.ff-report .gm-menu .overlay-presets button:enabled:is(:focus-visible,:hover) {
+  border-color: #83b4dc;
+  background: #dbeaf7;
+}
+@media (max-width: 305px) {
+  :is(.gm-menu,.plot-share-menu) .overlay-outputs { grid-template-columns: minmax(0, 1fr) }
+}
+.ff-report .overlay-image-menu .overlay-outputs button[data-mode] {
+  width: 100%;
+  max-width: none;
+  border-color: transparent;
+}
+.ff-report .overlay-image-menu .overlay-outputs button[data-mode]:is([data-mode=pptx],[data-mode=png]) {
+  border-top-color: #d8e2ea;
+}
+
+.ff-overlay .overlay-picker > .overlay-pick-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 4px;
+}
+.ff-overlay .overlay-pick-pair[data-samples=true] {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.ff-overlay .overlay-pick-gates {
+  min-width: 0;
+  padding: 1px;
+  border: 1px solid #bcccd9;
+  border-radius: 3px;
+  overflow: auto;
+  background: white;
+}
+.ff-report .ff-overlay .overlay-pick-pair[data-samples=true] > :is(select, .overlay-pick-gates) {
+  height: 104px;
+}
+.ff-report .ff-overlay .overlay-pick-gates label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 2px;
+  color: #1d465f;
+  cursor: pointer;
+}
+.ff-overlay .overlay-pick-gates span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ff-overlay .overlay-pick-gates input[type=radio] {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  accent-color: #087e73;
+}
+.ff-overlay .overlay-pick-gates label:has(:enabled):hover { background: #dfedf8; }
+.ff-overlay .overlay-pick-gates label:has(:checked) { background: #e2f4f0; }
+.ff-report .ff-overlay .overlay-pick-gates label:has(:disabled) { color: #6e7e89; cursor: default; }
+.ff-overlay .overlay-pick-gates small { margin-left: auto; }
+.ff-overlay .overlay-auto-summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The source, population, colour and visibility stay visible for every row.
+   Show the selected layer's size, shape and opacity controls once. */
+.ff-overlay .overlay-layer[data-selected=true] {
+  border-color: #74a8d4;
+  background: #edf5fc;
+}
+.ff-report .ff-overlay .overlay-layer .overlay-index {
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  border-color: transparent;
+  background: transparent;
+  color: #46647d;
+}
+.ff-report .ff-overlay .overlay-layer .overlay-index:is([aria-pressed=true],:enabled:hover) {
+  color: #095997;
+  background: #dceeff;
+}
+.ff-overlay .overlay-layer[data-visible=false] > :is(.overlay-source,[type=color]) { opacity: .7 }
+.ff-overlay .overlay-layer[data-visible=false] .overlay-source select { font-style: italic }
+.ff-overlay .overlay-picker > div:last-child { flex-wrap: wrap }
+.ff-overlay .overlay-picker > div:last-child button:last-child { margin-left: auto }
+.ff-report .ff-overlay .overlay-picker button[aria-keyshortcuts=Enter]:enabled {
+  color: #005b51;
+  background: #e0f3f0;
+  border-color: #80bab4;
+}
+.ff-report .ff-overlay :is(button,input,select):focus-visible {
+  outline: 2px solid #2874bc;
+  outline-offset: -2px;
+}
+@media screen {
+  dialog.workspace-overlay-dialog > header.report-actions { flex-wrap: nowrap; margin-inline: -10px }
+  dialog.workspace-overlay-dialog > header strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  dialog.workspace-overlay-dialog > header > :is(button,svg) { flex: none }
+  dialog.workspace-overlay-dialog .overlay-tools { column-gap: 3px }
+  dialog.workspace-overlay-dialog .overlay-content { min-width: 0 }
+  .ff-overlay .overlay-layers { scrollbar-gutter: stable }
+  .ff-overlay .overlay-layers :is(button,input,select) { scroll-margin-block: 6px }
+  @media (max-width: 760px) {
+    dialog.workspace-overlay-dialog .overlay-content { grid-template-columns: minmax(0,1fr) }
+    dialog.workspace-overlay-dialog .overlay-layers { scrollbar-gutter: auto }
+    dialog.workspace-overlay-dialog .ff-overlay .overlay-tools :is(.overlay-add,.overlay-save) {
+      font-size: 0;
+      gap: 0;
+    }
+    dialog.workspace-overlay-dialog .overlay-tools {
+      position: sticky;
+      top: 31px;
+      z-index: 2;
+      background: #fff;
+      border-bottom: 1px solid #cbd8e5;
+    }
+    dialog.workspace-overlay-dialog .ff-overlay .overlay-layers {
+      scroll-margin-top: 108px;
+    }
+    dialog.workspace-overlay-dialog .ff-overlay .overlay-layers :is(button,input,select,.overlay-layer) {
+      scroll-margin-top: 108px;
+    }
+    dialog.workspace-overlay-dialog .overlay-axes label {
+      flex: 1 1 110px;
+      min-width: 0;
+    }
+    dialog.workspace-overlay-dialog .overlay-axes select { min-width: 0 }
+    dialog.workspace-overlay-dialog .overlay-picker .overlay-pick-pair[data-samples=true] {
+      grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+    }
+  }
+  @media (max-height: 465px) {
+    dialog.workspace-overlay-dialog .overlay-tools { position: static }
+  }
+  body:has(.ff-studio[data-theme=dark]) dialog.workspace-overlay-dialog[open] {
+    --ov-ink: #edf2f9;
+    --ov-muted: #bbcadd;
+    --ov-line: #495566;
+    --ov-control: #282e36;
+    --ov-head: #303742;
+    --ov-paper: #22272e;
+    --ov-blue: #9acaff;
+    --ov-active: #24466a;
+    background: var(--ov-paper);
+    color: var(--ov-ink);
+    border-color: var(--ov-line);
+
+    & :is(header.report-actions,.overlay-tools,.overlay-layer,.overlay-picker,.overlay-gate-table,.overlay-gate-table .report-actions,.overlay-gate-table th,.overlay-gate-table td,.gm-menu,.plot-share-menu) {
+      background: var(--ov-control);
+      border-color: var(--ov-line);
+      color: var(--ov-ink);
+    }
+    & .ff-overlay :is(.overlay-gates,.overlay-axes,.overlay-stroke) {
+      color: var(--ov-muted);
+      border-color: var(--ov-line);
+    }
+    & .ff-overlay :is(small,.overlay-tools > span) {color: var(--ov-muted)}
+    & .ff-overlay [role=alert] {color:#ffd6a1}
+    & :is(input,button,select,.overlay-pick-gates) {
+      color-scheme: dark;
+      color: var(--ov-ink);
+      background: var(--ov-head);
+      border-color: var(--ov-line);
+    }
+    & .ff-overlay .overlay-picker input::placeholder {color: var(--ov-muted)}
+    & .ff-overlay .overlay-picker option:checked {color:white; background:var(--ov-active)}
+    & .ff-overlay :is(select,input,button)[disabled] {opacity:.63}
+    & .ff-overlay .overlay-layer[data-selected=true] {
+      background:#253748;
+      border-color:#609acb;
+    }
+    & .ff-overlay .overlay-pick-gates label {color:var(--ov-ink)}
+    & .ff-overlay .overlay-pick-gates label:has(:disabled) {color:var(--ov-muted)}
+    & :is(.gm-menu,.plot-share-menu) button {background: transparent; border-color: transparent}
+    & .gm-menu button > span:first-child {color:#90dfce}
+    & .ff-overlay :is(button,input,select):focus-visible {outline-color: var(--ov-blue)}
+    & :is(button:enabled:hover,button[aria-pressed=true],button[aria-expanded=true],.overlay-pick-gates label:has(:checked),
+      .overlay-pick-gates label:has(:enabled):hover,.gm-menu button:focus-visible,.gm-menu button[aria-checked=true],
+      .plot-share-menu button:focus-visible) {
+      background: var(--ov-active);
+      border-color: var(--ov-blue);
+      color: var(--ov-blue);
+    }
+    & .ff-overlay .overlay-picker button[aria-keyshortcuts=Enter]:enabled,
+    & .ff-overlay .overlay-apply:enabled {color:#a1eddf; background:#183f42; border-color:#57a39b}
+    & .ff-overlay .overlay-ok {background:#007269;color:white;border-color:#5fb4a7}
+  }
+}
+
+/* Per-sample exceptions are available without occupying the layer list. */
+.ff-overlay .overlay-unmatched {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11.5px;
+  color: inherit;
+}
+.ff-overlay .overlay-unmatched summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  padding: 2px 4px;
+  line-height: 16px;
+  border-radius: 2px;
+  background: var(--ov-head, #e6eff7);
+}
+.ff-overlay .overlay-unmatched summary:hover {background: var(--ov-active, #d6e9f9)}
+.ff-overlay .overlay-unmatched summary:focus-visible {outline: 2px solid var(--ov-blue, #0876ce);outline-offset:-2px}
+.ff-overlay .overlay-unmatched ul {
+  list-style:none;
+  padding:0;
+  margin:0;
+  max-height:min(18dvh,110px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.ff-overlay .overlay-unmatched li {
+  display:grid;
+  gap:1px;
+  padding:3px 4px;
+  border-bottom:1px solid var(--ov-line,#c6d6e2);
+  overflow-wrap:anywhere;
+}
+.ff-overlay .overlay-unmatched li span {color:var(--ov-muted,#3a536a)}
+.ff-overlay .overlay-resolved summary,.ff-overlay .overlay-resolved li:is([data-invalid=true],[data-fallback=true]) span {color:#854000}
+body:has(.ff-studio[data-theme=dark]) dialog.workspace-overlay-dialog .overlay-resolved :is(summary,li[data-invalid=true] span,li[data-fallback=true] span) {color:#ffcf8d}

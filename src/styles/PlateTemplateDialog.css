@@ -1,0 +1,168 @@
+dialog.ff-preferences.plate-template-dialog {
+  width: min(860px, 96vw);
+  max-height: 92dvh;
+  overflow: auto;
+  color: #223d54;
+  font-variant-numeric: tabular-nums;
+}
+.plate-template-dialog header strong,
+.plate-template-dialog .pt-info,
+.plate-template-dialog .pt-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.plate-template-dialog header span,
+.plate-template-dialog footer small {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+}
+.plate-template-dialog .pt-info {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.plate-template-dialog .pt-scroll {
+  max-height: 55dvh;
+  overflow: auto;
+  border-block: 1px solid #cbdbe7;
+}
+.plate-template-dialog table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11.5px;
+}
+.plate-template-dialog :is(th, td) {
+  padding: 4px 6px;
+  height: 27px;
+  text-align: left;
+  white-space: nowrap;
+  color: inherit;
+}
+.plate-template-dialog th {
+  position: sticky;
+  top: 0;
+  background: #e8f0f7;
+  z-index: 1;
+}
+.plate-template-dialog tr:nth-child(even) {
+  background: #f5f8fb;
+}
+.plate-template-dialog tr:hover {
+  background: #e6f6f4;
+}
+.plate-template-dialog tr.pt-cycle td {
+  border-top: 1px solid #bbcedd;
+}
+.plate-template-dialog :is(td, th):nth-child(3) {
+  width: 18px;
+  color: #54778f;
+  padding: 0;
+}
+.plate-template-dialog :is(td, th):first-child,
+.plate-template-dialog :is(td, th):is(:nth-child(5), :nth-child(6)) {
+  text-align: right;
+}
+.plate-template-dialog .pt-sample b {
+  color: #006d66;
+  min-width: 22px;
+}
+.plate-template-dialog .pt-sample span {
+  white-space: nowrap;
+  max-width: min(21vw, 175px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.plate-template-dialog .pt-sample small {
+  color: #5d7790;
+  font-size: 10.5px;
+}
+.plate-template-dialog .pt-confirm,
+.plate-template-dialog .pt-warn {
+  background: #fff4da;
+  color: #754206;
+}
+.plate-template-dialog .pt-confirm,
+.plate-template-dialog [role="alert"],
+.plate-template-dialog [role="status"] {
+  padding: 6px 9px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.plate-template-dialog [role="alert"] {
+  color: #9d3d14;
+}
+.plate-template-dialog input[type="checkbox"] {
+  margin: 0;
+  accent-color: #00796f;
+}
+dialog.ff-preferences.plate-template-dialog footer button.pt-cancel {
+  background: white;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+dialog.ff-preferences.plate-template-dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.plate-template-dialog footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+.plate-template-dialog .pt-sample {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  align-items: center;
+  gap: 1px 5px;
+}
+.plate-template-dialog .pt-owner {
+  grid-column: 2 / -1;
+  max-width: min(31vw, 210px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plate-template-dialog .pt-inspect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 28px;
+  min-height: 22px;
+  padding: 1px 3px;
+  color: var(--ff-blue);
+  font: inherit;
+  border: 1px solid var(--ff-hair);
+  border-radius: 2px;
+  background: var(--ff-paper);
+}
+.plate-template-dialog .pt-inspect[aria-expanded="true"] { background: var(--ff-active); }
+.plate-template-dialog .pt-inspect[aria-expanded="true"] svg { transform: rotate(90deg); }
+.plate-template-dialog .pt-details {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  gap: 3px 9px;
+  max-height: 20dvh;
+  overflow: auto;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  color: var(--ff-ink);
+  background: var(--ff-chrome);
+  border-bottom: 1px solid var(--ff-hair);
+}
+.plate-template-dialog .pt-details strong { color: var(--ff-blue); }
+.plate-template-dialog footer { flex-wrap: wrap; }
+@media (max-width: 500px) {
+  .plate-template-dialog :is(th, td) { padding-inline: 3px; }
+  .plate-template-dialog .pt-sample { gap: 1px 3px; }
+  .plate-template-dialog .pt-sample b { min-width: 0; }
+  .plate-template-dialog .pt-sample span { max-width: 17vw; }
+  .plate-template-dialog .pt-owner { grid-column: 1 / -1; max-width: 26vw; }
+}

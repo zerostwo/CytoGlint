@@ -1,0 +1,20 @@
+dialog.ff-preferences.work-assign {
+  width: min(700px, 96vw);
+}
+.work-assign .pp-settings select.wa-type { width: 120px; }
+.work-assign .pp-settings select.wa-first { width: 62px; }
+.work-assign .pp-settings select.wa-direction { width: 100px; }
+.work-assign .pp-settings.wa-actions { padding-top: 0; }
+.work-assign .wa-unassign[aria-pressed="true"] {
+  background: #dbedf9;
+  border-color: #2278ab;
+}
+.work-assign .wa-pages {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+.work-assign .pp-scroll {
+  min-height: 85px;
+}

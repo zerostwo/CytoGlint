@@ -1,0 +1,121 @@
+/* Studio chrome only. The heat map SVG, its legends and palette samples
+   retain the plot formatting chosen by the user. */
+/* Match the outer window and its gutters in both docked and tiled mode. */
+.ff-studio > dialog.batch-analysis.bt-dialog[data-heat-tab="true"][open] {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main {
+  --ff-text: var(--ff-ink);
+  --ff-border: var(--ff-hair);
+  --ff-header: var(--ff-head);
+  --ff-hover: var(--ff-active);
+  --hm-alert: #9f261c;
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+}
+
+.ff-studio[data-theme="dark"] .bt-dialog .hm-main {
+  color-scheme: dark;
+  --hm-alert: #ffafa4;
+}
+
+.ff-studio .bt-dialog .hm-main .hm-window {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .hm-window[data-active="true"] {
+  border-color: var(--ff-blue);
+}
+.ff-studio .bt-dialog .hm-main .hm-window[data-active="true"] .hm-caption {
+  background: var(--ff-active);
+}
+.ff-studio .bt-dialog .hm-main :is(.bt-heat-controls[data-editing="true"], .bt-heat-sources, .bt-formula, .bt-channel-picker, .bt-progress) {
+  color: var(--ff-ink);
+  background: var(--ff-chrome);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main :is(.bt-tools label, .bt-heat-status, [role="status"], .bt-heat-formula) {
+  color: var(--ff-ink);
+}
+.ff-studio .bt-dialog .hm-main :is(small, .bt-note, kbd, .bt-heat-caption) {
+  color: var(--ff-muted);
+}
+.ff-studio .bt-dialog .hm-main .bt-tools :is(input:not([type="checkbox"],[type="file"]), select, option, textarea) {
+  background-color: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .bt-tools input:not(.bt-heat-name)::placeholder {
+  color: var(--ff-muted);
+  opacity: 1;
+}
+.ff-studio .bt-dialog .hm-main .bt-tools :is(input, select, progress) {
+  accent-color: var(--ff-blue);
+}
+.ff-studio .bt-dialog .hm-main .bt-tools :is(button, .bt-file) {
+  color: var(--ff-ink);
+  background-color: var(--ff-chrome);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .hm-caption :is(button, .bt-heat-name:not(:hover, :focus)) {
+  background-color: transparent;
+  border-color: transparent;
+}
+.ff-studio .bt-dialog .hm-main .bt-tools :is(button:enabled:is(:hover, :focus-visible, [aria-pressed="true"], [aria-expanded="true"]), .bt-file:hover, .bt-confirm:enabled) {
+  color: var(--ff-ink);
+  background-color: var(--ff-active);
+  border-color: var(--ff-blue);
+}
+.ff-studio .bt-dialog .hm-main :is(button, input, select, textarea, .bt-heat):focus-visible,
+.ff-studio .bt-dialog .hm-main .bt-file:focus-within {
+  outline-color: var(--ff-blue);
+}
+.ff-studio .bt-dialog .hm-main :is([role="alert"], .bt-progress details, .bt-tools input[aria-invalid="true"]) {
+  color: var(--hm-alert);
+  border-color: var(--hm-alert);
+}
+
+.ff-studio .bt-dialog .hm-main .bt-heat-menu {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .bt-heat-menu :is(button, .bt-heat-caption) {
+  background-color: transparent;
+}
+.ff-studio .bt-dialog .hm-main .bt-heat-menu button {
+  color: var(--ff-ink);
+}
+.ff-studio .bt-dialog .hm-main .bt-heat-menu button:enabled:is(:hover, :focus-visible, [aria-checked="true"]) {
+  color: var(--ff-ink);
+  background-color: var(--ff-active);
+  border-color: var(--ff-blue);
+}
+.ff-studio .bt-dialog .hm-main .bt-heat-menu hr {
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .bt-heat-palette button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--ff-blue);
+}
+.ff-studio .bt-dialog .hm-main .bt-views {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .bt-views header {
+  color: var(--ff-ink);
+  background: var(--ff-head);
+  border-color: var(--ff-hair);
+}
+.ff-studio .bt-dialog .hm-main .bt-views .bt-view-actions button:last-child:enabled {
+  color: var(--hm-alert);
+}
+
+.ff-studio .bt-dialog .hm-main .bt-tools button[data-heat-outside] {
+  color: var(--hm-alert);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

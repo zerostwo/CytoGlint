@@ -1,0 +1,57 @@
+.lis-table {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.lis-table-select, .lis-table-select label, .lis-table .lis-target {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
+.lis-table-select { flex-wrap: wrap; }
+.lis-table-select label { flex: 1 1 210px; white-space: nowrap; }
+.lis-table-select [data-lis-source] { max-width: 100%; }
+.lis-table :is([data-lis-template], [data-lis-plate]) { min-width: 0; flex: 1; text-overflow: ellipsis; }
+.lis-table .lis-table-select button, .lis-table :is(label, .lis-table-select) select {
+  height: 24px;
+  padding: 2px 5px;
+  font: inherit;
+  color: var(--ff-text,#244964);
+  border: 1px solid #afc2d3;
+  border-radius: var(--ff-radius,2px);
+  background: white;
+}
+.lis-table .lis-table-select label select { max-width: none; }
+.lis-table .lis-table-select button {
+  display: inline-grid;
+  place-items: center;
+  padding: 2px 5px;
+  border-color: var(--ff-border,#bfd0df);
+  background: #f7fafc;
+  cursor: pointer;
+}
+.lis-table .lis-table-select button:enabled:hover { background: var(--ff-hover,#e4f1fa); }
+.lis-table [data-lis-file] { display: none; }
+.lis-table [role=status] { color: #496479; font-size: 11px; }
+.lis-table [role=alert] { color: #a12525; overflow-wrap: anywhere; }
+.lis-table [data-lis-preview] { border: 1px solid var(--ff-border,#bfd0df); min-width: 0; overflow: auto; }
+.lis-table table { border-collapse: collapse; width: 100%; font-size: 11px; }
+.lis-table :is(th,td) {
+  max-width: 150px;
+  padding: 2px 6px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lis-table th { background: var(--ff-header,#e9f1f7); font-weight: 600; }
+.lis-table td { border-top: 1px solid #e6edf3; }
+.lis-table td:first-child { max-width: 95px; }
+.lis-table tr:hover td { background: var(--ff-hover,#e4f1fa); }
+@media(max-width:460px) {
+  .lis-table-select [data-lis-source] { width: 100%; }
+  .lis-table-select label { flex-basis: 165px; }
+}

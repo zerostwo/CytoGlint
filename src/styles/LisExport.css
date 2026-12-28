@@ -1,0 +1,124 @@
+dialog.ff-preferences.lis-export {
+  width: min(650px, 96vw);
+  max-height: 94dvh;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+dialog.ff-preferences.lis-export[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.lis-export > header,
+dialog.lis-export > footer {
+  gap: 6px;
+  flex: none;
+}
+.lis-export > header span {
+  margin-left: auto;
+  color: #536c81;
+  font-size: 11px;
+}
+.lis-export > .lis-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px;
+}
+.lis-export fieldset.lis-outputs {
+  border: 0;
+  border-top: 1px solid var(--ff-border);
+  padding: 5px 0 0;
+  min-width: 0;
+  margin: 7px 0 0;
+}
+.lis-export .lis-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.lis-export .lis-row + .lis-row {
+  margin-top: 4px;
+}
+.lis-export .lis-row > label {
+  min-width: 105px;
+  justify-content: flex-start;
+  gap: 4px;
+  line-height: 18px;
+}
+.lis-export .lis-row > label input[type="checkbox"] {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+}
+.lis-export .lis-row > select {
+  width: 138px;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ff-text);
+  height: 24px;
+  background: white;
+  border: 1px solid #afc2d3;
+  border-radius: 2px;
+}
+.lis-export .lis-row > select:disabled {
+  opacity: 0.6;
+}
+.lis-export .lis-row small {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #526c80;
+  font-size: 11px;
+}
+.lis-export .lis-result {
+  margin-top: 6px;
+  padding: 4px 6px;
+  background: #e5f5f2;
+  color: #06594e;
+  overflow-wrap: anywhere;
+}
+.lis-export .lis-result[role="alert"] {
+  background: #fff2e8;
+  color: #943500;
+}
+.lis-export .lis-result ol {
+  padding-left: 24px;
+  margin: 3px 0;
+  max-height: 110px;
+  overflow: auto;
+}
+.lis-export footer span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+dialog.ff-preferences.lis-export footer button {
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+}
+dialog.ff-preferences.lis-export footer button.secondary {
+  color: var(--ff-text);
+  background: white;
+  border: 1px solid var(--ff-border);
+}
+dialog.ff-preferences.lis-export footer button.secondary:hover {
+  background: var(--ff-hover);
+}
+dialog.ff-preferences.lis-export button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 450px) {
+  .lis-export .lis-row {
+    gap: 3px;
+  }
+  .lis-export .lis-row > select {
+    flex: 1;
+  }
+  .lis-export .lis-row small {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,352 @@
+dialog.ff-preferences.sample-details {
+  width: min(980px, 96vw);
+  height: min(650px, 91dvh);
+  max-height: 95dvh;
+  overflow: hidden;
+  color: #203c54;
+}
+dialog.sample-details[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.sample-details > header {
+  gap: 6px;
+  min-height: 24px;
+}
+.sample-details header strong,
+.sample-details .sd-grow {
+  flex: 1;
+}
+.sample-details > nav,
+.sample-details .sd-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px 7px;
+  border-bottom: 1px solid #c8d8e4;
+  background: #f6f9fb;
+}
+.sample-details > nav {
+  background: white;
+  padding: 4px;
+  gap: 2px;
+}
+.sample-details :is(nav, section) :is(button, select, input:not([type="checkbox"]), textarea) {
+  font: inherit;
+  min-height: 25px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid #b9cbd9;
+  color: inherit;
+  background: white;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+.sample-details :is(nav, section) button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.sample-details nav button {
+  border-color: transparent;
+  padding-inline: 9px;
+}
+.sample-details :is(nav, section) button:hover:enabled {
+  background: #eaf4fa;
+  border-color: #abcbe2;
+}
+.sample-details nav button[aria-pressed="true"] {
+  background: #e2f1fc;
+  color: #045b97;
+  border-color: #aecde3;
+  box-shadow: inset 0 -2px #157ab8;
+}
+.sample-details :is(button, select, input):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sample-details :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid #13847a;
+  outline-offset: -1px;
+}
+.sample-details .sd-tools input {
+  width: min(200px, 100%);
+}
+.sample-details .sd-tools select {
+  padding-right: 22px;
+}
+.sample-details .sd-tools .sd-save:enabled {
+  background: #00786f;
+  color: white;
+  border-color: #00786f;
+}
+.sample-details .sd-working {
+  background: #ebf7f4;
+  color: #174f4a;
+}
+.sample-details .sd-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sample-details .sd-empty {
+  flex: 1;
+  padding: 18px;
+  text-align: center;
+  color: #55728a;
+}
+.sample-details .sd-empty button {
+  margin-left: 8px;
+}
+.sample-details aside {
+  flex: 0 0 min(180px, 24%);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f6f9fb;
+  border-right: 1px solid #bfcedb;
+}
+.sample-details aside > div {
+  overflow: auto;
+}
+.sample-details aside label,
+.sample-details aside div > label {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 6px;
+  min-height: 25px;
+  padding: 4px 7px;
+  border-bottom: 1px solid #dde7ee;
+  cursor: pointer;
+}
+.sample-details aside label:has(input:checked) {
+  background: #e6f4f1;
+  color: #006257;
+}
+.sample-details aside input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #00786f;
+}
+.sample-details aside label span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sample-details aside small {
+  display: block;
+  font-size: 11px;
+  color: #526e86;
+}
+.sample-details main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sample-details .sd-table {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.sample-details table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.sample-details table :is(td, th) {
+  padding: 5px 9px;
+  border-right: 1px solid #dce5ed;
+  border-bottom: 1px solid #dce5ed;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sample-details .sd-matrix :is(td, th) {
+  min-width: 180px;
+  max-width: 360px;
+}
+.sample-details .sd-matrix th:first-child {
+  width: 195px;
+  min-width: 174px;
+}
+.sample-details .sd-list :is(td, th) {
+  min-width: 68px;
+}
+.sample-details .sd-list :is(td, th):nth-child(2) {
+  min-width: 119px;
+}
+.sample-details table th {
+  position: sticky;
+  left: 0;
+  background: #f3f7fb;
+  font-weight: 500;
+  color: #2d526f;
+  z-index: 1;
+}
+.sample-details table thead th {
+  top: 0;
+  left: auto;
+  font-weight: 600;
+  background: #e7eef5;
+  border-bottom-color: #b7cddd;
+  z-index: 2;
+}
+.sample-details table thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.sample-details table th small {
+  display: inline;
+  margin-left: 7px;
+  font:
+    11px ui-monospace,
+    monospace;
+  color: #536c82;
+}
+.sample-details table td span {
+  white-space: pre-wrap;
+}
+.sample-details table tbody tr:nth-child(even) td {
+  background: #fafcfd;
+}
+.sample-details table tbody tr:hover td {
+  background: #eef7fc;
+}
+.sample-details table tr[data-local="true"] th {
+  background: #e5f4ee;
+  color: #006257;
+}
+.sample-details tr[data-local="true"] td {
+  padding: 2px 4px;
+}
+.sample-details tr[data-local="true"] :is(input, textarea) {
+  width: 100%;
+  resize: vertical;
+  padding: 2px 5px;
+}
+.sample-details .sd-key-actions {
+  float: right;
+  white-space: nowrap;
+}
+dialog.sample-details .sd-body .sd-key-actions button {
+  padding: 1px 3px;
+  min-height: 17px;
+  background: transparent;
+  border: 0;
+}
+.sample-details .sd-count {
+  border-top: 1px solid #cddce6;
+  border-bottom: 0;
+}
+.sample-details .sd-count small {
+  font-size: 11px;
+  color: #536f86;
+}
+@media (max-width: 680px) {
+  .sample-details .sd-body {
+    flex-direction: column;
+  }
+  .sample-details aside {
+    flex: 0 0 50px;
+    flex-direction: row;
+    overflow: auto;
+  }
+  .sample-details aside > div {
+    display: flex;
+  }
+  .sample-details aside label {
+    min-width: 106px;
+    max-width: 148px;
+  }
+  .sample-details .sd-matrix th:first-child {
+    min-width: 112px;
+    width: 112px;
+  }
+  .sample-details .sd-tools .sd-grow:empty {
+    display: none;
+  }
+}
+dialog.sample-details .sd-table :is(td, th) {
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  color: #25425d;
+}
+dialog.sample-details .sd-table thead th {
+  color: #143d5e;
+  font-weight: 600;
+}
+dialog.sample-details .sd-table tr[data-local="true"] th {
+  color: #005d54;
+}
+dialog.sample-details .sd-table :is(input, textarea) {
+  font-size: 12px;
+  color: #193650;
+}
+dialog.sample-details aside > div {
+  display: flex;
+  flex-direction: column;
+}
+dialog.sample-details aside > div > label {
+  display: flex;
+  flex: none;
+  padding: 5px 7px;
+}
+dialog.sample-details .sd-tools .sd-scope {
+  width: 120px;
+}
+dialog.sample-details .sd-tools .sd-key-actions button {
+  min-height: 19px;
+}
+@media (max-width: 680px) {
+  dialog.sample-details aside > div {
+    flex-direction: row;
+  }
+}
+
+.sample-details .sd-tools button.sd-grid[aria-pressed="true"] {
+  color:#075f76; background:#e6f4f6; border-color:#96c9cd;
+}
+.sample-details .sd-tools input[type="search"] { width: 144px; }
+.sample-details .sd-tools select:not(.sd-scope) { max-width: 122px; }
+
+.sample-details .sd-key-actions button.sd-source {
+  color: var(--sea);
+}
+.sample-details th[aria-haspopup="menu"]:focus-visible {
+  outline: 2px solid #13847a;
+  outline-offset: -2px;
+}
+
+.sample-details .sd-body main {
+  container-type: inline-size;
+}
+.sample-details .sd-output {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+@container (max-width: 952px) {
+  .sd-tools :is(.sd-grid, .sd-new, .sd-library, .sd-read, .sd-copy) > span {
+    display: none;
+  }
+}
+@container (max-width: 690px) {
+  .sd-tools .sd-statistics > span {
+    display: none;
+  }
+  dialog.sample-details .sd-tools input[type="search"] {
+    width: 108px;
+  }
+}

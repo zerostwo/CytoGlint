@@ -1,0 +1,23 @@
+import NumberField from "./NumberField";
+import {useState} from 'react';
+import {X} from 'lucide-react';
+import {useI18n} from './i18n';
+import type {LibraryCalibration} from './spectral-library-types';
+export function parseCalibration(text:string):LibraryCalibration|undefined {
+ if(!text.trim())return undefined;
+ const value:unknown=JSON.parse(text);
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('library.invalid');
+ return value as LibraryCalibration;
+}
+export default function LibraryCalibrationEditor({value,onChange,title,detectors,disabled=false,required=false}:{value:string;onChange:(value:string)=>void;title?:string;detectors:string[];disabled?:boolean;required?:boolean}){
+ const {t}=useI18n();const [laserName,setLaserName]=useState(''),[laserPower,setLaserPower]=useState('');
+ let calibration:LibraryCalibration={};try{calibration=parseCalibration(value)??{};}catch{ /* Retain invalid imported text for parent validation. */ }
+ const set=(next:LibraryCalibration)=>onChange(Object.values(next).some(item=>item!==undefined)?JSON.stringify(next):'');
+ const setMap=(field:'gains'|'origin_gains'|'qc_gains'|'laser_powers',name:string,raw:string)=>{const map={...calibration[field]};if(raw==='')delete map[name];else map[name]=Number(raw);set({...calibration,[field]:Object.keys(map).length?map:undefined});};
+ const allDetectors=[...new Set([...detectors,...Object.keys(calibration.gains??{}),...Object.keys(calibration.origin_gains??{}),...Object.keys(calibration.qc_gains??{})])];
+ return <section className="library-calibration"><h3>{title??t('library.calibration')}</h3><p className="muted small">{t(value.trim()?'library.calibrationHelp':'library.calibrationUnknown')}</p><fieldset disabled={disabled}>
+ <div className="library-field-row"><label className="form-field">{t(required?'library.instrumentRequired':'library.instrument')}<input aria-label={`${title??t('library.calibration')} ${t(required?'library.instrumentRequired':'library.instrument')}`} value={calibration.instrument_type??''} onChange={event=>set({...calibration,instrument_type:event.target.value||undefined})}/></label><label className="form-field">{t('library.gainMode')}<select aria-label={`${title??t('library.calibration')} ${t('library.gainMode')}`} value={calibration.gain_mode??''} onChange={event=>set({...calibration,gain_mode:event.target.value as LibraryCalibration['gain_mode']||undefined})}><option value="">{t('library.unknown')}</option><option value="linear">{t('library.linearGain')}</option><option value="nonlinear">{t('library.nonlinearGain')}</option></select></label></div>
+ <div className="matrix-table-scroll"><table className="specimen-table"><thead><tr><th>{t('specimen.detectors')}</th><th>{t('library.gain')}</th><th>{t('library.originGain')}</th><th>{t('library.qcGain')}</th></tr></thead><tbody>{allDetectors.map(detector=><tr key={detector}><th>{detector}</th>{(['gains','origin_gains','qc_gains'] as const).map((field,index)=><td key={field}><NumberField type="number" step="any" aria-label={`${title??t('library.calibration')} ${t(['library.gain','library.originGain','library.qcGain'][index])} ${detector}`} placeholder="—" value={calibration[field]?.[detector]??''} onChange={event=>setMap(field,detector,event.target.value)}/></td>)}</tr>)}</tbody></table></div>
+ <h4>{t('library.lasers')}</h4>{Object.entries(calibration.laser_powers??{}).map(([name,power])=><label className="library-laser-row" key={name}>{name}<NumberField type="number" step="any" aria-label={`${t('library.laserPower')} ${name}`} value={power} onChange={event=>setMap('laser_powers',name,event.target.value)}/><button type="button" className="icon-button" aria-label={`${t('specimen.removeSource',{source:name})}`} onClick={()=>setMap('laser_powers',name,'')}><X size={14}/></button></label>)}<div className="library-toolbar"><input aria-label={t('library.laserName')} value={laserName} onChange={event=>setLaserName(event.target.value)}/><NumberField type="number" step="any" min={0} aria-label={t('library.laserPower')} value={laserPower} onChange={event=>setLaserPower(event.target.value)}/><button type="button" className="button" disabled={!laserName.trim()||laserPower===''||!Number.isFinite(Number(laserPower))||Number(laserPower)<0||Object.hasOwn(calibration.laser_powers??{},laserName.trim())} onClick={()=>{setMap('laser_powers',laserName.trim(),laserPower);setLaserName('');setLaserPower('');}}>{t('library.addLaser')}</button><button type="button" className="button" disabled={!value} onClick={()=>onChange('')}>{t('library.clearCalibration')}</button></div>
+ </fieldset></section>;
+}

@@ -1,0 +1,50 @@
+.plot-frame > .peak-gain {
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+.peak-gain > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.peak-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  box-sizing: border-box;
+  padding: 2px 5px;
+  border: 1px solid #abc3d1;
+  background: #fffffff5;
+  color: #1f3b50;
+  font-size: 11px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.peak-readout span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 4px;
+  border-left: 3px solid;
+}
+.peak-readout b {
+  color: var(--ff-action);
+}
+
+.workbench.ff-studio .peak-readout {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+  border-radius: 2px;
+}
+.workbench.ff-studio .peak-readout b {
+  color: var(--ff-ink);
+  white-space: nowrap;
+}

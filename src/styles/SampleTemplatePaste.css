@@ -1,0 +1,54 @@
+/* Both bundle review dialogs are portalled outside the studio theme. */
+dialog.tree-command-dialog.paste-sample-template,
+dialog.specimen-dialog:has([data-specimen-mode] option[value=bundle]) {
+  --bundle-ink:#162231; --bundle-muted:#526379; --bundle-line:#bec8d5;
+  --bundle-paper:#fff; --bundle-head:#eff2f6; --bundle-hover:#dfedff;
+  --bundle-alert:#914410; --bundle-action:#0765c7;
+  color:var(--bundle-ink); background:var(--bundle-paper); border-color:var(--bundle-line);
+}
+dialog.tree-command-dialog.paste-sample-template {
+  width:min(510px,calc(100vw - 16px)); max-height:94dvh; padding:0; overflow:auto;
+  font-size:12px; font-variant-numeric:tabular-nums;
+}
+body:has(.ff-studio[data-theme=dark]) > dialog.paste-sample-template,
+body:has(.ff-studio[data-theme=dark]) > dialog.specimen-dialog:has([data-specimen-mode] option[value=bundle]) {
+  color-scheme:dark;
+  --bundle-ink:#edf2f9; --bundle-muted:#b8c9dc; --bundle-line:#495260;
+  --bundle-paper:#22272e; --bundle-head:#303741; --bundle-hover:#24466a;
+  --bundle-alert:#ffc781;
+}
+/* Scope to specimen paste only. Creation and file import use the same shell. */
+dialog.specimen-dialog:has([data-specimen-mode] option[value=bundle]) {
+  --ink:var(--bundle-ink); --rule:var(--bundle-line);
+  & :is(header,footer,.bs-overview) {color:var(--ink); background:var(--bundle-head); border-color:var(--rule)}
+  & :is(header span,footer span,.bs-overview > span,small) {color:var(--bundle-muted)}
+  & :is(header button,.bs-cancel,.bs-settings select) {background:var(--bundle-paper); color:var(--ink); border-color:var(--rule)}
+  & :is(header button,.bs-cancel):enabled:hover {background:var(--bundle-hover)}
+  & :is(.sp-list section > b,.sp-summary,.sp-diff small) {color:var(--ink)}
+  & :is(.sp-summary small,.sp-diff .sp-caution,footer [role=alert]) {color:var(--bundle-alert)}
+  & .bs-confirm {background:var(--bundle-action); color:white}
+  & .bs-confirm:enabled:hover {background:#0458ad}
+  & .bs-settings {padding:6px 9px; gap:5px}
+}
+dialog.paste-sample-template :is(header,footer,th) {background:var(--bundle-head); color:var(--bundle-ink)}
+dialog.paste-sample-template button {background:var(--bundle-paper); color:var(--bundle-ink); border-color:var(--bundle-line)}
+dialog.paste-sample-template button:enabled:hover {background:var(--bundle-hover)}
+dialog.paste-sample-template footer button[type=submit] {background:var(--bundle-action); color:white; border-color:transparent}
+dialog.paste-sample-template footer button[type=submit]:enabled:hover {background:#0458ad}
+dialog.paste-sample-template .bundle-summary {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 10px; padding:6px 9px; color:var(--bundle-muted)
+}
+.paste-sample-template .bundle-summary strong {flex:1 1 120px; overflow-wrap:anywhere; color:var(--bundle-ink)}
+.paste-sample-template .bundle-targets {max-height:42dvh; overflow:auto}
+.paste-sample-template table {width:100%; border-collapse:collapse}
+dialog.paste-sample-template :is(th,td) {
+  text-align:right; border-bottom:1px solid var(--bundle-line); padding:4px 8px;
+  white-space:nowrap; color:var(--bundle-ink); font-size:12px;
+}
+.paste-sample-template :is(th,td):first-child {text-align:left; overflow-wrap:anywhere; white-space:normal; min-width:65px}
+.paste-sample-template th {position:sticky; top:0}
+dialog.paste-sample-template p {padding:0 9px; color:var(--bundle-muted)}
+dialog.tree-command-dialog.paste-sample-template p[role=alert] {color:var(--bundle-alert)}
+@media(max-width:435px) {
+  dialog.paste-sample-template :is(th,td) {padding-inline:3px; font-size:11px}
+}

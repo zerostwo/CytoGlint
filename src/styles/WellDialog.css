@@ -1,0 +1,16 @@
+dialog.ff-preferences.well-dialog {
+  width:min(440px,94vw); max-height:88dvh; font:13px/1.5 var(--ff-font,Arial,sans-serif);
+  color:#25445c;
+}
+.well-dialog .well-message {padding:15px; overflow-wrap:anywhere; overflow:auto}
+.well-dialog p {margin:7px 0 0}
+.well-dialog .well-message strong {color:#005e5b}
+dialog.ff-preferences.well-dialog footer {justify-content:flex-end; gap:8px}
+dialog.ff-preferences.well-dialog footer .secondary {
+  color:#25445c; background:white; border:1px solid #afc4d5;
+}
+.well-dialog [role=alert] {margin-top:8px;color:#9b3923}
+.well-dialog ul {padding-left:20px; margin:6px 0; max-height:28vh; overflow:auto}
+
+.well-dialog .well-distribution {display:flex; flex-wrap:wrap; gap:6px; margin:8px 0}
+.well-dialog .well-distribution select {max-width:100%; min-width:0; flex:1; font:inherit}

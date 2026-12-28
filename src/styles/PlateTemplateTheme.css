@@ -1,0 +1,86 @@
+/* Scope the shared dialog palette to the two plate template paths. */
+.ff-studio dialog.ff-preferences:is(.plate-template-dialog, .plate-plan-dialog) {
+  --ink: var(--ff-ink);
+  --rule: var(--ff-hair);
+  --plate-warn: #784603;
+  --plate-warn-bg: #fff4da;
+  --plate-action: color-mix(in srgb, var(--ff-blue) 84%, var(--ff-ink));
+  color-scheme: light;
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.ff-studio[data-theme="dark"] dialog.ff-preferences:is(.plate-template-dialog, .plate-plan-dialog) {
+  --plate-warn: #ffd392;
+  --plate-warn-bg: #4c371d;
+  color-scheme: dark;
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) > :is(header, footer) {
+  padding: 3px 8px;
+  gap: 6px;
+  background: var(--ff-head);
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) > header { flex-wrap: wrap; }
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) > footer { color: var(--ff-muted); }
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) > header button { margin-left: auto; }
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) :is(.pt-scroll, .pp-scroll) {
+  padding: 0;
+  border-color: var(--ff-hair);
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) :is(td, th) {
+  padding-block: 2px;
+  height: 23px;
+  border-color: var(--ff-hair);
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) th { background: var(--ff-head); }
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) tr:nth-child(even) { background: var(--ff-chrome); }
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) :is(tr:hover, header button:hover) {
+  background: var(--ff-active);
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) :is(td b, .pp-specimen-number) { color: var(--ff-blue); }
+.ff-studio dialog.plate-template-dialog .pt-sample small { color: var(--ff-muted); }
+.ff-studio dialog.plate-template-dialog .pt-confirm {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ff-studio dialog.plate-template-dialog :is(.pt-confirm, .pt-warn),
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) [role="alert"] {
+  background: var(--plate-warn-bg);
+  color: var(--plate-warn);
+}
+.ff-studio dialog.plate-plan-dialog .pp-gain { color: var(--plate-warn); }
+.ff-studio dialog.plate-plan-dialog .pp-settings {
+  gap: 4px 8px;
+  padding: 6px 8px;
+}
+.ff-studio dialog.plate-plan-dialog .pp-settings label { color: var(--ff-ink); }
+.ff-studio dialog.plate-plan-dialog :is(select, input:not([type="checkbox"]), textarea, .pp-picker, .pp-remove) {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  min-height: 21px;
+}
+.ff-studio dialog.plate-plan-dialog .pp-settings :is(input[readonly], select:disabled) {
+  background: var(--ff-chrome);
+  color: var(--ff-muted);
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) input[type="checkbox"] {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  accent-color: var(--plate-action);
+}
+.ff-studio dialog.ff-preferences:is(.plate-template-dialog, .plate-plan-dialog) footer button {
+  background: var(--plate-action);
+  color: var(--ff-paper);
+  padding: 3px 10px;
+}
+.ff-studio dialog.ff-preferences:is(.plate-template-dialog, .plate-plan-dialog) footer button:is(.pp-close, .pt-cancel) {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+}
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) :is(button, select, input, textarea):focus-visible,
+.ff-studio dialog:is(.plate-template-dialog, .plate-plan-dialog) button:enabled:hover {
+  outline: 1px solid var(--ff-blue);
+  outline-offset: -1px;
+}

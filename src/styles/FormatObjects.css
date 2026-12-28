@@ -1,0 +1,77 @@
+.ff-preferences .format-editor .format-objects {
+  grid-column:1/-1;
+  min-width:0;
+  border:1px solid var(--rule);
+  background:white;
+  font-size:11px;
+}
+.format-objects ul,.format-objects li {list-style:none;padding:0;margin:0}
+.format-objects [data-format-object] {display:flex;align-items:center;gap:2px;min-height:21px}
+.format-objects [data-format-object]:hover {background:#f1f6fa}
+.format-objects .fo-branch {width:16px;flex:none}
+.ff-preferences .format-editor .format-objects button {
+  min-width:0;
+  padding:1px 3px;
+  margin:0;
+  min-height:20px;
+  border-radius:0;
+  border:0;
+  color:#21435b;
+  font:inherit;
+  text-align:left;
+  background:transparent;
+}
+.ff-preferences .format-editor .format-objects button:focus-visible {
+  outline:2px solid #076496;
+  outline-offset:-2px;
+}
+.ff-preferences .format-editor .format-objects button.fo-branch {display:grid;place-content:center}
+.ff-preferences .format-editor .format-objects button.fo-select {
+  display:grid;
+  align-items:center;
+  flex:1;
+  grid-template-columns:minmax(80px,1fr) minmax(0,26%) 46px 15px;
+  gap:5px;
+}
+.format-objects .fo-select :is(span,small) {font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.format-objects small {color:#47637e;font-variant-numeric:tabular-nums}
+.format-objects .fo-select small:last-of-type {text-align:right}
+.format-objects .fo-select .fo-ink {
+  width:12px;
+  height:12px;
+  line-height:11px;
+  text-align:center;
+  font-size:10px;
+  border:1px solid #b8c7d4;
+}
+.format-objects .fo-select .fo-ink[data-mixed=true] {
+  background:repeating-linear-gradient(135deg,#f3f8fc 0 3px,#91acbf 3px 6px);
+}
+.ff-preferences .format-editor button.fo-switch {
+  padding:2px 4px;
+  height:22px;
+  margin-right:0;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  border:1px solid #bbcedc;
+}
+.format-objects .fo-cross {
+  display:flex;
+  justify-content:flex-end;
+  gap:5px;
+  background:#f1f6fa;
+  border-top:1px solid #d5e0e9;
+}
+.ff-preferences .format-editor button.fo-switch[aria-expanded=true],
+.format-objects [data-selected=true],
+.ff-preferences .format-editor .fo-cross button[aria-pressed=true] {
+  background:#d7f0ec;
+  box-shadow:inset 2px 0 #007c75;
+}
+.ff-preferences .format-editor .format-objects button.fo-select[aria-pressed=true] {color:#005d59;font-weight:600}
+.ff-preferences .format-editor .format-objects button:hover {background:#e3eff7}
+@media(max-width:400px) {
+  .ff-preferences .format-editor .format-objects button.fo-select {grid-template-columns:minmax(0,1fr) 47px 13px}
+  .format-objects .fo-select small:first-of-type {display:none}
+}

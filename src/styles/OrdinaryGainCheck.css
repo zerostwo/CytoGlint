@@ -1,0 +1,111 @@
+.workbench .modal.sharing-settings {
+  width: min(872px, 96vw);
+}
+.sharing-settings .sharing-list {
+  max-height: 149px;
+  border: 1px solid #bdcedd;
+  border-radius: 2px;
+}
+.sharing-settings .sharing-list > label {
+  gap: 6px;
+  padding: 4px 7px;
+}
+.sharing-settings .sharing-list > label:has(input:checked) {
+  background: #e7f2f9;
+}
+.sharing-settings .sharing-list small {
+  margin: 1px 0 0;
+}
+.sharing-settings .sharing-group,
+.sharing-settings .sharing-actions {
+  margin: 5px 0;
+  gap: 6px;
+}
+.sharing-settings .gain-check {
+  font-size: 11.5px;
+  line-height: 1.32;
+  border: 1px solid #bccedc;
+  margin: 6px 0;
+  color: #234257;
+}
+.sharing-settings .gain-check header,
+.sharing-settings .gain-pages,
+.sharing-settings .gain-ack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px;
+}
+.sharing-settings .gain-check header {
+  background: #ebf2f7;
+}
+.sharing-settings .gain-check header strong {
+  font-size: 12px;
+  color: #183146;
+}
+.sharing-settings .gain-check header button {
+  margin-left: auto;
+}
+.sharing-settings .gain-check .gain-list {
+  max-height: 160px;
+  overflow: auto;
+}
+.sharing-settings .gain-list table {
+  table-layout: fixed;
+  min-width: 650px;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.sharing-settings .gain-list :is(th, td) {
+  color: #253f54;
+  font-size: 11.5px;
+  line-height: 1.35;
+  padding: 3px 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 0;
+  border-top: 1px solid #d6e2eb;
+  border-right: 1px solid #e0eaf1;
+  text-align: left;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.sharing-settings .gain-list thead th {
+  position: sticky;
+  top: 0;
+  background: #e8f0f6;
+}
+.sharing-settings .gain-list th:first-child {
+  width: 13%;
+}
+.sharing-settings .gain-list thead th:nth-child(4) {
+  width: 23%;
+}
+.sharing-settings .gain-list small {
+  display: block;
+  font-size: 10.5px;
+  color: inherit;
+}
+.sharing-settings .gain-list td[data-changed='true'],
+.sharing-settings .gain-check .gain-ack {
+  background: #fff1d9;
+  color: #834100;
+  font-weight: 600;
+}
+.sharing-settings .gain-check .gain-ack input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #007c75;
+}
+.sharing-settings .gain-check > p {
+  font-size: 11px;
+  margin: 0;
+  padding: 4px 7px;
+  color: #486579;
+}
+.sharing-settings .gain-check > p.inline-warning {
+  color: #834100;
+}

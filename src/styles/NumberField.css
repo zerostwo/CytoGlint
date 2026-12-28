@@ -1,0 +1,63 @@
+.ff-number,
+.matrix-table td .ff-number {
+  display: inline-flex;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  vertical-align: middle;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.ff-number input {
+  color: var(--ff-text, #203b51);
+  text-align: right;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.ff-number input::-webkit-inner-spin-button,
+.ff-number input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.ff-number .ff-number-display,
+.matrix-table td .ff-number .ff-number-display {
+  position: absolute;
+  inset: 50% 6px auto;
+  transform: translateY(-50%);
+  display: block;
+  text-align: right;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--ff-text, #203b51);
+  font: inherit;
+  margin: 0;
+}
+.ff-number input:disabled + .ff-number-display,
+.matrix-table td .ff-number input:disabled + .ff-number-display {
+  color: #61798b;
+}
+.ff-number[data-compact] input:not(:focus) {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+.ff-number:focus-within .ff-number-display { visibility: hidden; }
+@media (forced-colors: active) {
+  .ff-number .ff-number-display { visibility: hidden; }
+  .ff-number[data-compact] input:not(:focus) {
+    color: FieldText !important;
+    -webkit-text-fill-color: FieldText;
+  }
+}
+.plot-axis-menu form .ff-number { flex: 1; }
+.plot-axis-menu form .ff-number input { width: 100%; }
+.transform-param .ff-number input { width: 114px; }
+.transform-fields .ff-number input { width: 78px; }
+.matrix-table td .ff-number,
+.quick-number .ff-number,
+.bivariate-quick-direction .ff-number { font-size: 11px; }

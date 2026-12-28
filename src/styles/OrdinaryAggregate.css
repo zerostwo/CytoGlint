@@ -1,0 +1,70 @@
+.workbench .modal.ordinary-aggregate-editor:not(.main-compensation-preview-dock) {
+  max-width: min(760px, 96vw);
+}
+.workbench .ordinary-aggregate-editor .matrix-table td input[readonly] {
+  background: #f3f7fa;
+  border-color: transparent;
+  color: #49677c;
+}
+.ordinary-aggregate-editor .aggregate-readonly {
+  display: flex;
+  align-items: center;
+  min-height: 29px;
+  margin-block: 4px;
+  padding: 3px 5px;
+  background: #ebf2f7;
+  color: #49677c;
+  font-size: 12px;
+}
+.ordinary-aggregate-editor .aggregate-tools,
+.ordinary-aggregate-editor .aggregate-tools > label,
+.ordinary-aggregate-editor .specimen-actions > label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.ordinary-aggregate-editor .aggregate-tools > label {
+  margin-right: auto;
+}
+.ordinary-aggregate-editor .aggregate-tools .matrix-clipboard-tools {
+  margin: 0;
+}
+.ordinary-aggregate-editor .matrix-clipboard-tools > p.muted.small {
+  display: none;
+}
+.ordinary-aggregate-editor .aggregate-note {
+  margin: 3px 0;
+  color: #49677c;
+  font-size: 12px;
+}
+
+/* Keep the editing controls and source visible together, including when docked. */
+.workbench .modal.ordinary-aggregate-editor .aggregate-options {
+  display:flex; align-items:center; gap:5px 10px; flex-wrap:wrap;
+  padding:4px 6px; background:var(--ff-chrome,#f5f8fb); border:1px solid var(--ff-hair,#d4dff1);
+}
+.workbench .modal.ordinary-aggregate-editor .aggregate-options .main-compensation-preview-controls {
+  margin:0; padding:0; background:transparent; border:0;
+}
+.workbench .ordinary-aggregate-editor .modal-heading > div:first-child {
+  min-width:0; display:flex; align-items:baseline; flex-wrap:wrap; gap:0 10px;
+}
+.workbench .modal.ordinary-aggregate-editor .modal-heading p {
+  margin:0; color:var(--ff-muted,#546478);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.workbench .ordinary-aggregate-editor .aggregate-tools {margin-block:4px}
+.workbench .ordinary-aggregate-editor .spectral-specimen-body > .specimen-actions {
+  display:inline-flex; vertical-align:middle; margin-inline-end:9px; gap:4px;
+}
+.workbench .ordinary-aggregate-editor .ordinary-matrix-help {vertical-align:middle}
+.workbench .modal.ordinary-aggregate-editor .matrix-table thead th:first-child {left:0;z-index:3}
+.workbench .modal.ordinary-aggregate-editor > .modal-heading {flex-wrap:nowrap}
+.workbench .modal.ordinary-aggregate-editor .modal-heading-actions {margin-inline-start:auto;flex:none}
+.workbench.ff-studio .experiment-tree .tree-matrix > button[data-ordinary-aggregate] {
+  display:flex; align-items:center; gap:4px;
+}
+.workbench.ff-studio .experiment-tree .tree-matrix > button[data-ordinary-aggregate][data-manual-compensation] {
+  font-weight:700;
+}

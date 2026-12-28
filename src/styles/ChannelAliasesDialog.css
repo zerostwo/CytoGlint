@@ -1,0 +1,41 @@
+dialog.ff-preferences.channel-aliases {
+  width:min(552px,95vw); color:#203c54;
+}
+dialog.ff-preferences.channel-aliases:has(aside) { width:min(766px,95vw) }
+.channel-aliases[open] { display:flex; flex-direction:column }
+.channel-aliases header span, .channel-aliases aside span {
+  flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.channel-aliases header span { color:#49657b }
+.channel-aliases nav { display:flex; gap:4px; padding:4px 6px; background:#f6f9fb; border-bottom:1px solid var(--rule) }
+.channel-aliases :is(nav,td) button, .channel-aliases input[type=text] {
+  font:inherit; color:inherit; background:white; border:1px solid #b9cbd9; border-radius:3px;
+  display:inline-flex; align-items:center; gap:4px; min-height:24px; padding:2px 6px; box-sizing:border-box;
+}
+.channel-aliases :is(nav,td) button { cursor:pointer }
+.channel-aliases nav button[aria-pressed] { margin-left:auto }
+.channel-aliases :is(nav,td) button:is(:hover:enabled,[aria-pressed=true]) { color:#085687; background:#e2f1fc }
+.channel-aliases button:disabled { opacity:.42; cursor:default }
+.channel-aliases .alias-body { display:flex; min-height:0; flex:1 }
+.alias-body article, .alias-body aside { overflow:auto; max-height:62dvh }
+.alias-body article { flex:1 }
+.alias-body aside { width:min(218px,36%); border-left:1px solid var(--rule) }
+.alias-body aside label { display:flex; align-items:center; padding:3px 6px; gap:4px; cursor:pointer }
+.alias-body input[type=checkbox] { margin:3px; accent-color:var(--sea) }
+.channel-aliases .alias-body table { font-size:12px; color:#203c54; border-spacing:0; width:100%; text-align:left; table-layout:fixed; font-family:inherit }
+.alias-body :is(th,td) { border-bottom:1px solid #e1e9ef; padding:3px 7px; overflow-wrap:anywhere; height:21px; text-align:left }
+.alias-body :is(th,td):first-child { width:22% }
+.alias-body table:not([data-alias-preview]) :is(th,td):last-child { width:44% }
+.channel-aliases .alias-body th { color:#213f58; font-size:12px; font-weight:600 }
+.alias-body :is(th, nav) { position:sticky; top:0; background:#eaf1f6; border-bottom:1px solid #c8d8e4; z-index:1 }
+.alias-body td section { display:flex; align-items:center; gap:2px }
+.alias-body td button { border-color:transparent; background:transparent; color:#526c80; padding:2px 4px }
+.alias-body td input { min-width:0; flex:1 }
+.alias-body tr[data-modified=true] input { border-color:var(--sea); color:#006a5c }
+.alias-body :is(tr, label):hover { background:#f5faff }
+.alias-body tr[data-error=true] input { border-color:#ae3c22 }
+.alias-body small { font-size:11px; color:#60788a }
+.channel-aliases footer span { flex:1; overflow-wrap:anywhere }
+.channel-aliases [role=alert] { color:#aa3319 }
+dialog.ff-preferences.channel-aliases footer button.secondary { color:#274760; background:white; border:1px solid #b9cbd9 }
+dialog.ff-preferences.channel-aliases footer button:disabled { cursor:default; background:var(--sea) }

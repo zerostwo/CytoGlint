@@ -1,0 +1,16 @@
+.plot-population .recent-events {
+  color: var(--ff-blue, #006e67);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.plot-menu .plot-kind-actions select {
+  width: auto;
+  flex: 1;
+  font: inherit;
+}
+.plot-menu .plot-kind-actions button:only-child {
+  flex: 1;
+}
+.plot-menu .plot-kind-actions .recent-button {
+  white-space: nowrap;
+}

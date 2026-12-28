@@ -1,0 +1,309 @@
+dialog.ff-preferences.fit-manager {
+  width: min(790px, 96vw);
+  font-variant-numeric: tabular-nums;
+}
+.fit-manager[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fit-manager > :is(header, footer, nav) {
+  flex: none;
+  flex-wrap: wrap;
+}
+.fit-manager nav,
+.fit-manager nav button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fit-manager nav {
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  background: #f4f8fb;
+  border-bottom: 1px solid var(--rule);
+}
+.fit-manager nav button,
+.fit-manager nav input {
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #bdccdc;
+  min-height: 24px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  min-width: 0;
+}
+.fit-manager nav input {
+  width: 156px;
+  font-weight: 600;
+}
+.fit-manager button {
+  cursor: pointer;
+}
+.fit-manager button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.fit-manager nav button:hover:enabled {
+  background: #e3f0fc;
+  border-color: #80abcc;
+}
+.fit-manager nav span {
+  margin-left: 6px;
+  color: #36536b;
+}
+.fit-manager .fit-list {
+  min-height: 80px;
+  max-height: 36dvh;
+  overflow: auto;
+}
+.fit-manager table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font: inherit;
+  width: 100%;
+  text-align: left;
+}
+.fit-manager :is(th, td) {
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid #d8e3ea;
+  white-space: nowrap;
+}
+.fit-manager table th {
+  position: sticky;
+  top: 0;
+  background: #eaf1f7;
+  z-index: 1;
+  font-weight: 600;
+}
+.fit-manager td,
+.fit-manager td button {
+  max-width: 152px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fit-manager td button {
+  display: block;
+  font: inherit;
+  color: #095d91;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.fit-manager tbody tr {
+  cursor: pointer;
+}
+.fit-manager tbody tr:hover {
+  background: #f2f8fc;
+}
+.fit-manager tbody tr[aria-selected="true"] {
+  background: #e0f3ef;
+  box-shadow: inset 3px 0 var(--sea);
+}
+.fit-manager :is(th, td):nth-child(5) {
+  text-align: right;
+}
+.fit-manager td[data-status="ok"] {
+  color: #00635a;
+}
+.fit-manager td[data-status]:not([data-status="ok"]),
+.fit-manager [role="alert"] {
+  color: #93440c;
+}
+.fit-manager :is(.fit-summary, .fit-targets) {
+  border-top: 1px solid var(--rule);
+  overflow: auto;
+  max-height: 38dvh;
+}
+.fit-manager p {
+  margin: 7px 10px;
+  color: #4e687e;
+}
+.fit-manager .fit-metrics {
+  color: var(--ink);
+  margin: 0;
+  font: inherit;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 2px 14px;
+  padding: 5px 10px 9px;
+}
+.fit-manager .fit-metrics span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px;
+  border-bottom: 1px solid #eaf1f7;
+}
+.fit-manager .fit-targets label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-bottom: 1px solid #eaf1f7;
+}
+.fit-manager .fit-targets small {
+  margin-left: auto;
+  color: #526c80;
+  font-size: inherit;
+}
+.fit-manager .fit-targets label:has(:disabled) {
+  color: #768898;
+}
+.fit-manager .fit-targets nav {
+  position: sticky;
+  top: 0;
+}
+.fit-manager footer span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.fit-manager footer button {
+  align-items: center;
+  gap: 4px;
+}
+.fit-manager .run-fits:enabled {
+  background: var(--sea);
+  color: white;
+}
+.fit-nodes button {
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: #174969;
+  border: 0;
+  background: transparent;
+  padding: 3px 4px 3px 16px;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fit-nodes button:hover:enabled {
+  background: #e1f0f9;
+}
+.fit-nodes button svg {
+  vertical-align: middle;
+  color: #00786f;
+  margin-right: 5px;
+}
+.fit-nodes button[data-issue="true"] svg {
+  color: #ad580e;
+}
+.experiment-panel .tree-views {
+  flex: none;
+  max-height: 26vh;
+  overflow: auto;
+  border-top: 1px solid #b9cada;
+  background: #f9fcfe;
+  color: #153953;
+}
+.tree-views nav {
+  display: flex;
+  background: #e7eff6;
+  position: sticky;
+  top: 0;
+}
+.tree-views button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.tree-views nav button {
+  font-weight: 600;
+  flex: 1;
+  white-space: nowrap;
+}
+.tree-views button[aria-expanded="true"],
+.tree-views button:enabled:hover {
+  background: #d6e9f6;
+  color: #075787;
+}
+.tree-views div button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-views div small {
+  float: right;
+  margin-left: 4px;
+  color: #476073;
+}
+.tree-views button:disabled {
+  opacity: 0.5;
+}
+
+/* Result management shares the editor's workbench theme. */
+.ff-studio dialog.ff-preferences.fit-manager {
+  --rule: var(--ff-hair);
+  --ink: var(--ff-ink);
+  --sea: #0765c7;
+  --fit-link: #075fa9;
+  --fit-success: #00635a;
+  --fit-danger: #93440c;
+  color:var(--ff-ink);
+  background:var(--ff-paper);
+  border-color:var(--ff-hair);
+  accent-color:var(--ff-blue);
+}
+.ff-studio[data-theme=dark] dialog.ff-preferences.fit-manager {
+  color-scheme:dark;
+  --fit-link: var(--ff-blue);
+  --fit-success: #70d8c8;
+  --fit-danger: #ffc781;
+}
+.ff-studio .fit-manager > :is(header,footer),
+.ff-studio .fit-manager table th {
+  color:var(--ff-ink);
+  background:var(--ff-head);
+}
+.ff-studio .fit-manager nav {background:var(--ff-chrome)}
+.ff-studio .fit-manager nav :is(button,input) {
+  background:var(--ff-paper);
+  color:var(--ff-ink);
+}
+.ff-studio .fit-manager :is(th,td,nav,nav input,nav button,.fit-metrics span,.fit-targets label) {
+  border-color:var(--ff-hair);
+}
+.ff-studio .fit-manager :is(nav span,p,small,.fit-targets label:has(:disabled),footer span) {color:var(--ff-muted)}
+.ff-studio .fit-manager td button {color:var(--fit-link)}
+.ff-studio .fit-manager td[data-status="ok"] {color:var(--fit-success)}
+.ff-studio .fit-manager :is(td[data-status]:not([data-status="ok"]),[role="alert"]) {color:var(--fit-danger)}
+.ff-studio .fit-manager tbody tr:hover {background:var(--ff-chrome)}
+.ff-studio .fit-manager tbody tr[aria-selected="true"] {
+  background:var(--ff-active);
+  box-shadow:inset 3px 0 var(--ff-blue);
+}
+.ff-studio .fit-manager :is(header,nav) button:hover:enabled {
+  color:var(--fit-link);
+  background:var(--ff-active);
+  border-color:var(--ff-blue);
+}
+.ff-studio .fit-manager footer button:hover:enabled {background:#04559e}
+.ff-studio .fit-manager button:focus-visible {outline:2px solid var(--ff-blue);outline-offset:-1px}
+@media (max-width:560px) {
+  dialog.ff-preferences.fit-manager > footer {gap:4px}
+  .fit-manager :is(nav, .fit-metrics) {padding:4px 6px}
+  .fit-manager nav button {padding:2px 4px}
+  .fit-manager :is(th,td) {padding:3px 5px}
+}
+.ff-studio .fit-nodes button {color:var(--ff-ink)}
+.ff-studio .fit-nodes button:is(:hover:enabled,:focus-visible) {background:var(--ff-active)}
+.ff-studio[data-theme=dark] .fit-nodes button svg {color:#70d8c8}
+.ff-studio[data-theme=dark] .fit-nodes button[data-issue="true"] svg {color:#ffc781}

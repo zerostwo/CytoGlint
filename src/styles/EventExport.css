@@ -1,0 +1,696 @@
+dialog.ff-preferences.event-files {
+  font-size: 12px;
+  width: min(716px, 96vw);
+  color: var(--ff-ink, #213f58);
+  max-height: 94vh;
+  overflow: auto;
+}
+.event-files header span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.event-files fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.event-files .ef-grid {
+  display: grid;
+  gap: 8px 15px;
+  grid-template-columns: 1fr 1fr;
+  padding: 10px 12px 4px;
+}
+.event-files .ef-exchange {padding:4px 12px; line-height:1.4; white-space:pre-line}
+.event-files .ef-grid label {
+  display: grid;
+  grid-template-columns: 91px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+dialog.event-files .ef-grid select,
+.event-files .ef-options input[type="text"] {
+  min-width: 0;
+  width: 100%;
+  height: 25px;
+  font: inherit;
+  padding: 2px 6px;
+  background: var(--ff-paper, white);
+  border: 1px solid var(--ff-hair, #b6cada);
+  color: var(--ff-ink, #253f54);
+  border-radius: 2px;
+}
+.event-files .ef-options input[type="text"] {
+  flex: 1;
+  min-width: 95px;
+}
+.event-files .ef-options,
+.event-files .ef-options label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.event-files .ef-options {
+  gap: 5px 15px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  min-height: 27px;
+}
+.event-files input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--ff-blue, #00786f);
+}
+.event-files .ef-options label:has(input:disabled) {
+  color: var(--ff-muted, #768ca0);
+}
+.event-files .ef-naming {
+  border-block: 1px solid var(--ff-hair, #c4d4e1);
+  background: var(--ff-chrome, #f5f9fb);
+}
+.event-files .ef-files {
+  overflow: auto;
+  max-height: 36vh;
+}
+.event-files table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+dialog.ff-preferences.event-files :is(td, th) {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  height: 25px;
+  padding: 3px 7px;
+  text-align: left;
+  color: inherit;
+}
+.event-files thead {
+  background: var(--ff-head, #e9f0f6);
+  position: sticky;
+  top: 0;
+}
+.event-files th:first-child {
+  width: 28px;
+}
+.event-files th:nth-child(2) {
+  width: 23%;
+}
+.event-files th:nth-child(3) {
+  width: 24%;
+}
+dialog.ff-preferences.event-files :is(td, th):nth-child(4) {
+  width: 86px;
+  text-align: right;
+}
+.event-files tbody tr:nth-child(even) {
+  background: var(--ff-chrome, #f5fafc);
+}
+.event-files tbody tr:hover {
+  background: var(--ff-active, #e3f5f3);
+}
+.event-files .ef-warn,
+.event-files [role="alert"] {
+  color: var(--ef-warn, #984600);
+}
+.event-files p {
+  margin: 6px 12px;
+}
+dialog.ff-preferences.event-files footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.event-files footer span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+dialog.ff-preferences.event-files footer button.secondary {
+  background: var(--ff-paper, white);
+  color: var(--ff-ink, #25475f);
+  border: 1px solid var(--ff-hair, #b6c9d8);
+}
+dialog.ff-preferences.event-files footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.event-files button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 560px) {
+  .event-files .ef-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .event-files .ef-grid label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    padding: 0;
+  }
+}
+.workbench .ff-tools .report-return {
+  background: #00786f;
+  color: white;
+}
+
+dialog.event-files .ef-grid label select {
+  max-width: 100%;
+  width: 100%;
+}
+.event-files .ef-destination,
+.event-files .ef-review {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  background: var(--ff-chrome, #f5f9fb);
+}
+.event-files .ef-destination span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.event-files .ef-destination small {
+  color: var(--ff-muted, #4f697d);
+}
+dialog.event-files label.ef-review {
+  width: 100%;
+  box-sizing: border-box;
+  font-weight: 600;
+  color: var(--ef-warn, #804100);
+  background: var(--ef-warn-bg, #fff2cd);
+  border-top: 1px solid var(--ef-warn-rule, #ecd085);
+}
+.event-files .ef-done {
+  color: var(--ef-done, #126d5b);
+}
+.event-files .ef-keywords {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 12px;
+}
+.event-files .ef-all,
+.event-files .ef-keywords select {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  border: 1px solid var(--ff-hair, #b6cada);
+  height: 84px;
+  overflow: auto;
+  font: inherit;
+  color: inherit;
+  background: var(--ff-paper, white);
+}
+dialog.event-files .ef-keywords .ef-all label {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  gap: 4px;
+  padding: 2px 5px;
+  justify-content: flex-start;
+  user-select: none;
+}
+.event-files .ef-all label span {
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+.event-files .ef-keywords option {
+  padding: 2px 4px;
+}
+dialog.event-files .ef-all label:hover {
+  background: var(--ff-active, #eaf4fb);
+}
+.event-files .ef-all label.ef-highlight {
+  background: var(--ff-active, #c8e6f8);
+}
+.event-files .ef-transfer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.event-files :is(.ef-transfer, .ef-destination, .ef-order, .ef-guard) button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  background: var(--ff-paper, #fff);
+  border: 1px solid var(--ff-hair, #b6c9d8);
+  padding: 3px 7px;
+  color: var(--ff-ink, #25475f);
+  font: inherit;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.event-files
+  :is(.ef-transfer, .ef-destination, .ef-order, .ef-guard)
+  button:hover:enabled,
+dialog.ff-preferences.event-files footer button.secondary:hover:enabled {
+  background: var(--ff-active, #e3f5f3);
+}
+.event-files .ef-position {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+dialog.ff-preferences.event-files td:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.event-files .ef-keywords > div {
+  min-width: 0;
+}
+.event-files :is(.ef-find, .ef-order, .ef-guard) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.event-files .ef-order b {
+  margin-right: auto;
+}
+.event-files .ef-keywords :is(.ef-all, select) {
+  height: 98px;
+  box-sizing: border-box;
+}
+.event-files .ef-find input {
+  height: 24px;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  color: inherit;
+  padding: 2px 5px;
+  border: 1px solid var(--ff-hair, #b6cada);
+  border-radius: 2px;
+  background: var(--ff-paper, white);
+}
+.event-files .ef-keywords small {
+  font-size: 11px;
+  color: var(--ff-muted, #42617a);
+  font-variant-numeric: tabular-nums;
+  padding-inline: 3px;
+}
+.event-files .ef-order button {
+  height: 24px;
+  width: 25px;
+  padding: 0;
+}
+.event-files .ef-guard {
+  background: var(--ef-warn-bg, #fff2cd);
+  border-top: 1px solid var(--ef-warn-rule, #ecd085);
+  padding-right: 10px;
+}
+.event-files .ef-guard button {
+  white-space: nowrap;
+}
+dialog.event-files .ef-guard label.ef-review {
+  border-top: none;
+}
+@media (max-width: 560px) {
+  .event-files .ef-keywords {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 0 6px;
+  }
+  .event-files .ef-transfer {
+    grid-row: 2;
+    grid-column: 2;
+    flex-direction: row;
+  }
+  .event-files .ef-order b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .event-files .ef-order button {
+    flex: none;
+    width: 22px;
+  }
+  .event-files .ef-options.ef-name-options {
+    gap: 5px;
+  }
+  .event-files .ef-guard {
+    flex-wrap: wrap;
+    padding: 0 6px 4px;
+    justify-content: flex-end;
+  }
+  .event-files .ef-guard label.ef-review {
+    padding: 4px 0;
+  }
+  .event-files .ef-files table {
+    min-width: 0;
+  }
+}
+
+dialog.ff-preferences.event-files[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.ff-preferences.event-files fieldset {
+  overflow: auto;
+  min-height: 0;
+}
+dialog.ff-preferences.event-files > :is(header, footer) {
+  flex: none;
+}
+dialog.ff-preferences.event-files .ef-review {
+  justify-content: flex-start;
+  gap: 6px;
+}
+dialog.ff-preferences.event-files .ef-options label {
+  gap: 4px;
+}
+@media (max-width: 560px) {
+  .event-files .ef-grid {
+    gap: 4px;
+    padding: 6px 8px 2px;
+  }
+  .event-files .ef-options {
+    padding: 4px 8px;
+    gap: 4px 10px;
+  }
+  .event-files .ef-files table,
+  .event-files .ef-files :is(thead, tbody) {
+    display: block;
+  }
+  .event-files .ef-files tr {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1.55fr) minmax(0, 1fr) 62px;
+    align-items: center;
+  }
+  dialog.ff-preferences.event-files .ef-files :is(td, th) {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 3px 4px;
+  }
+  dialog.ff-preferences.event-files .ef-files th:last-child {
+    display: none;
+  }
+  dialog.ff-preferences.event-files .ef-files td:last-child {
+    grid-column: 2/-1;
+    padding: 0 4px 3px;
+    font-size: 11px;
+  }
+  dialog.ff-preferences.event-files .ef-files td:nth-child(3) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  dialog.ff-preferences.event-files .ef-guard .ef-review {
+    width: auto;
+    flex: 1;
+    min-width: 164px;
+  }
+  .event-files .ef-destination {
+    flex-wrap: wrap;
+    padding: 4px 8px;
+  }
+  .event-files .ef-destination small {
+    order: 1;
+    flex-basis: 100%;
+  }
+  dialog.ff-preferences.event-files footer button {
+    padding: 4px 7px;
+  }
+}
+
+.event-files .ef-editable {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 4px 10px;
+  margin: 0 12px 6px;
+  background: var(--ff-chrome, #f0f5f9);
+  border-left: 2px solid var(--ff-hair, #b6cada);
+}
+dialog.ff-preferences.event-files .ef-editable label {
+  gap: 4px;
+}
+.event-files .ef-editable span {
+  font-size: 11px;
+  color: var(--ff-muted, #48637b);
+}
+.event-files .ef-editable:has(:checked) {
+  background: var(--ff-active, #e2f4f1);
+  border-left-color: var(--ff-blue, #00786f);
+}
+.event-files .ef-raw-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ff-blue, #00675f);
+  background: var(--ff-active, #ddf3ef);
+  padding: 1px 3px;
+  margin-right: 4px;
+}
+@media (max-width: 560px) {
+  .event-files .ef-editable {
+    margin-inline: 8px;
+    padding-inline: 6px;
+  }
+}
+
+.event-files .ef-keywords .ef-common {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  margin-top: -3px;
+  color: var(--ff-ink, #304f67);
+}
+.event-files .ef-keywords option[data-missing],
+.event-files .ef-paused {
+  color: var(--ef-warn, #8c540d);
+}
+.event-files .ef-tube {
+  display: inline-block;
+  color: var(--ff-blue, #155077);
+  margin-right: 5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .event-files .ef-tube {
+    font-size: 11px;
+    margin-right: 3px;
+  }
+  .event-files .ef-keywords :is(.ef-all, select) {
+    height: 84px;
+  }
+  .event-files .ef-keywords .ef-common {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+  .event-files .ef-transfer button {
+    padding: 3px 4px;
+    gap: 2px;
+  }
+}
+
+
+/* Match the workspace palette without changing other preference dialogs. */
+.ff-studio dialog.ff-preferences.event-files {
+  --ink: var(--ff-ink);
+  --rule: var(--ff-hair);
+  --ef-action: color-mix(in srgb, var(--ff-blue) 84%, var(--ff-ink));
+  color-scheme: light;
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+}
+.ff-studio[data-theme="dark"] dialog.ff-preferences.event-files {
+  color-scheme: dark;
+  --ef-warn: #ffd392;
+  --ef-warn-bg: #4f391e;
+  --ef-warn-rule: #896437;
+  --ef-done: #81ddc0;
+}
+.ff-studio dialog.event-files > :is(header, footer) {
+  background: var(--ff-head);
+  padding-block: 3px;
+}
+.ff-studio dialog.event-files > footer {
+  color: var(--ff-muted);
+}
+.ff-studio dialog.ff-preferences.event-files footer button:not(.secondary) {
+  color: var(--ff-paper);
+  background: var(--ef-action);
+}
+.ff-studio dialog.ff-preferences.event-files footer button:not(.secondary):enabled:hover {
+  background: color-mix(in srgb, var(--ef-action) 78%, var(--ff-ink));
+}
+.ff-studio dialog.event-files :is(header button, [data-choose-keywords]):hover {
+  background: var(--ff-active);
+}
+.ff-studio dialog.event-files :is(button, input, select):focus-visible {
+  outline: 2px solid var(--ff-blue);
+  outline-offset: -2px;
+}
+.ff-studio dialog.ff-preferences.event-files input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--ef-action);
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.ff-studio dialog.event-files :is(td, th) {
+  border-color: var(--ff-hair);
+}
+.ff-studio dialog.event-files th {
+  background: var(--ff-head);
+}
+.ff-studio dialog.event-files :is(.ef-keywords select, .ef-grid select):disabled {
+  background-color: var(--ff-chrome);
+  color: var(--ff-muted);
+}
+.ff-studio dialog.event-files :is([data-choose-keywords], .ef-tube, .ef-raw-tag) {
+  color: var(--ef-action);
+}
+@media (min-width: 561px) and (pointer: fine) {
+  .ff-studio dialog.event-files .ef-grid {
+    gap: 4px 12px;
+    padding: 6px 10px 2px;
+  }
+  .ff-studio dialog.event-files .ef-options {
+    gap: 4px 12px;
+    padding: 3px 10px;
+  }
+  .ff-studio dialog.event-files :is(.ef-review, .ef-destination) {
+    padding: 3px 10px;
+  }
+  .ff-studio dialog.ff-preferences.event-files :is(td, th, .ef-grid select, .ef-find input, .ef-options input[type="text"]) {
+    height: 23px;
+    padding-block: 2px;
+  }
+}
+@media (max-width: 560px) {
+  .ff-studio dialog.event-files .ef-files {
+    max-height: min(30vh, 220px);
+  }
+  .ff-studio dialog.ff-preferences.event-files .ef-guard .ef-review {
+    min-width: 132px;
+  }
+  .ff-studio dialog.event-files footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 3px;
+  }
+  .ff-studio dialog.event-files footer span {
+    flex-basis: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ef-name-trigger {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.event-files [data-choose-keywords] {
+  font: inherit;
+  background: transparent;
+  color: var(--ff-blue, #035b89);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.event-files [data-choose-keywords]:hover:enabled {
+  background: var(--ff-active, #e3f5f3);
+  border-color: var(--ff-hair, #b6cada);
+}
+dialog.ff-preferences.ef-keyword-dialog {
+  width: min(620px, 96vw);
+  max-height: min(94vh, 94dvh);
+}
+dialog.ef-keyword-dialog::backdrop {
+  background: rgb(12 24 40 / 26%);
+}
+dialog.ef-keyword-dialog .ef-keywords {
+  padding: 8px;
+}
+dialog.ff-preferences.ef-keyword-dialog .ef-keywords :is(.ef-all, select) {
+  height: clamp(106px, 28vh, 182px);
+}
+dialog.ef-keyword-dialog .ef-all label {
+  min-height: 22px;
+  align-items: center;
+}
+dialog.ef-keyword-dialog .ef-all small {
+  white-space: nowrap;
+}
+dialog.ef-keyword-dialog .ef-all label.ef-highlight {
+  box-shadow: inset 2px 0 var(--ff-blue, #035b89);
+}
+dialog.ef-keyword-dialog .ef-name-options {
+  border-top: 1px solid var(--ff-hair, #b6cada);
+}
+.ef-keyword-dialog .ef-file-preview {
+  background: var(--ff-chrome, #f0f5f9);
+  padding: 5px 9px;
+  display: grid;
+  grid-template-columns: minmax(115px, 40%) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+dialog.ef-keyword-dialog .ef-file-preview label {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  align-items: center;
+}
+.ff-preferences.ef-keyword-dialog .ef-file-preview label select {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  height: 23px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--ff-hair, #b6cada);
+  background: var(--ff-paper, white);
+}
+.ef-file-preview output {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+dialog.ff-preferences.ef-keyword-dialog footer {
+  justify-content: flex-end;
+}
+@media (max-width: 560px) {
+  dialog.ef-keyword-dialog .ef-keywords {
+    padding: 6px;
+    gap: 4px;
+  }
+  dialog.ef-keyword-dialog .ef-file-preview {
+    grid-template-columns: 1fr;
+  }
+  dialog.ef-keyword-dialog .ef-keywords .ef-all label {
+    padding-inline: 3px;
+    gap: 2px;
+  }
+  dialog.ef-keyword-dialog .ef-transfer button {
+    flex: 1;
+    white-space: nowrap;
+    padding-inline: 2px;
+  }
+  dialog.ef-keyword-dialog .ef-order {
+    gap: 2px;
+  }
+}

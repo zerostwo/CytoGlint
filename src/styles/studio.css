@@ -1,0 +1,398 @@
+/* Shared by the hosted workspace, library and import dialog. */
+.ff-library-host {display:contents}
+.workbench.hosted.ff-studio, .ff-library-host,
+body:has(.ff-studio,.ff-library-host) > :is(.gm-menu:has(> :is(.studio-items,.ff-file-items)),dialog.bi-parameter-menu,dialog.event-window,dialog.experiment-copy,dialog.control-plan,dialog.control-plan-review,dialog.named-gate-dialog,dialog.delete-sample-plots,dialog.remove-sample,dialog.pm-work,.quick-comparison,dialog.tree-command-dialog:has([data-tree-rename]),.plot-share-menu,.sample-ribbon-choices) {
+  --ff-bar:24px;
+  --ff-paper:#fff;
+  --ff-chrome:#f6f8fa;
+  --ff-head:#eff2f6;
+  --ff-ink:#162231;
+  --ff-muted:#546478;
+  --ff-hair:#bec8d5;
+  --ff-blue:#077af4;
+  --ff-active:#dfedff;
+  --ff-desk:#e6eaf0;
+}
+.workbench.hosted.ff-studio {
+  --ff-left:clamp(214px,18vw,304px);
+  --ff-right:clamp(201px,17vw,306px);
+  background:var(--ff-desk); color:var(--ff-ink);
+  min-width:0; height:100dvh;
+}
+.workbench.ff-studio[data-theme=dark], .ff-library-host[data-theme=dark],
+body:has(:is(.ff-studio,.ff-library-host)[data-theme=dark]) > :is(.gm-menu:has(> :is(.studio-items,.ff-file-items)),dialog.bi-parameter-menu,dialog.event-window,dialog.experiment-copy,dialog.control-plan,dialog.control-plan-review,dialog.named-gate-dialog,dialog.delete-sample-plots,dialog.remove-sample,dialog.pm-work,.quick-comparison,dialog.tree-command-dialog:has([data-tree-rename]),.plot-share-menu,.sample-ribbon-choices) {
+  --ff-paper:#22272e;
+  --ff-chrome:#282e36;
+  --ff-head:#303741;
+  --ff-ink:#edf2f9;
+  --ff-muted:#a9bbcf;
+  --ff-hair:#495260;
+  --ff-blue:#61acff;
+  --ff-active:#24466a;
+  --ff-desk:#161b21;
+}
+/* App menu and tools occupy two fixed rows, regardless of the selected plot. */
+.workbench.hosted.ff-studio .workbench-titlebar {
+  background:var(--ff-paper);color:var(--ff-ink); height:var(--ff-bar);
+  padding:0 6px; min-height:0; border-bottom:1px solid var(--ff-hair);
+  gap:0; flex-wrap:nowrap; justify-content:flex-start; flex:none; overflow:auto; scrollbar-width:none;
+}
+.ff-studio .workbench-titlebar :is(.workbench-brand,.studio-menus,.workbench-file-actions) {
+  display:flex; align-items:center; height:100%; gap:0; flex:none;
+}
+.ff-studio .workbench-titlebar .workbench-file-actions {margin-left:auto}
+.workbench.hosted.ff-studio .workbench-titlebar :is(button.ff-file-menu,.studio-menu,.studio-brand,.ff-back,.workbench-file-actions > button) {
+  display:inline-flex; align-items:center; gap:5px; border:0; border-radius:0;
+  height:100%; min-height:0; margin:0; padding:0 11px;
+  line-height:1.1; font-family:inherit; font-size:13px; font-weight:400;
+  color:inherit; background:none; cursor:pointer;white-space:nowrap;
+}
+.workbench.hosted.ff-studio .workbench-titlebar button.studio-brand {
+  font-size:14px; font-weight:650; padding-left:7px; letter-spacing:-.22px;
+}
+.ff-studio .workbench-brand .studio-brand svg {width:19px;height:19px;color:var(--ff-blue)}
+.workbench.hosted.ff-studio .workbench-titlebar :is(button.ff-file-menu,.studio-menu,.studio-brand,.ff-back,.workbench-file-actions > button):is(:hover,[aria-expanded=true]) {
+  background:var(--ff-active); color:var(--ff-ink);
+}
+.workbench.hosted.ff-studio .workbench-titlebar .workbench-file-actions > .button,
+.workbench.hosted.ff-studio .workbench-titlebar .ncf-origin {display:none}
+.workbench.hosted.ff-studio .workbench-titlebar .workbench-file-actions button.ff-back {order:3;padding-inline:8px;color:var(--ff-muted);font-size:11px}
+.ff-studio .ff-back svg {color:var(--ff-muted)}
+.gm-menu .studio-items {min-width:220px}
+.gm-menu .studio-items kbd {font-size:11px;line-height:1.2;font-family:inherit;opacity:.7;margin-left:16px}
+.gm-menu .studio-items hr {border:0;border-top:1px solid var(--ff-hair,#ced5df);margin:3px}
+.ff-studio .studio-quick,.ff-studio .studio-strip,.ff-studio .studio-quick .plot-editing-toolbar {
+  display:flex; align-items:center; flex-flow:row nowrap; gap:1px;
+}
+.ff-studio .studio-quick {
+  background:var(--ff-chrome); flex:0 0 var(--ff-bar); height:var(--ff-bar);
+  color:var(--ff-ink); border-bottom:1px solid var(--ff-hair);padding:0 8px;
+}
+.ff-studio .studio-strip {flex:1;min-width:0;overflow:auto;scrollbar-width:none}
+.workbench.hosted.ff-studio .studio-quick :is(.active-plot-properties,.plot-editing-toolbar) {
+  order:0;
+  padding:0; background:none; border:none; flex:none; margin:0;
+}
+.workbench.hosted.ff-studio .studio-quick :where(button) {
+  width:24px; height:21px; min-width:0; min-height:0; flex:none;
+  cursor:pointer; display:inline-flex; justify-content:center; align-items:center;
+  background:none; color:inherit; box-shadow:none; gap:0; padding:0; margin:0;
+  border-radius:3px; border:1px solid transparent; font-size:0;
+}
+.workbench.hosted.ff-studio .studio-quick button:not(:disabled):hover {background:var(--ff-desk)}
+.workbench.hosted.ff-studio .studio-quick button:is([aria-pressed=true],[aria-expanded=true],.applied) {
+  background:var(--ff-active);color:var(--ff-blue);border-color:color-mix(in srgb,var(--ff-blue) 40%,transparent);
+}
+.workbench.hosted.ff-studio .studio-quick button:disabled {opacity:.43;cursor:default}
+.workbench.hosted.ff-studio .studio-quick button svg {width:15px;height:15px;flex:none}
+.workbench.hosted.ff-studio .studio-quick :is(.toggle-bars,.quick-qc) svg {width:17px;height:17px}
+.ff-studio .studio-quick i {display:block;flex:none;width:1px;height:16px;margin:0 6px;background:var(--ff-hair)}
+.ff-studio .studio-quick [data-draw=select] svg {fill:currentColor}
+.workbench.hosted.ff-studio .studio-quick .range-presets {display:none}
+.ff-studio .studio-quick input {height:19px}
+.ff-studio .studio-quick [data-repeat=true] {outline:1px solid var(--ff-blue);outline-offset:-3px}
+.workbench.hosted.ff-studio .workspace-commands:not([hidden]) {
+  position:relative;flex:none;
+  padding-right:26px;background:var(--ff-chrome);color:var(--ff-ink);
+}
+.ff-studio .studio-close {position:absolute;top:3px;right:3px;cursor:pointer;display:grid;place-items:center;width:22px;height:22px;background:none;border:0}
+.ff-studio .workspace-commands .quick-population {display:flex;align-items:center;gap:5px; padding:3px 8px}
+.ff-studio .workspace-commands .quick-population .quick-parent {display:flex;gap:6px;align-items:center}
+.ff-studio .workbench-notices:has(>.workspace-context:only-child),
+.ff-studio .workbench-status[hidden] {display:none}
+.workbench.hosted.ff-studio .workbench-body {
+  display:flex;position:relative; min-width:0;overflow:hidden; padding:0; gap:0;
+}
+.ff-studio .workbench-body > .studio-left {width:min(var(--ff-left),35%);flex:none}
+.workbench.hosted.ff-studio .workbench-body > #experiment-manager {width:min(var(--ff-right),35%);flex:none}
+.ff-studio .studio-divider {
+  touch-action:none; cursor:col-resize; width:6px; margin-inline:-3px; position:relative; z-index:6;
+}
+.ff-studio .studio-divider::after {
+  content:""; position:absolute; inset:calc(50% - 12px) 1.5px;
+  background:color-mix(in srgb,var(--ff-muted) 58%,transparent);border-radius:2px;
+}
+.ff-studio .studio-divider:is(:hover,:focus-visible)::after {background:var(--ff-blue)}
+.workbench.hosted.ff-studio:is(.focus-on,[data-left=off]) .workbench-body > :is(.studio-left,.left.studio-divider),
+.workbench.hosted.ff-studio.tree-off .workbench-body > :is(#experiment-manager,.right.studio-divider) {display:none}
+.workbench.hosted.ff-studio .workbench-body > .analysis-workspace {
+  flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;
+}
+.workbench.hosted.ff-studio .analysis-workspace .workspace-toolbar.studio-path {
+  display:flex;align-items:center;padding:0 10px;height:var(--ff-bar);background:var(--ff-paper);
+  color:var(--ff-muted);border-color:var(--ff-hair);font-size:12px;
+}
+.ff-studio .studio-path div {gap:6px;min-width:0;white-space:nowrap}
+.ff-studio .studio-path div:last-child {flex:none}
+.ff-studio .studio-path button {display:flex;gap:4px;align-items:center;cursor:pointer;padding:2px 4px;border:0;color:inherit;background:none;height:21px;min-width:0}
+.ff-studio .studio-path button:disabled {cursor:default}
+.ff-studio .studio-path div:last-child button:disabled {opacity:.35}
+.ff-studio .studio-path button:enabled:hover {background:var(--ff-active)}
+.ff-studio .studio-path svg {flex:none}
+.ff-studio .studio-path :is(span,strong) {overflow:hidden;text-overflow:ellipsis}
+.ff-studio .studio-path strong {color:var(--ff-ink);font-size:12px}
+.workbench.hosted.ff-studio[data-sheet=true] .plots-grid {
+  padding:5px;gap:5px;min-height:0;background:var(--ff-desk);scrollbar-width:thin;
+  container-type:size;
+}
+.workbench.hosted.ff-studio[data-sheet=true]:not(.tile-zoom) .plots-grid[data-sized=false] {
+  grid-template-columns:repeat(var(--plot-columns),minmax(214px,1fr));
+}
+.workbench.hosted.ff-studio[data-sheet=true]:not(.tile-zoom) .plots-grid[data-sized=false] > .plot-tile {
+  height:calc(max(214px,(100cqw + 5px) / var(--plot-columns) - 5px) + var(--ps-height,0px))!important;
+}
+.workbench.hosted.ff-studio .workbench-body .gate-manager {border-color:var(--ff-hair)}
+.workbench.hosted.ff-studio .workbench-body .gate-manager .dock-heading {
+  background:var(--ff-head);color:var(--ff-ink);min-height:23px;gap:1px;
+}
+.ff-studio .gate-manager .dock-heading > button {color:inherit}
+.workbench.hosted.ff-studio[data-dock=compact] .workbench-body .gate-manager {
+  height:var(--ff-bar);flex:0 0 var(--ff-bar);min-height:0;overflow:hidden;
+}
+.workbench.hosted.ff-studio[data-dock=compact] .gate-manager .dock-heading > button {
+  padding:1px 5px;font-size:12px;background:none;display:inline-flex;align-items:center;color:var(--ff-ink)
+}
+.workbench.hosted.ff-studio[data-dock=compact] .gate-manager .dock-heading > :nth-child(n+3):not(.active),
+.workbench.hosted.ff-studio[data-dock=compact] .gate-manager .dock-heading > button:nth-child(2):not(.active) {display:none}
+.workbench.hosted.ff-studio[data-dock=compact] .gate-manager[data-gate-preview] .dock-heading > .scope-summary {display:inline-flex}
+@media(max-width:1080px) {
+  .workbench.hosted.ff-studio .workbench-titlebar :is(button.ff-file-menu,.studio-menu,.studio-brand) {padding-inline:7px}
+  .workbench.hosted.ff-studio .studio-quick :where(button) {width:22px}
+}
+
+.workbench.hosted.ff-studio[data-tab] .workspace-commands:not([hidden]):has(.ribbon-step) {
+  --command-height:var(--ff-bar);--shortcut-height:var(--ff-bar);
+  height:var(--ff-bar);grid-template-rows:calc(var(--ff-bar) - 1px);
+}
+/* Keep the narrow ribbon spanning every track, including the paging buttons. */
+.workbench.hosted.ff-studio[data-tab] .workspace-commands :is(.ribbon-window,.workbench-ribbon,.ribbon-step,.studio-close) {
+  background:var(--ff-chrome);color:var(--ff-ink);
+}
+.workbench.hosted.ff-studio[data-tab] .workspace-commands :is(.studio-close,.ribbon-step):enabled:hover {background:var(--ff-active)}
+.workbench.hosted.ff-studio[data-tab]:not([data-tab=plots]) .workspace-commands .group-edit {display:none}
+.ff-studio .workspace-commands .quick-population {flex:none}
+.ff-studio .studio-close {top:1px;z-index:1}
+.ff-studio .studio-close:hover {background:#deebfa}
+.workbench.hosted.ff-studio .studio-quick .button.compact {padding:0;min-width:0;min-height:0;font-size:0}
+.workbench.hosted.ff-studio[data-dock=compact] .gate-manager .dock-heading > button.active {box-shadow:none;font-weight:600}
+/* The inspector borrows the experiment dock. It never adds a fourth column. */
+.workbench.hosted.ff-studio .workbench-body[data-inspector=true] > #experiment-manager {display:none}
+.workbench.hosted.ff-studio .workbench-body[data-inspector=true] > .plot-inspector:not([hidden]) {
+  position:static;order:3;flex:0 0 clamp(242px,var(--ff-right),35%);
+  width:auto;min-width:0;box-shadow:none;border-left:1px solid var(--ff-hair);border-right:0;
+  background:var(--ff-paper);color:var(--ff-ink);
+}
+.ff-studio .workbench-body[data-inspector=true] .plot-inspector > .dock-heading {
+  height:var(--ff-bar); color:var(--ff-ink);background:var(--ff-head);border-color:var(--ff-hair)
+}
+.ff-studio .workbench-body[data-inspector=true] .plot-inspector .property-row > label {color:var(--ff-ink)}
+.ff-studio[data-theme=dark] .plot-inspector :is(input,select,button,.property-axes,.axis-group) {
+  background:var(--ff-chrome);color:var(--ff-ink);border-color:var(--ff-hair);
+}
+.workbench.hosted.ff-studio[data-tab=plots] .workspace-commands .group-plots :is(.new-plot-kinds,div:has(+small)>button),
+.workbench.hosted.ff-studio[data-tab=plots] .workspace-commands .group-layout,
+.workbench.hosted.ff-studio .studio-quick .plot-glyph,
+.workbench.hosted.ff-studio .plot-focus .plot-glyph {color:var(--ff-ink)}
+.ff-studio[data-icons=standard] .plot-glyph[data-glyph=density] g {color:var(--ff-blue)}
+.ff-studio[data-icons=standard] .plot-glyph[data-glyph=density] circle {fill:#dc6634}
+.ff-studio .workspace-commands .workbench-ribbon > .tool-pair {display:inline-flex;align-items:center;gap:2px;flex:none}
+.ff-studio .workspace-commands .workbench-ribbon > .tool-pair button {min-height:18px;height:21px}
+@media(max-width:999px) {
+  .workbench.hosted.ff-studio .workbench-body[data-inspector=true] > .plot-inspector:not([hidden]) {
+    position:absolute;inset:0 0 0 auto;width:min(270px,90vw);box-shadow:-3px 0 12px #1322381f;
+  }
+}
+
+/* Shared menu actions retain ownership of selected table cells or tree rows. */
+.gm-menu .studio-selection {display:contents}
+.gm-menu .studio-items > button, .gm-menu .studio-selection > button {
+  width:100%;text-align:left;display:grid;grid-template-columns:15px minmax(0,1fr) auto;
+  align-items:center;gap:6px;min-height:25px;height:auto;font-size:12px;padding:4px 9px 4px 4px;
+}
+.gm-menu .studio-items > button span:nth-child(2),.gm-menu .studio-selection > button span:nth-child(2) {
+  white-space:normal;overflow-wrap:anywhere;
+}
+.ff-studio .studio-strip .studio-tools {display:flex;align-items:center;gap:1px;flex:none}
+.workbench.hosted.ff-studio .studio-quick .tool-step {width:15px;color:var(--ff-muted)}
+.workbench.hosted.ff-studio .studio-quick .narrow-panel {display:none}
+.workbench.hosted.ff-studio .studio-quick button:focus-visible {outline:1px solid var(--ff-blue);outline-offset:-1px}
+@media(max-width:700px){
+  .workbench.hosted.ff-studio .studio-quick {padding-inline:3px}
+  .workbench.hosted.ff-studio .studio-quick .narrow-panel {display:inline-flex}
+  .ff-studio .studio-quick i {margin-inline:3px}
+  .workbench.hosted.ff-studio .workbench-titlebar {padding-inline:2px}
+  .workbench.hosted.ff-studio .workbench-titlebar :is(button.ff-file-menu,.studio-menu) {font-size:12px;padding-inline:4px}
+  .workbench.hosted.ff-studio .workbench-titlebar .workbench-brand button.studio-brand {font-size:0;padding-inline:4px;gap:0}
+  .workbench.hosted.ff-studio .workbench-titlebar .studio-brand svg:not(.studio-gear) {display:none}
+  .workbench.hosted.ff-studio .workbench-titlebar .studio-brand svg.studio-gear {display:block;width:16px;height:16px}
+  .workbench.hosted.ff-studio .workbench-titlebar .workbench-file-actions button.ff-back {font-size:0;padding-inline:4px}
+  .workbench.hosted.ff-studio .workbench-titlebar .workbench-file-actions button.ff-back::after {content:"↺";font-size:15px}
+  .workbench.hosted.ff-studio .studio-path button {padding-inline:2px}
+  .workbench.hosted.ff-studio .workspace-toolbar.studio-path {padding-inline:5px}
+  .workbench.hosted.ff-studio .studio-path div:last-child {display:flex}
+}
+@media(max-width:400px){
+  .workbench.hosted.ff-studio .workbench-titlebar :is(button.ff-file-menu,.studio-menu) {font-size:11px;padding-inline:3px}
+  .workbench.hosted.ff-studio .studio-quick :where(button){width:21px}
+}
+
+/* Command menus use the same paper and selection colors as their trigger.
+   The application and file menus are portals attached directly to body. */
+body:has(.ff-studio,.ff-library-host) > .gm-menu:has(> :is(.studio-items,.ff-file-items)),
+.ff-studio .plot-menu.plot-commands,
+.ff-studio .plot-menu.plot-commands .plot-output-menu {
+  color:var(--ff-ink);
+  background:var(--ff-paper);
+  border:1px solid var(--ff-hair);
+  border-radius:4px;
+  font-family:var(--ff-font);
+  box-shadow:0 4px 16px #061a332b;
+}
+body:has(.ff-studio,.ff-library-host) > .gm-menu :is(.studio-items,.ff-file-items) hr {border-color:var(--ff-hair)}
+body:has(.ff-studio,.ff-library-host) > .gm-menu :is(.studio-items,.ff-file-items) :is(svg,kbd) {color:var(--ff-muted)}
+body:has(.ff-studio,.ff-library-host) > .gm-menu :is(.studio-items,.ff-file-items) button:enabled:is(:hover,:focus-visible) {
+  background:var(--ff-active);
+  color:var(--ff-ink);
+}
+body:has(.ff-studio,.ff-library-host) > .gm-menu .ff-document-list > button:first-child,
+body:has(.ff-studio,.ff-library-host) > .gm-menu .studio-items button > span:first-child svg {color:var(--ff-blue)}
+.ff-studio .plot-menu.plot-commands {
+  --ff-border:var(--ff-hair);
+  --ff-text:var(--ff-ink);
+  --ff-hover:var(--ff-active);
+}
+.ff-studio .plot-menu.plot-commands :is(.plot-menu-title,.plot-gate-display) {
+  background:var(--ff-head);
+  color:var(--ff-ink);
+  border-color:var(--ff-hair);
+}
+.ff-studio .plot-menu.plot-commands :is(button,select) {
+  color:var(--ff-ink);
+  background:transparent;
+}
+.ff-studio .plot-menu.plot-commands :is(select,input) {
+  color:var(--ff-ink);
+  background-color:var(--ff-chrome);
+  border-color:var(--ff-hair);
+  accent-color:var(--ff-blue);
+}
+.ff-studio .plot-menu.plot-commands button:enabled:is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]) {
+  background:var(--ff-active);
+  color:var(--ff-ink);
+  border-color:var(--ff-hair);
+}
+.ff-studio .plot-menu.plot-commands .plot-menu-fields label {color:var(--ff-muted)}
+
+/* Keep the statistics toolbar legible when the rest of the desk is dark. */
+.workbench.hosted.ff-studio[data-theme=dark] .workbench-body .gate-manager .dock-heading {
+  color-scheme:dark;
+  border-color:var(--ff-hair);
+  & > button, & > .scope-summary, & .scope-summary .scope-sample {color:var(--ff-ink)}
+  & .scope-summary :is(strong, .updating, .gate-preview-label) {color:#65dfcb}
+  & .scope-summary small {color:var(--ff-muted)}
+  & > button.active, & > button:enabled:hover {background:var(--ff-active);color:var(--ff-ink)}
+  & .dock-actions > button.button {background:var(--ff-chrome);color:var(--ff-ink);border-color:var(--ff-hair)}
+  & .dock-actions > button.button:enabled:hover {background:var(--ff-active)}
+  & .event-export .export-trigger {color:#fff;background:#006d69;border-color:#318e87}
+  & .event-export .export-trigger:enabled:hover {background:#007f78}
+}
+
+
+/* All plot modes stay in reach before paging the strip on smaller screens. */
+@media(min-width:701px) and (max-width:930px) {
+  .workbench.hosted.ff-studio .studio-quick {padding-inline:4px}
+  .workbench.hosted.ff-studio .studio-quick :where(button) {width:21px}
+  .ff-studio .studio-quick i {margin-inline:2px}
+}
+
+/* The Plot menu, tile menu and expanded toolbar share the same output choices. */
+.gm-menu .studio-items .studio-output {
+  padding-block: 3px;
+  margin-block: 3px;
+  border-block: 1px solid var(--ff-hair);
+}
+.gm-menu .studio-output .plot-output-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25px;
+  align-items: stretch;
+}
+.gm-menu .studio-output .plot-output-split > button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  height: 25px;
+  color: var(--ff-ink);
+  border: 0;
+  border-radius: 2px;
+  padding: 0 4px;
+  font: inherit;
+  background: transparent;
+}
+.gm-menu .studio-output .plot-output-split button[data-plot-more] {
+  border-inline-start: 1px solid var(--ff-hair);
+  justify-content: center;
+}
+.gm-menu .studio-output .plot-output-split [data-plot-more][aria-expanded="true"] {
+  background: var(--ff-active);
+}
+.gm-menu .studio-items .studio-output .plot-output-split > button:enabled:is(:hover,:focus-visible) {
+  background: var(--ff-active);
+}
+.gm-menu .studio-output .plot-output-split kbd { margin-inline-start: auto; }
+.gm-menu .studio-output .plot-output-menu {
+  display: grid;
+  z-index: 1;
+  position: fixed;
+  width: max-content;
+  max-width: calc(100vw - 8px);
+  padding: 3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body:has(.ff-studio) > .plot-share-menu,
+.gm-menu .studio-output .plot-output-menu,
+.ff-studio .plot-menu.plot-commands .plot-output-menu {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border: 1px solid var(--ff-hair);
+  border-radius: 4px;
+  font: 12px/1.3 var(--ff-font, Arial, sans-serif);
+  box-shadow: 0 4px 16px #061a332b;
+}
+body:has(.ff-studio) > .plot-share-menu:not(.overlay-image-menu) > button,
+.gm-menu .studio-output .plot-output-menu > button[data-mode],
+.ff-studio .plot-menu.plot-commands .plot-output-menu > button[data-mode] {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+  height: auto;
+  padding: 4px 7px;
+  background: transparent;
+  color: var(--ff-ink);
+  border: 0;
+  font: inherit;
+  border-radius: 2px;
+  text-align: start;
+}
+:is(.ff-studio .plot-menu.plot-commands,.gm-menu .studio-output,body:has(.ff-studio) > .plot-share-menu) .plot-save-formats button[data-mode] {
+  font: inherit;
+  font-size: 11px;
+  background: var(--ff-chrome);
+  color: var(--ff-ink);
+  border: 1px solid var(--ff-hair);
+  height: 23px;
+}
+body:has(.ff-studio) > .plot-share-menu:not(.overlay-image-menu) button:enabled:is(:hover,:focus-visible),
+.ff-studio .plot-menu.plot-commands .plot-output-menu button[data-mode]:enabled:is(:hover,:focus-visible),
+.gm-menu .studio-items .studio-output .plot-output-menu button[data-mode]:enabled:is(:hover,:focus-visible) {
+  background: var(--ff-active);
+  color: var(--ff-ink);
+  outline: none;
+}
+body:has(.ff-studio) > .plot-share-menu button.px-save-one,
+body:has(.ff-studio) > .plot-share-menu button.px-open {
+  border-top: 1px solid var(--ff-hair);
+}

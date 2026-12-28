@@ -1,0 +1,72 @@
+dialog.ff-preferences.blank-dialog.specimen-dialog {
+  width: min(490px, 96vw);
+}
+.specimen-dialog header span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: #47637b;
+}
+.specimen-dialog .sp-list {
+  max-height: 45vh;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.specimen-dialog .sp-list:empty {
+  display: none;
+}
+.specimen-dialog .sp-list section {
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 3px;
+  overflow-wrap: anywhere;
+}
+.specimen-dialog .sp-list section > b {
+  display: block;
+  color: #075b86;
+  margin-bottom: 4px;
+}
+.specimen-dialog .sp-columns {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 8px;
+}
+.specimen-dialog .sp-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.specimen-dialog .sp-options > span,
+.specimen-dialog small {
+  display: block;
+  color: #48637d;
+  font-size: 11px;
+  padding: 2px 0;
+}
+.specimen-dialog .sp-summary {
+  display:flex;
+  align-items:center;
+  gap:4px 10px;
+  flex-wrap:wrap;
+  color:#006b61;
+  border-block:1px solid var(--rule);
+  padding:4px 0;
+}
+.specimen-dialog .sp-summary small { color:#924716; }
+.specimen-dialog .sp-diff small {
+  color: #006b61;
+}
+.specimen-dialog .sp-diff .sp-caution {
+  color: #924716;
+}
+.specimen-dialog fieldset .bs-member > span {
+  flex: none;
+}
+.specimen-dialog .bs-settings {
+  min-height: 0;
+}
+.specimen-dialog .sp-list select {
+  width: 100%;
+}

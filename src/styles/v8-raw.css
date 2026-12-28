@@ -1,0 +1,70 @@
+/* Keep the import limitation visible alongside the active record. */
+.ff-studio .studio-path {container-type:inline-size}
+.ff-studio .studio-path > div:first-child {overflow:hidden}
+.ff-studio .studio-path > div:first-child > span {flex:none}
+.ff-studio .studio-path button.raw-origin {
+  color:var(--ff-ink); font-size:inherit; white-space:nowrap; gap:4px;
+}
+.ff-studio .studio-path .raw-origin svg,.ff-studio #experiment-manager .raw-row > span {color:#a36308}
+.ff-studio[data-theme=dark] :is(.studio-path .raw-origin svg,#experiment-manager .raw-row > span) {color:#ffc064}
+.ff-studio .studio-path .raw-origin span {color:var(--ff-muted)}
+@container (max-width:690px) {.ff-studio .studio-path .raw-origin span {display:none}}
+@container (max-width:445px) {.ff-studio .studio-path > div:first-child > :is(button,svg) {display:none}}
+.ff-studio #raw-details {
+  inset:auto; margin:0; padding:12px 14px; max-width:min(300px,calc(100vw - 10px)); box-sizing:border-box;
+  color:var(--ff-ink); background:var(--ff-paper); border:1px solid var(--ff-hair); border-radius:7px;
+  box-shadow:0 5px 22px #0002; font:inherit; text-align:left; white-space:normal; line-height:1.5;
+}
+.ff-studio #raw-details p {margin:5px 0 0; color:var(--ff-muted); font:inherit}
+/* This source has an acquisition list but no verified plate layout. */
+.ff-studio #experiment-manager[data-inventory] > .plate-manager:has(.plate-toggle[aria-expanded=false]),
+.ff-studio #experiment-manager > .studio-manager-head:has(.studio-fold[aria-expanded=false]) ~ .raw-tabs {display:none}
+.ff-studio #experiment-manager[data-inventory] > .plate-manager:has(.plate-toggle[aria-expanded=false]) ~ .studio-manager-head {border-top:0}
+.ff-studio #experiment-manager .raw-tabs {
+  display:flex; flex:none; align-items:stretch; height:calc(var(--side-row) + 3px);
+  box-shadow:inset 0 -1px var(--ff-hair);
+}
+.ff-studio #experiment-manager .raw-tabs button,
+.ff-studio #experiment-manager .raw-row button {
+  padding:0; background:none; border:0; font:inherit; color:inherit; border-radius:0; cursor:pointer; min-width:0;
+  min-height:0; white-space:nowrap;
+}
+.ff-studio #experiment-manager .raw-tabs button {flex:1;color:var(--ff-muted)}
+.ff-studio #experiment-manager .raw-tabs button b {margin-left:.25em; font-weight:500}
+.ff-studio #experiment-manager .raw-tabs button[aria-pressed=true] {
+  color:var(--ff-accent); box-shadow:inset 0 -2px currentColor; font-weight:600;
+}
+.ff-studio #experiment-manager :is(.raw-tabs button,.raw-row):hover {background:var(--side-hover)}
+.ff-studio #experiment-manager .raw-search {padding:4px var(--side-pad); gap:6px}
+.ff-studio #experiment-manager .raw-search input {
+  min-width:0; flex:1; background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-hair);
+  border-radius:4px; font:inherit; padding:2px 6px;
+}
+.ff-studio #experiment-manager .raw-row {
+  display:grid; grid-template-columns:18px minmax(0,1fr); align-items:center; min-height:var(--side-row);
+}
+.ff-studio #experiment-manager .raw-row > :first-child {display:grid; place-items:center; height:100%; color:var(--ff-muted)}
+.ff-studio #experiment-manager .raw-row > [aria-expanded=true] svg {transform:rotate(90deg)}
+.ff-studio #experiment-manager :is(.raw-columns.studio-columns,.raw-row > button[data-sd]) {
+  display:grid; grid-template-columns:3ch 1fr auto; gap:.55em; text-align:left; align-items:center;
+  padding-inline:0 var(--side-pad); font-variant-numeric:tabular-nums;
+}
+.ff-studio #experiment-manager div.raw-columns.studio-columns {padding-inline-start:18px}
+.ff-studio #experiment-manager .raw-row > button[data-sd] {height:var(--side-row)}
+.ff-studio #experiment-manager .raw-row > button:disabled {cursor:default}
+.ff-studio #experiment-manager .raw-row > button[data-unavailable=true] {color:var(--ff-muted); opacity:.65}
+.ff-studio #experiment-manager .raw-row button span {font:inherit; color:var(--ff-muted)}
+.ff-studio #experiment-manager .raw-row b {font-weight:400; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.ff-studio #experiment-manager .raw-row[data-active=true] {
+  background:var(--ff-active); color:var(--ff-accent); box-shadow:inset 2px 0 var(--ff-blue);
+}
+.ff-studio #experiment-manager .raw-row[data-active=true] b {font-weight:600}
+.ff-studio #experiment-manager :is(.raw-row,.raw-tabs) button:focus-visible {outline:2px solid var(--ff-focus); outline-offset:-2px}
+.ff-studio #experiment-manager .raw-analysis {padding-left:1em}
+
+.ff-studio #experiment-manager .raw-search button {
+  white-space:nowrap; font:inherit; color:var(--ff-accent); padding:2px 4px;
+  border:1px solid var(--ff-hair); background:var(--ff-paper); border-radius:4px; cursor:pointer;
+}
+.ff-studio #experiment-manager .raw-search button:enabled:hover {background:var(--ff-active)}
+.ff-studio #experiment-manager .raw-search button:disabled {color:var(--ff-muted); cursor:default}

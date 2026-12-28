@@ -1,0 +1,36 @@
+.cy-panel {
+  position:fixed; z-index:24; top:min(92px,12vh); right:min(250px, max(8px,100vw - 608px));
+  width:min(322px,100vw - 12px); max-height:min(560px,80dvh);
+  display:flex; flex-direction:column; overflow:hidden;
+  border:1px solid var(--ff-border); border-radius:3px; color:var(--ff-text);
+  background:white; box-shadow:0 5px 16px #12314c26; font-size:12px; line-height:1.25;
+  font-variant-numeric:tabular-nums; outline:none;
+}
+.cy-panel :is(header,.cy-source,.cy-pages) {
+  display:flex; align-items:center; gap:3px; min-height:25px; padding:1px 5px;
+  background:#e8f0f7; border-bottom:1px solid var(--ff-border);
+}
+.cy-panel header strong { flex:1; cursor:move; touch-action:none; user-select:none; line-height:23px; }
+.cy-panel button {
+  display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid transparent; border-radius:2px; padding:2px 4px;
+  color:inherit; background:transparent; min-height:21px; font:inherit;
+}
+.cy-panel button:enabled:hover { color:#005f9a; background:var(--ff-hover); border-color:var(--ff-border) }
+.cy-panel button[aria-pressed=true] { color:#056765; background:#d7eeeb; border-color:#9bceca }
+.cy-panel .cy-source { justify-content:space-between; background:white; }
+.cy-panel .cy-source b { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.cy-panel small { flex:none; color:#507089; font-size:11px; }
+.cy-panel .cy-pages { background:#f8fafc; padding:2px 4px }
+.cy-panel .cy-pages button { flex:1; padding-inline:2px; }
+.cy-panel .cy-scroll { overflow:auto; overscroll-behavior:contain; min-height:0 }
+.cy-panel .cy-scroll p { padding:6px; margin:0; }
+.cy-panel table { width:100%; table-layout:fixed; border-spacing:0; border-collapse:separate; text-align:left; font-size:inherit; color:inherit; }
+.cy-panel table :is(td,th) { font-size:11.5px; color:var(--ff-text); line-height:15px; background:white; padding:3px 6px; border:solid #dae4ee; border-width:0 0 1px 1px; font-weight:400; overflow-wrap:anywhere; text-align:left; }
+.cy-panel table thead th { position:sticky; top:0; background:#e8f0f7; font-weight:600; }
+.cy-panel tr:not(.cy-section)>:first-child { width:30px; border-left:none; background:#f4f8fc; text-align:right; color:#637e93 }
+.cy-panel table .cy-section :is(th,td) { background:#edf4f9; }
+.cy-panel .cy-section th { font-weight:600; border-left:0; }
+.cy-panel .cy-section td { color:#61788c; font-size:11px; }
+.cy-panel tbody tr:not(.cy-section):hover :is(th,td) { background:#e6f4f3; }
+.cy-panel :focus-visible { outline:2px solid var(--ff-accent,#00847f); outline-offset:-2px; }

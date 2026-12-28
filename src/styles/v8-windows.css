@@ -1,0 +1,347 @@
+/* Shared window chrome. Keep print output, plot sheets and editable swatches separate. */
+@media screen {
+  :root {
+    --ff-action:var(--ff-fill);
+    --ff-header:var(--ff-head);
+    --ff-text:var(--ff-ink);
+    --ff-border:var(--ff-hair);
+    --ff-hover:var(--ff-active);
+  }
+  .workbench.hosted.ff-studio, .ff-library-host .ff-library,
+  dialog.ff-preferences:not([data-studio-settings]), .tree-command-dialog {
+    --sea:var(--ff-fill);
+    --rule:var(--ff-hair);
+    --ink:var(--ff-ink);
+  }
+  /* Dense legacy editors still contain white data sheets. Keep their field
+     labels readable in night mode until each sheet has its own dark palette. */
+  body:has([data-theme=dark]) :where(
+    dialog.ff-preferences:not([data-studio-settings],.logical-gate-dialog,.event-window,.event-files,.ff-format-dialog,.file-audit,.fa-picker,.ff-absolute,.plate-plan-dialog),
+    .modal:not(.bi-grid-window,.ff-fit),.ff-report:not(.workspace-overlay-dialog),.ff-file-close,.ff-file-info,
+    .tree-command-dialog:not(.scale-dialog,.control-plan,.control-plan-review),.project-signatures,.immune-batch,
+    .plate-overview,.gm-copy,.gm-delete
+  ) {
+    --ff-ink:#162231;
+    --ff-paper:#fff;
+    --ff-focus:#086acf;
+    --ff-edge:#818fa0;
+    --ff-blue:#077af4;
+    --ff-chrome:#f6f8fa;
+    --ff-head:#eff2f6;
+    --ff-hair:#bec8d5;
+    --ff-accent:#0759aa;
+    --ff-muted:#546478;
+    --ff-active:#dfedff;
+    --ff-divider:#d9e0e8;
+    --ff-danger:#a22920;
+    --ff-danger-bg:#fff0ed;
+    color-scheme:light;
+  }
+  :is(.workbench,.ff-library-host,dialog,.gm-menu,.tree-context,.ps-grid,.ncf-opening)
+  :is(button,a,summary,select,input,textarea,[tabindex]):focus-visible {
+    outline:2px solid var(--ff-focus);
+    outline-offset:-2px;
+  }
+  :is(.workbench,.ff-library-host,dialog,.gm-menu,.tree-context)
+  :is(button[type=submit],button.primary):focus-visible {
+    outline-offset:2px;
+  }
+  :is(.workbench,.ff-library-host,dialog,.gm-menu,.ncf-opening)
+  :is(input[type=checkbox],input[type=radio],input[type=range],progress) {
+    accent-color:var(--ff-fill);
+  }
+  .modal-backdrop, dialog:is(.ff-preferences,.tree-command-dialog,.ff-report,.batch-analysis,
+    .ff-file-close,.ff-file-info,.project-signatures,.save-version,.ncf-detail,.plate-overview,
+    .pm-work,.immune-batch,.gm-copy,.gm-delete,.batch-reports)::backdrop {
+    background:rgb(20 33 51 / 26%);
+    backdrop-filter:none;
+  }
+  .workbench .modal, dialog:is(.ff-preferences:not([data-preferences]),.ff-file-close,
+    .ff-file-info,.ff-report,.tree-command-dialog,.project-signatures,.plate-overview,
+    .batch-analysis,.batch-reports,.immune-batch,.pm-work,.ncf-detail,.save-version,
+    .unsaved-draft-close,.gm-copy,.gm-delete,.pg-window,.template-shelf) {
+    font-family:var(--ff-font);
+    background:var(--ff-paper);
+    color:var(--ff-ink);
+    border:1px solid var(--ff-hair);
+    border-radius:5px;
+    box-shadow:var(--ff-popup-shadow);
+    overscroll-behavior:contain;
+  }
+  .workbench .modal:not(.bivariate-modal) > .modal-heading, .workbench .bivariate-header,
+  dialog:is(.ff-preferences:not([data-preferences]),.ff-file-close,.ff-file-info,.ff-report,
+    .tree-command-dialog,.project-signatures,.plate-overview,.batch-analysis,.batch-reports,
+    .pm-work,.immune-batch,.save-version,.ncf-detail,.gm-copy,.pg-window,.gm-delete,.template-shelf)
+    > header, dialog.tree-command-dialog form > header,
+  dialog.save-version form > header {
+    background:var(--ff-head);
+    color:var(--ff-ink);
+    border-bottom:1px solid var(--ff-hair);
+    line-height:1.35;
+  }
+  .workbench .modal h2, dialog.batch-analysis > header b,
+  .workbench .modal .modal-heading .icon-button { color:var(--ff-ink) }
+  .workbench .modal > .modal-footer, .workbench .bivariate-footer,
+  dialog:is(.ff-preferences:not([data-preferences]),.ff-file-close,.tree-command-dialog,
+    .project-signatures,.plate-overview,.batch-reports,.immune-batch,.pm-work,.gm-copy,.gm-delete)
+    > footer, dialog.tree-command-dialog form > footer, dialog.save-version form > footer {
+    background:var(--ff-chrome);
+    border-top:1px solid var(--ff-divider);
+  }
+  dialog.ff-preferences:not([data-preferences]) > :is(header,footer) button {
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    min-height:24px;
+  }
+  .workbench .modal :is(.muted,small,.matrix-caption),
+  dialog.ff-preferences:not([data-preferences]) > footer { color:var(--ff-muted) }
+  .workbench .modal :is(.form-field,.spectrum-settings-row,.analysis-settings,.analysis-params) label,
+  dialog.ff-preferences:not([data-preferences]) > div h3 { color:var(--ff-ink) }
+  .workbench .modal .button:not(.primary,.applied,.danger,.destructive,[aria-pressed=true]),
+  dialog.tree-command-dialog footer button:not([type=submit],.primary,[data-blank-action],[data-specimen-action]),
+  .workbench .ff-transfer > button {
+    color:var(--ff-ink);
+    background:var(--ff-paper);
+    border-color:var(--ff-hair);
+    border-radius:3px;
+  }
+  .workbench .modal .button:not(.primary,.applied,.danger,.destructive):enabled:hover,
+  .workbench .modal .icon-button:enabled:hover,
+  dialog.ff-preferences:not([data-preferences]) > header button:enabled:hover,
+  .workbench .ff-transfer > button:enabled:hover {
+    background:var(--ff-active);
+    color:var(--ff-accent);
+  }
+  :is(.workbench .modal,dialog.ff-preferences:not([data-preferences]),dialog.tree-command-dialog)
+    :is(input:not([type]),input[type=text],input[type=number],input[type=search],select,textarea):enabled:not([aria-invalid=true]):focus {
+    border-color:var(--ff-focus);
+  }
+  .workbench .modal .button:is(.danger,.destructive), dialog.ff-file-close footer button:last-child {
+    color:var(--ff-danger);
+    background:var(--ff-danger-bg);
+    border-color:currentColor;
+  }
+  .workbench .modal .button:is(.danger,.destructive):enabled:hover, dialog.ff-file-close footer button:last-child:hover {
+    color:white;
+    background:#a22920;
+  }
+  .ncf-opening {
+    background:var(--ff-chrome);
+    color:var(--ff-ink);
+    font:13px/1.5 var(--ff-font);
+    padding:20px;
+    overflow:auto;
+    overflow-wrap:anywhere;
+  }
+  .ncf-opening strong { font-size:16px; max-width:44ch }
+  .ncf-opening a, .ncf-opening button.button { color:var(--ff-accent); font-weight:600 }
+  .ncf-opening a:hover { text-decoration:underline }
+
+  /* This dialog is in the browser's modal top layer, including when invoked from a menu. */
+  dialog.save-version {
+    padding:0;
+    width:min(390px,calc(100vw - 24px));
+    max-width:none;
+    max-height:calc(100dvh - 24px);
+    overflow:auto;
+    font:13px/1.4 var(--ff-font);
+  }
+  .save-version :is(header,footer) { display:flex; align-items:center; gap:8px; padding:7px 12px }
+  .save-version header > svg { color:var(--ff-accent) }
+  .save-version h2 { margin:0 auto 0 0; font-size:14px; font-weight:600 }
+  .save-version button {
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-hair);
+    font:inherit; font-weight:500; padding:5px 14px; min-height:30px; border-radius:4px;
+  }
+  .save-version header button { padding:0; min-height:26px; width:26px; border-color:transparent; background:none }
+  .save-version button:enabled:hover { background:var(--ff-active) }
+  .save-version form > div {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px;
+    padding:18px 16px 0;
+  }
+  .save-version label { font-weight:550 }
+  .save-version output { color:var(--ff-muted); font-size:12px; font-variant-numeric:tabular-nums }
+  .save-version input {
+    grid-column:1/-1; color:var(--ff-ink); background:var(--ff-paper);
+    min-width:0; padding:6px 8px; font:inherit; border:1px solid var(--ff-edge); border-radius:3px;
+  }
+  .save-version input:focus { outline:2px solid var(--ff-focus); outline-offset:-1px }
+  .save-version [role=status] { grid-column:1/-1; min-height:21px; color:var(--ff-danger); font-size:12px }
+  .save-version footer { justify-content:flex-end; flex-wrap:wrap; padding:10px 16px }
+  .save-version button[type=submit] { background:var(--ff-fill); border-color:transparent; color:white }
+  .save-version button[type=submit]:enabled:hover { background:var(--ff-fill-hover) }
+  @media (pointer:coarse) {
+    .save-version button { min-height:40px }
+    .save-version header button { min-height:36px; width:36px }
+    .save-version input { font-size:16px }
+  }
+  @media (forced-colors:active) {
+    .save-version button[type=submit] { border-color:ButtonText }
+    .save-version button:disabled { color:GrayText; opacity:1 }
+  }
+}
+
+/* Notices are feedback, independent of the blue selection treatment. */
+@media screen {
+  .workbench {
+    --ff-success:#19634b;
+    --ff-success-bg:#edf8f2;
+    --ff-warning:#754411;
+    --ff-warning-bg:#fff3d6;
+    &[data-theme=dark] {
+      --ff-success:#ade2c8;
+      --ff-success-bg:#183529;
+      --ff-warning:#ffce8d;
+      --ff-warning-bg:#45331e;
+    }
+    & .workbench-notices { background:var(--ff-chrome) }
+    & .workbench-message.success { color:var(--ff-success); background:var(--ff-success-bg) }
+    & .workbench-message.warning, & #workbench-warnings > header {
+      color:var(--ff-warning); background:var(--ff-warning-bg);
+    }
+    & .workbench-message.error { color:var(--ff-danger); background:var(--ff-danger-bg) }
+    & .workbench-message { border-color:var(--ff-divider) }
+    & .workbench-message .icon-button { color:inherit; background:transparent }
+    & :is(.warning-summary > button, .workbench-message .icon-button):enabled:hover {
+      color:var(--ff-accent); background:var(--ff-active);
+    }
+    & #workbench-warnings, & .ncf-recovery-report {
+      border-color:var(--ff-hair); background:var(--ff-paper); color:var(--ff-ink);
+    }
+    & #workbench-warnings p + p { border-color:var(--ff-divider) }
+  }
+}
+
+@media screen and (forced-colors: none) {
+  /* Keep disabled labels legible and distinct from the solid blue action. */
+  dialog.save-version[open] button[type=submit]:disabled,
+  dialog.ff-preferences[data-preferences][open] > footer > button:disabled,
+  .ff-library-host .ff-library .ff-main button.primary:disabled:not([aria-busy=true]) {
+    opacity:1;
+    background:var(--ff-head);
+    color:var(--ff-muted);
+    box-shadow:inset 0 0 0 1px var(--ff-hair);
+    cursor:not-allowed;
+  }
+}
+
+/* Statistics, whether modal or docked. Other tabs stay mounted. Keep the
+   palette on the dialog, and leave SVG, palette samples and print alone. */
+@media screen {
+  .workbench.ff-studio[data-theme=dark] > dialog.ff-preferences.ff-absolute[open],
+  .workbench.ff-studio[data-theme=dark] > dialog.batch-analysis.bt-dialog[open],
+  body:has(.ff-studio[data-theme=dark] > dialog.bt-dialog[open] > main:not([hidden]) .bt-table-filters)
+    > dialog.ff-preferences:is(.bt-options,.bt-row-filter)[open] {
+    --ink:var(--ff-ink);
+    --rule:var(--ff-hair);
+    --sea:var(--ff-fill);
+    --ff-header:var(--ff-head);
+    --ff-border:var(--ff-hair);
+    --ff-hover:var(--ff-active);
+    --ff-text:var(--ff-ink);
+    --ff-action:var(--ff-blue);
+    color-scheme:dark;
+    color:var(--ff-ink);
+    background-color:var(--ff-paper);
+    border-color:var(--ff-hair);
+    & :is(header,footer,.hm-caption,.bt-item-list summary,.table-preference-tools) {
+      color:var(--ff-ink);
+      background-color:var(--ff-head);
+      border-color:var(--ff-hair);
+    }
+    & :is(button,.bt-file,.bt-progress,.bt-columns,.bt-multi,.bt-sources,.bt-formula,.bt-channel-picker,
+          .bt-heat-sources,.bt-heat-controls[data-editing=true],.bt-heat-caption,.ff-template-fields,.ff-template-switch) {
+      color:var(--ff-ink);
+      background-color:var(--ff-chrome);
+      border-color:var(--ff-hair);
+    }
+    & :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select,option,textarea,
+          .bt-columns > div,.bt-heat-menu,.bt-views,.hm-window,.bt-filter-list,.ff-analysis-list,.bt-scroll:not(.bt-heat),.bt-manual) {
+      color:var(--ff-ink);
+      background-color:var(--ff-paper);
+      border-color:var(--ff-hair);
+    }
+    & :is(input,textarea)::placeholder {color:var(--ff-muted);opacity:1}
+    & :is(.bt-note,small,.bt-row-label span,.bt-filter-list small,kbd,footer span,.table-preferences > div > span) {color:var(--ff-muted)}
+    & .ff-template-fields summary {color:var(--ff-accent)}
+    & :is(button.primary,.bt-confirm):enabled {
+      background:var(--ff-fill);color:white;border-color:var(--ff-blue);
+    }
+    & :is(button:enabled,.bt-file):is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true],[aria-checked=true]),
+    & :is(.hm-window[data-active=true] .hm-caption,.bt-filter-list label:has(:checked),.bt-filter-list label:hover,option:checked) {
+      color:var(--ff-ink);background-color:var(--ff-active);border-color:var(--ff-blue);
+    }
+    & :is(.bt-remove-range,.bt-view-actions button:last-child):enabled:hover,
+    & .table-preferences p[role=alert], & .ff-mismatch {color:var(--ff-danger);background-color:var(--ff-danger-bg)}
+    & :is([aria-invalid=true],[role=alert],.bt-progress details,.bt-view-actions button:last-child:enabled,button[data-heat-outside]) {
+      color:var(--ff-danger);border-color:var(--ff-danger);
+    }
+    /* The select-all box remains a native checkbox. Use the dark header
+       as its fallback surface even when filtering leaves zero rows. */
+    & .bt-scroll th input[type=checkbox]:disabled {
+      color:var(--ff-muted);
+      background-color:var(--ff-head);
+    }
+    & :is(button,select):disabled {
+      background-color:var(--ff-head);color:var(--ff-muted);border-color:var(--ff-edge);
+    }
+    & :is(input,button,textarea,select,summary,[tabindex]):focus-visible,
+    & .bt-file:focus-within {outline:2px solid var(--ff-focus);outline-offset:-2px}
+    & :is(.bt-scroll:not(.bt-heat),.ff-analysis-list,.table-preferences) {
+      & :is(td,th) {border-color:var(--ff-hair);color:var(--ff-ink);background-color:var(--ff-paper)}
+      & tbody tr:nth-child(even) td {background-color:var(--ff-chrome)}
+      & tbody tr[aria-selected=false] td {background-color:var(--ff-desk);color:var(--ff-muted)}
+      & tbody tr[data-scope=linked] td {background-color:var(--ff-chrome)}
+      & tbody tr[data-scope=source] td {background-color:var(--ff-active)}
+      & tbody tr[data-scope=source] td:first-child {box-shadow:inset 3px 0 var(--ff-blue)}
+      & tbody tr[data-fit-status]:not([data-fit-status=ok]) td {background-color:#4d3921;color:#ffdc9c}
+      & :is(th,tfoot td) {background-color:var(--ff-head);color:var(--ff-ink)}
+      & th button:not(:hover) {background-color:transparent;color:inherit}
+      & tbody tr:hover td, & th:is([aria-sort=ascending],[aria-sort=descending]) {background-color:var(--ff-active)}
+      & tbody tr[aria-invalid=true] td {background-color:var(--ff-danger-bg);color:var(--ff-danger)}
+      & :is(th,td)[data-bt-selected=true] {
+        color:var(--ff-ink);background-color:var(--ff-active);box-shadow:inset 0 0 0 1px var(--ff-blue);
+      }
+    }
+  }
+
+  /* Both body portals and the manual clipboard fallback also appear outside
+     this dialog. Inherit the active palette only for a visible studio table. */
+  body:has(.ff-studio[data-theme=dark] > dialog.bt-dialog[open] > main:not([hidden]) .bt-table-filters)
+    > dialog.ff-preferences:is(.bt-options,.bt-row-filter)[open],
+  .ff-studio[data-theme=dark] > dialog.bt-dialog[open] dialog.bt-manual {
+    --ff-paper:inherit;--ff-chrome:inherit;--ff-head:inherit;--ff-ink:inherit;
+    --ff-hair:inherit;--ff-divider:inherit;--ff-edge:inherit;--ff-accent:inherit;
+    --ff-focus:inherit;--ff-muted:inherit;--ff-active:inherit;--ff-blue:inherit;
+    --ff-danger:inherit;--ff-danger-bg:inherit;
+    color-scheme:dark;
+  }
+  .workbench.ff-studio > dialog.batch-analysis.bt-dialog[open][data-heat-tab=false] > main:not([hidden])
+    .bt-grid-tools :is(.bt-drop-guide,.bt-range-info small[aria-live]) {color:var(--ff-accent)}
+  body:has(.ff-studio[data-theme] > dialog.bt-dialog[open][data-heat-tab=false] > main:not([hidden]) > .bt-table-filters)
+    > dialog.ff-preferences:is(.bt-options,.bt-row-filter)[open] footer button:last-child:enabled {
+    background:var(--ff-fill);color:white;
+    &:hover {background:var(--ff-fill-hover)}
+    &:focus-visible {outline:2px solid var(--ff-focus);outline-offset:2px}
+  }
+  .workbench.ff-studio[data-theme] > dialog.bt-dialog.batch-analysis[open][data-heat-tab] :is(button,select):disabled,
+  .workbench.ff-studio[data-theme] > dialog.ff-absolute.ff-preferences[open] :is(button,select):disabled,
+  body:has(.ff-studio[data-theme] > dialog.bt-dialog[open][data-heat-tab=false] > main:not([hidden]) .bt-table-filters)
+    > dialog.ff-preferences:is(.bt-options,.bt-row-filter)[open] button:disabled {
+    opacity:1;
+    background-color:var(--ff-head);
+    border-color:var(--ff-edge);
+    border-style:dashed;
+    color:var(--ff-muted);
+    cursor:not-allowed;
+    transition:none;
+  }
+  /* The placeholder option stays disabled even after a column is hidden. */
+  dialog.bt-dialog[open] .bt-tools .bt-show-columns {
+    opacity:1;
+    color:var(--ff-ink);
+    &:has(> select:disabled) {color:var(--ff-muted)}
+  }
+}

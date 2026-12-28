@@ -1,0 +1,111 @@
+/* Keep table-only editing controls compact in the full window and the dock. */
+.bt-dialog .bt-formula[data-table-formula] .bt-tools {
+  gap: 3px;
+  margin-block: 3px;
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-channel-picker {
+  border: none;
+  border-block: 1px solid var(--ff-border);
+  padding-inline: 0;
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-tools textarea.bt-expression {
+  box-sizing: border-box;
+  font: 12px/15px ui-monospace, monospace;
+  padding: 2px 5px;
+  min-height: 36px;
+  max-height: 110px;
+  resize: vertical;
+  border: 1px solid var(--ff-border);
+  border-radius: 2px;
+  min-width: min(100%, 195px);
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-tools output {
+  font-variant-numeric: tabular-nums;
+  padding-inline: 4px;
+  max-width: min(100%, 242px);
+}
+.bt-dialog .bt-multi .bt-stat-name input {
+  width: 170px;
+  max-width: 100%;
+}
+.bt-dialog .bt-multi .bt-stat-name input[aria-invalid=true],
+.bt-dialog .bt-multi small[role=alert],
+.bt-dialog .bt-formula[data-table-formula] textarea[aria-invalid=true] {
+  color: var(--bt-error, #98271e);
+  border-color: currentColor;
+}
+.bt-dialog .bt-formula[data-table-formula] textarea[aria-invalid=true]::selection {
+  background: #ad271d;
+  color: white;
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-expression-error {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-expression-error span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-expression-error button {
+  flex: none;
+  font: inherit;
+  padding: 0 5px;
+  min-height: 20px;
+}
+.bt-dialog .bt-formula[data-table-formula] :is(select, input, textarea, label) {
+  min-width: 0;
+}
+.bt-dialog .bt-formula[data-table-formula] .bt-tools select {
+  max-width: min(100%, 190px);
+  text-overflow: ellipsis;
+}
+.bt-dialog .bt-multi > div {min-width:0;}
+.bt-dialog .bt-multi select[multiple] {min-width:125px;max-width:196px;height:86px;}
+.bt-dialog[data-table-dock] .bt-multi > label {flex: 1 1 128px; min-width:0;}
+.bt-dialog[data-table-dock] .bt-multi > label :is(input,select) {width:100%;min-width:0;max-width:none;}
+@media (max-width: 620px) {
+  .bt-dialog .bt-multi > label {flex:1 1 128px; min-width:0;}
+  .bt-dialog .bt-multi > label :is(input,select) {width:100%;min-width:0;max-width:none;}
+  .bt-dialog .bt-formula[data-table-formula] .bt-tools textarea.bt-expression {flex-basis:100%;}
+  .bt-dialog .bt-formula[data-table-formula] .bt-tools input:not([type=checkbox]) {flex:1 0 104px;width:104px;}
+}
+
+.bt-dialog .bt-column-editor {min-width:0}
+.bt-dialog .bt-column-tabs {
+  display:flex;
+  align-items:stretch;
+  gap:2px;
+  border-bottom:1px solid var(--ff-hair,var(--rule));
+}
+.bt-dialog .bt-column-tabs button[role=tab] {
+  font:inherit;
+  line-height:20px;
+  height:23px;
+  padding:0 10px;
+  color:var(--ff-ink,inherit);
+  background:var(--ff-chrome,#f5f9fb);
+  border:0;
+  border-radius:2px 2px 0 0;
+}
+.bt-dialog .bt-column-tabs button[role=tab][aria-selected=true],
+.ff-studio > dialog.batch-analysis.bt-dialog[open][data-heat-tab=false] > main:not([hidden]) .bt-column-editor .bt-column-tabs button[role=tab][aria-selected=true] {
+  position:relative;
+  background:var(--ff-active,#dfedff);
+  font-weight:600;
+}
+.bt-dialog .bt-column-tabs button[role=tab][aria-selected=true]::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  height:2px;
+  background:var(--ff-blue,#0573dc);
+}
+.bt-dialog .bt-column-tabs button[role=tab]:focus-visible {
+  outline:1px solid var(--ff-blue,#0573dc);
+  outline-offset:-2px;
+}
+.bt-dialog .bt-column-editor > [role=tabpanel][hidden] {display:none}
+.bt-dialog .bt-column-editor .bt-multi {margin-top:0}
+.bt-dialog .bt-column-editor .bt-multi select[multiple] option {text-overflow:ellipsis}

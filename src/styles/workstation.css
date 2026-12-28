@@ -1,0 +1,410 @@
+/* The viewport can bounce behind a fixed dialog even at scrollX = scrollY = 0. */
+html:has(> head > meta[name="flow-service"]) {
+  overscroll-behavior: none;
+}
+
+/* Hosted analysis surface. Keep the plot frame and its pointer coordinates together. */
+.workbench.hosted, .ff-library, .ff-preferences {
+  --nav: #183146;
+  --rule: #c9d5df;
+  --ink: #203b51;
+  --sea: #007c75;
+  --accent: #096aab;
+  font: 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+}
+.hosted .workbench-titlebar {
+  overflow-x:auto;
+  height: 30px;
+  background: var(--nav);
+  color: white;
+  padding: 0 10px;
+  gap: 10px;
+  border: 0;
+}
+.hosted .workbench-brand > svg, .ff-library h1 svg {color:#5ee1cb}
+.hosted .workbench-brand strong, .ff-library h1 { font-size: 14px; letter-spacing: -.2px; font-weight: 650 }
+.hosted .workbench-brand, .hosted .workbench-file-actions {gap: 3px}
+.hosted .workbench-brand strong {padding:0 15px 0 4px; border-right:1px solid #496278; margin-right:4px}
+.hosted .workbench-titlebar .ff-tabs {margin:0 auto 0 0; gap:2px; padding:0; height:100%}
+.hosted .workbench-titlebar :is(.ff-back,.ff-tabs button,.workbench-file-actions > button) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:0; height:24px; padding:0 7px; color:#e0eaf3; background:transparent;
+  border:0; border-radius:3px; font:inherit; white-space:nowrap; cursor:pointer; box-shadow:none;
+}
+.hosted .workbench-brand .ff-back svg { color:#a8d0dd }
+.hosted .workbench-titlebar .ff-tabs button {height:100%;border-radius:0;padding-inline:9px}
+.hosted .workbench-titlebar .ff-tabs button[aria-pressed=true] {background:#25455c; color:white; box-shadow:inset 0 -3px #55dfca;font-weight:600}
+.hosted .workbench-titlebar .workbench-file-actions > .ff-save {background:#00796f; color:white}
+.hosted .workbench-titlebar :is(.ff-back,.ff-tabs button,.workbench-file-actions > button):hover {background:#34546c;color:white}
+.hosted .workbench-titlebar .workbench-file-actions > .ff-settings {border-left:1px solid #466075; border-radius:0;margin-left:4px}
+.hosted .workbench-titlebar button:disabled {opacity:.55}
+.hosted .workspace-commands,.hosted .workbench-ribbon {background:#ebf2f7}
+.hosted .workspace-commands {border-bottom:1px solid #bdcbd9}
+.hosted .workbench-ribbon {min-height:28px; padding:0 5px}
+.hosted .workbench-ribbon .ribbon-group {gap:2px; padding:0 6px; border-color:#bfd0df}
+.hosted .ribbon-group > div,.hosted .ff-tools {gap:2px}
+.hosted .workbench-ribbon .ribbon-group:first-child {padding-left:0}
+.hosted .workbench-ribbon .ribbon-group select {width:62px; padding:2px 4px; height:23px; border-radius:3px; font-size:12px; border-color:#bfcedb}
+.hosted .workbench-ribbon .button, .hosted .ff-tools button, .hosted .plot-editing-toolbar .button,
+.hosted .gate-manager .dock-heading > button, .hosted .gate-manager .dock-actions > .button, .hosted .event-export .export-trigger {
+  min-height:22px; padding:2px 5px; font-size:12px; font-weight:500; gap:4px; border-radius:2px; line-height:16px;
+}
+.hosted .workbench-ribbon .new-plot-kinds .button {background:none; border:0; padding-block:3px; color:#1d4058}
+.plot-glyph {flex:none; color:var(--accent)}
+.hosted .ff-tools button {background:none; border:1px solid transparent; color:#25445c}
+.hosted .ff-tools button[aria-pressed=true],.hosted .workbench-ribbon .new-plot-kinds .button:hover,
+.hosted .ff-tools button:enabled:hover, .hosted .workbench-ribbon .button:enabled:hover {background:#dbeaf7; color:#095887;border-color:#bdd3e5}
+.hosted .active-plot-properties {padding:2px 4px}
+.hosted .plot-editing-toolbar {gap:2px; align-items:center}
+.hosted .plot-editing-toolbar .button {padding-inline:6px}
+.hosted .quick-population select {height:24px; padding:2px 5px; border-radius:3px}
+.hosted[data-hints=false] :is(.tree-hint,.plot-editing-toolbar .tool-hint) {display:none}
+.hosted .plots-grid {gap:5px; padding:6px; background:#d4dfea}
+.hosted .plot-tile {border-radius:3px; border-color:#a6b9cb; box-shadow:0 1px 2px #102c4610}
+.hosted .plot-tile.active {border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+.hosted .plot-tile .plot-titlebar {height:25px; padding:0 3px; background:#eaf0f6; border-bottom:1px solid #cad7e1}
+.hosted .plot-tile.active .plot-titlebar {background:#cce5fb!important; border-bottom-color:#a2c8e7}
+.hosted .plot-tile .plot-focus {padding:0 4px; gap:5px; height:100%; color:#193650}
+.hosted .plot-focus strong {flex-shrink:0; max-width:49%}
+.hosted .plot-focus strong:last-child {flex-shrink:1; min-width:0; max-width:none}
+.hosted .plot-titlebar .icon-button {width:20px; height:20px; color:#4c657b; padding:2px}
+.hosted .plot-titlebar .icon-button:hover {background:white;color:var(--accent)}
+.hosted .plot-titlebar .destructive:hover {color:#ab2c20}
+.hosted .plot-tile :is(.plot-population,.plot-tile-footer) {padding:2px 7px; color:#516b80; font-variant-numeric:tabular-nums; font-size:11px}
+.hosted .plot-population > span:first-child {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.hosted .plot-population > span:last-child {flex:none}
+.hosted .plot-population strong {color:#1d4465}
+.hosted .plot-tile .plot-tile-footer {background:#f8fafc; font-size:10.5px}
+.hosted.compact-grid .plots-grid {--tile-gap:5px; gap:var(--tile-gap); padding:6px}
+.hosted.compact-grid .plot-tile:has(.has-axes):not(:has(.quick-comp-header)) {
+  /* Match the manual frame. Capping two rows by viewport height made the
+     canvas grow when the first zoom-out switched to a manual width. */
+  --auto-tile: max(248px, calc((100cqw + var(--tile-gap)) / var(--plot-columns) - var(--tile-gap)));
+  border-radius:3px;
+  height:calc(var(--auto-tile) + 44px + var(--ps-height, 0px));
+}
+.hosted.compact-grid .axis-caption {font-size:11px}
+.hosted .workbench-status {padding:1px 8px; min-height:19px; font-size:11px; color:#455d74; background:#eaf0f5}
+.hosted .workbench-body .gate-manager .dock-heading {padding:1px 4px; min-height:26px; gap:3px}
+.hosted .gate-manager .dock-heading > button.active {background:#e4f2ff; color:#07578f; box-shadow:inset 0 -2px #1678bd}
+.hosted .gate-manager .scope-summary {margin:0 5px; font-size:11.5px}
+.hosted .gate-manager table :is(th,td) {height:24px; padding:3px 9px; font-size:11.5px; border-bottom-color:#e2e9ef}
+.hosted .manager-table-scroll th {background:#ecf2f7}
+.hosted .experiment-panel {width:246px; background:#fcfdff; border-color:#b4c6d6}
+.hosted .plate-manager {padding:0 7px 6px; background:#f9fbfd}
+.hosted .plate-heading,.hosted .experiment-panel .dock-heading {
+  min-height:25px; background:#e2ebf4; border-bottom:1px solid #c3d2de; color:#213e57; padding:1px 6px;
+}
+.hosted .plate-heading {margin:0 -7px}
+.hosted .plate-heading select,.hosted .plate-heading button {font-size:11.5px; height:22px; padding:0 5px; background:white; border-color:#b3c8d9; border-radius:3px}
+.hosted .plate-current {font-size:11.5px; padding:6px 2px; color:#254c6c}
+.hosted .well-grid {gap:3px; padding:2px}
+.hosted .well-grid i {font:500 10px Arial,sans-serif; color:#435d73}
+.hosted .well-grid button:not(:disabled) {background:#72d5c6; border-color:#2aa899; color:#046359}
+.hosted .well-grid button:disabled {background:#edf2f7; border-color:#c6d4df}
+.hosted .well-grid button[aria-pressed=true] {background:#096aab; outline:1px solid #096aab; color:white; border-color:white}
+.hosted .well-grid button:enabled:hover {background:#175898; color:white}
+.hosted .sample-navigator {padding:5px 6px}
+.hosted .sample-navigator button {padding:4px; border-radius:3px}
+.hosted .sample-navigator select,.hosted .sample-navigator label {padding:3px 5px; border-radius:3px; height:24px}
+.hosted .sample-navigator label {border:1px solid var(--rule); margin-top:4px; background:white}
+.hosted .tree-organize {margin:4px 6px 0; padding:3px 8px; min-height:23px; border-radius:3px}
+.hosted .experiment-tree {padding:4px}
+.hosted .experiment-tree :is(.experiment-plot,.experiment-models button,.analysis-node,.experiment-root) {min-height:21px; padding-block:2px; border-radius:2px}
+.hosted .experiment-tree button {font-size:11.5px}
+.hosted .experiment-plot.active {box-shadow:inset 2px 0 var(--sea)}
+.hosted[data-density=comfortable] .plot-editing-toolbar .button,.hosted[data-density=comfortable] .workbench-ribbon .button,
+.hosted[data-density=comfortable] .gate-manager table :is(th,td),.hosted[data-density=comfortable] .experiment-tree button {min-height:30px; font-size:13px}
+.hosted[data-density=comfortable] .plots-grid {--tile-gap:10px; gap:var(--tile-gap); padding:10px}
+.hosted[data-density=comfortable] .plot-titlebar {height:31px}
+@media(max-width:1190px) {
+  .hosted .workbench-titlebar .ff-tabs button,.hosted .workbench-titlebar .workbench-file-actions > button,
+  .hosted .workbench-ribbon .button,.hosted .ff-tools button {padding-inline:5px}
+  .hosted .workbench-titlebar {gap:3px}
+  .hosted .workbench-titlebar .ff-tabs {flex-shrink:0}
+  .hosted .workbench-titlebar .workbench-file-actions > button:not(.ff-settings) svg {display:none}
+}
+@media(max-width:999px) {
+  .hosted .experiment-panel {width:min(246px,90vw)}
+  .hosted .workspace-commands {overflow-x:auto}
+  .hosted .workbench-ribbon {flex:none; min-width:max-content}
+  .hosted .workbench-titlebar {overflow:auto}
+  .hosted .plot-editing-toolbar {flex-wrap:nowrap}
+}
+
+/* Shared preferences */
+dialog.ff-preferences {
+  padding:0; color:var(--ink); background:white; border:1px solid #9db3c5; box-shadow:0 16px 52px #081e3855;
+  border-radius:3px; width:min(374px,94vw); max-height:90dvh; font-size:12px; white-space:normal;
+}
+.ff-preferences::backdrop {background:#10253c66}
+.ff-preferences > :is(header,footer), .ff-preferences div > label {display:flex; align-items:center; justify-content:space-between; gap:10px}
+.ff-preferences > :is(header,footer) {padding:4px 9px; background:#ebf2f7}
+.ff-preferences > header {font-size:13px; border-bottom:1px solid var(--rule)}
+.ff-preferences > div {padding:0 10px 6px}
+.ff-preferences > div h3 {display:flex; align-items:center; gap:6px; color:#095d91; font-size:12px; margin:9px 0 2px}
+.ff-preferences div > label {padding:2px 0; font:inherit; color:var(--ink)}
+.ff-preferences div > label select,
+.ff-preferences .workspace-preferences > label input[type="text"] {width:158px; max-width:54%; border:1px solid #aebfd1; border-radius:2px; padding:2px 4px; height:24px; color:var(--ink); background:white; font:inherit}
+.ff-preferences div > label input {accent-color:var(--sea); width:16px; height:16px}
+.ff-preferences .workspace-preferences > label input[aria-invalid="true"] {border-color:#a2332b}
+.ff-preferences .workspace-preferences p[role="alert"] {color:#a2332b}
+.ff-preferences > footer,.ff-preferences div p {font-size:12px; color:#526c80}
+.ff-preferences > footer {border-top:1px solid var(--rule)}
+dialog.ff-preferences :is(header,footer) button {background:none; color:var(--ink); border:0; padding:3px; display:flex; cursor:pointer}
+dialog.ff-preferences footer button {color:white; background:var(--sea); padding:4px 12px; border-radius:2px; font:inherit; font-weight:600}
+dialog.ff-preferences footer button:hover {background:#005c54}
+.hosted .workbench-status {gap:10px; white-space:nowrap; overflow-x:auto}
+@media(max-width:1120px) {
+  .hosted .workbench-titlebar .workbench-brand strong {padding-right:7px}
+  .hosted .workbench-titlebar .ff-tabs button {padding-inline:6px}
+  .hosted .workbench-titlebar {overflow-x:auto}
+  .hosted .workbench-titlebar > * {flex-shrink:0}
+}
+/* Keep the plot under the pointer when the parent picker changes to gate naming. */
+.hosted .plot-editing-toolbar > input {height:24px; box-sizing:border-box; padding:2px 6px}
+.hosted .gate-manager tr[draggable=true] {cursor:grab}
+.hosted .stat-dye {color:#00776f;font-weight:500}
+.hosted .plot-focus small {font-size:12px;color:#335575}
+.hosted .plots-grid {background:#dfe8ef}
+.hosted .plot-tile.active {border-color:#0b8278;box-shadow:0 0 0 1px #0b8278}
+.hosted .plot-tile.active .plot-titlebar {background:#d6eeea!important;border-color:#a7cfc9}
+.heat-controls {font-size:11px;display:grid;gap:3px}
+.heat-controls label {display:flex;gap:4px;align-items:center}
+.heat-controls input[type=checkbox] {width:auto}
+.heat-controls small {border-top:5px solid;border-image:linear-gradient(90deg,hsl(174 64% 96%),hsl(174 64% 30%)) 1;font-size:10px}
+.ff-report {width:min(920px,96vw);max-height:94vh;overflow:auto;border:1px solid #bdcbd9;border-radius:6px;padding:0 20px 18px;color:#193650;overscroll-behavior:contain;font:13px/1.4 system-ui}
+.ff-report::backdrop {background:#132d4055}
+.report-actions {display:flex;align-items:center;gap:12px;padding:10px 0}
+.ff-report header {background:#fff;position:sticky;top:0;border-bottom:1px solid #dce5eb}
+.ff-report strong {margin-right:auto}
+.ff-report :is(button,a,select) {cursor:pointer;color:#076c66;font:inherit;text-decoration:none;border:1px solid #bdd2d6;border-radius:4px;padding:5px 10px;background:#fff;max-width:80%}
+.ff-report h2 {overflow-wrap:anywhere;font-size:17px}
+.ff-report figure {text-align:center;break-inside:avoid}
+.ff-report img {max-width:100%;max-height:43vh}
+.ff-report figcaption {font-size:11px;color:#425e72}
+.ff-report table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+.ff-report :is(td,th) {padding:4px;text-align:right;border-bottom:1px solid #c6d8e5}
+.ff-report :is(td,th):first-child {text-align:left}
+.ff-report tr {break-inside:avoid}
+@media print {
+  body:has(.ff-report) > :not(.ff-report), .ff-report .report-actions {display:none!important}
+  html:has(.ff-report),body:has(.ff-report),.ff-report[open] {display:block!important;overflow:visible!important;height:auto!important;max-height:none!important;position:static!important;width:auto!important;margin:0;padding:0;border:none}
+  .ff-report::backdrop {background:transparent}
+  .ff-report img {height:86mm}
+  .ff-report table {font-size:9px}
+  .ff-report :is(td,th) {padding:2px}
+}
+@media(max-width:1350px) {
+  .hosted .scope-sample {display:none}
+  .hosted .ff-tools > button {padding-inline:4px}
+}
+@media print { .ff-report[open] {padding:8mm;box-sizing:border-box} }
+
+/* Display controls stay local to a view. */
+.hosted .plot-grip {display:grid;place-items:center;cursor:grab;color:#638098}
+.hosted .plot-grip:hover {background:white;color:#036e69}
+/* Manual widths remain exact even when the viewport is narrower. Keep the
+   left edge reachable, and let only the grid scroll. */
+.workbench.hosted[data-sheet=false] .plots-grid[data-sized=true] {
+ grid-template-columns:repeat(auto-fit,var(--tile-size));
+ justify-content:safe center;
+}
+.hosted .plots-grid[data-sized=true] .plot-tile:has(.has-axes):not(:has(.quick-comp-header)){
+ width:100%;height:calc(var(--tile-size) + 44px + var(--ps-height, 0px))!important;
+}
+.tile-scale {display:flex;align-items:center;gap:6px}
+.tile-scale input {width:112px;height:14px;accent-color:var(--sea)}
+.tile-scale button {font:inherit;min-width:58px;border:0;background:none;color:#095d91;cursor:pointer}
+.hosted .quick-track {cursor:pointer}
+.hosted .quick-thumb {border-color:var(--sea);box-shadow:0 1px 3px #27486855}
+.hosted .quick-track-line {background:#bdd0dc}
+/* Reuse the fixed status line while the scrollbar is captured. Adding any
+   content to the wrapping statistics header can resize a maximized plot. */
+.hosted .workbench-status .quick-reading {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  color:#74451a;
+}
+.hosted .workbench-status .quick-reading .comp-delta {display:inline}
+@media(max-width:900px) {
+  .hosted .workbench-status:has(.quick-reading) > span {display:none}
+}
+.hosted .plate-manager {flex:none;max-height:68%;overflow:auto;overscroll-behavior:contain}
+.hosted .plate-manager .plate-toggle {margin-right:auto;white-space:nowrap;border:none;background:transparent;font-weight:650}
+.hosted .plate-manager .plate-heading select {flex:1;min-width:0}
+.hosted .well-grid {user-select:none;touch-action:none}
+.hosted .well-grid .well-head {font-size:10px;background:none;color:#46657c;border:0;border-radius:3px}
+.hosted .well-grid button[data-empty=true],.hosted .well-grid button[data-value=""] {background:#f1f4f7;border-color:#d1d9e1;color:#596475}
+.hosted .well-grid button[aria-pressed=true]{outline:1.5px solid #245aaa;outline-offset:0}
+.hosted .well-grid [aria-current=true] {font-weight:bold;box-shadow:inset 0 0 0 2px #087367}
+.hosted .well-summary,.hosted .well-choices>div {display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-block:3px}
+.hosted .well-summary {justify-content:space-between}
+.hosted .well-choices {max-height:96px;overflow:auto}
+.hosted .well-choices button,.hosted .well-summary button,.unmapped button {font-size:11px;max-width:100%;padding:2px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hosted .well-choices .well-gate {background:#dff3eb}
+.hosted .well-choices .well-plot {background:#eaf2ff}
+.hosted .plate-manager small,.hosted .plate-manager summary {font-size:11px;color:#496782}
+.hosted .heat-controls {display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+.hosted .heat-controls select {max-width:40%;font-size:11px;padding:1px}
+.hosted .heat-controls small {flex-basis:100%}
+.hosted .unmapped {margin-top:5px}
+.hosted .unmapped summary {cursor:pointer}
+.ff-report .report-actions {flex-wrap:wrap}
+.ff-report .report-actions label {display:flex;align-items:center;gap:4px}
+.ff-report .report-actions input[type=checkbox] {width:auto}
+.ff-report .report-actions>input {border:1px solid #abbfce;padding:6px;flex:1}
+.report-others {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.report-others h3 {grid-column:1/-1}
+.report-others figure {margin:0}
+@media print {.report-others {break-before:page}.report-others img{object-fit:contain}}
+.hosted .well-grid .well-head:not(:hover) {background:none;color:#46657c}
+.hosted .well-grid .well-head:hover {background:#e2edf8;color:#04589d}
+.hosted .quick-preview-status {font-size:10px}
+.hosted .plot-tile:has(.quick-comp-header) {min-height:calc(465px + var(--ps-height, 0px))}
+.hosted .quick-plot-grid .axis-caption {font-size:10px;gap:3px}
+.hosted .quick-plot-grid .axis-caption small {font-size:9px}
+.hosted .quick-slider.vertical .quick-slider-control {min-height:115px;padding:7px 0}
+.hosted .quick-slider.vertical .quick-track {min-height:70px}
+.hosted .quick-slider .quick-slider-heading strong {font-size:10px}
+.hosted .plot-tile .quick-preview-status{font-size:10px;line-height:1.3}
+.hosted .plot-editing-toolbar button[data-repeat=true]{box-shadow:inset 0 0 0 1px #69ccff}
+
+.hosted .plot-editing-toolbar button[aria-pressed=true] {color:white;background:#00776f}
+@media print {body:has(.ff-report),html:has(.ff-report){background:white!important}}
+
+.hosted .workspace-empty {
+  color: var(--ink);
+  gap: 6px;
+  min-width: 0;
+}
+.hosted .workspace-empty > svg {color: #52738b}
+.hosted .workspace-empty p {font-weight: 600; margin: 0}
+.hosted .workspace-empty .empty-sample-slot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.hosted .workspace-empty :is(.button.compact,select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 25px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #a2b8c9;
+  border-radius: 2px;
+  box-shadow: none;
+}
+.hosted .workspace-empty select {max-width: 260px}
+.hosted .workspace-empty .empty-sample-slot button {
+  background: var(--sea);
+  color: white;
+  border-color: var(--sea);
+  flex: none;
+}
+.hosted .workspace-empty .button.compact:enabled:hover {background:#165878; color:white}
+.hosted .plot-tile .plot-titlebar.plot-reorder-target {
+  background:#c5efe7; box-shadow:inset 0 0 0 2px #078377;
+}
+/* A change in axis transform can add or remove a warning. Reserve one
+   scrollable line even for multi-line messages, without clipping details. */
+.hosted .workbench-notices[data-stable] {
+  height:24px; max-height:24px; align-content:flex-start; overscroll-behavior:contain;
+}
+.hosted .workspace-context {
+  font-size:11px; line-height:24px; color:#45627a; padding:0 9px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.hosted .plots-grid > .plot-shifting {
+  transition: translate 145ms cubic-bezier(.2,.75,.3,1);
+  will-change: translate;
+}
+.hosted .plots-grid > .plot-insertion {
+  opacity: .58;
+  outline: 3px dashed #007967;
+  outline-offset: -3px;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hosted .plots-grid > .plot-shifting { transition: none; }
+}
+.hosted .gate-preview-label {
+  background: #d5f5ec;
+  color: #075e50;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.hosted .gate-manager[data-gate-preview] .statistics-table {
+  box-shadow: inset 3px 0 #168577;
+}
+.hosted .has-axes .gate-drag-notice {
+  left: 4px; right: 4px;
+  color: #06574c;
+  background: #def6f0f2;
+  border: 1px solid #93d6c7;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.hosted .plots-grid.plot-drag-active > .plot-tile,
+.hosted .plots-grid.plot-drag-active > .plot-tile * { pointer-events: none !important; }
+
+/* Navigation switches surfaces. Only the active surface owns its actions. */
+.ff-library .ff-library-title .library-workspace {background:#00766e;color:white;padding:2px 8px;border-radius:4px}
+.hosted .workspace-commands[hidden] {display:none}
+.ff-library .ff-library-tools {
+  flex:none;flex-wrap:wrap;padding:2px 9px;gap:3px;background:var(--ff-header);
+}
+.ff-library .ff-library-tools .library-more {margin-left:auto}
+.ff-library .library-more[aria-expanded=true] {background:#e1f1f5;color:#085674;border-color:#b4cde1}
+.ff-library #library-actions:not([hidden]) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:3px;flex-basis:100%;min-width:0;
+  border-top:1px solid var(--ff-border);padding-top:3px;
+}
+.ff-library #library-actions .ff-actions {flex-wrap:wrap}
+@media(max-width:580px) {
+  .ff-library .ff-library-tools {padding:2px 4px;gap:2px}
+  .ff-library .ff-library-tools > button {min-height:28px;padding-inline:4px}
+  .ff-library .ff-library-tools > button.library-more {margin-left:0}
+}
+.ff-library .ff-main .ff-strip {min-height:36px;padding:5px 12px;background:#f4f8fb}
+.ff-library .ff-tube[aria-selected=true] td {background:#e4f4f3}
+.ff-library .ff-main .ff-tube-search {flex-wrap:wrap}
+.ff-library .ff-tube-search h3 {margin-right:auto}
+.ff-library .ff-main .open-source-ncf {border-radius:5px;padding-inline:10px}
+.hosted .workbench-titlebar {height:37px}
+.hosted .workbench-titlebar .ff-tabs button[aria-controls] {font-size:18px;color:#a9cace}
+.hosted .workbench-titlebar .workbench-brand .ff-back {border:1px solid #53748a}
+.hosted .workbench-titlebar .workbench-file-actions > .ff-save {padding:4px 10px;height:27px}
+.hosted .workspace-commands,.hosted .workbench-ribbon {background:#f7fafc}
+@media(max-width:810px) {
+  .ff-library .ff-library-title {padding-top:2px}
+  .ff-library .ff-library-title > nav > button {flex:auto}
+}
+@media(max-width:480px) {
+  .ff-library .ff-library-title .library-workspace {padding-inline:6px}
+  .ff-library .ff-library-title > nav > button {padding-inline:3px}
+}
+
+/* Keep formatting and secondary output commands in the expanded Home strip. */
+.workbench.hosted[data-tab=plots] .ff-tools[data-compact=true] > :is(
+  .toggle-plot-stats,.toggle-plot-grid,.plot-format,.remove-events,.open-absolute,
+  .home-stat-table,.home-heat,.home-print,.home-lis,.home-work-list
+) {display:none}
+.workbench.hosted[data-tab=plots] .ff-tools button.home-more {
+  font-size:12px;white-space:nowrap;color:#076568;margin-inline:3px;border:1px solid #c6dce0
+}
+.workbench.hosted[data-tab=plots] .ff-tools[data-compact=true] button:is(.toggle-bars,.auto-matrix,.quick-qc) {font-size:11px;gap:4px}
+.workbench.hosted .workbench-titlebar .ff-tabs button[aria-controls=analysis-commands] {min-width:24px}
+@media(max-width:700px){
+  .workbench.hosted .workbench-titlebar {height:auto;min-height:36px}
+}

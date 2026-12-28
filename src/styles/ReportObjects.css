@@ -1,0 +1,128 @@
+@media screen {
+  .sample-report .report-insert-tools .report-toolset {
+    column-gap: 1px;
+  }
+  .ff-report .report-split {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+  }
+  .ff-report .report-insert-tools .report-split > button:first-child {
+    border-radius: var(--ff-radius) 0 0 var(--ff-radius);
+  }
+  .ff-report .report-insert-tools .report-split > button[aria-haspopup] {
+    border-radius: 0 var(--ff-radius) var(--ff-radius) 0;
+    min-width: 18px;
+    padding-inline: 1px;
+    border-left: 1px solid #c9d7e2;
+  }
+  .report-stage[data-preview="false"] .paper-item[data-picked="true"] {
+    outline: 2px dashed #171717;
+    outline-offset: 1px;
+  }
+  .report-stage[data-preview="false"] .paper-item[data-editing="true"] {
+    outline-color: #c32b2b;
+  }
+  .report-stage .paper-item[data-picked="true"] .report-grip {
+    --dot: #171717;
+    right: calc(var(--grip-size, 10px) / -2);
+    bottom: calc(var(--grip-size, 10px) / -2);
+    overflow: visible;
+    z-index: 2;
+  }
+  .report-stage .paper-item[data-first="true"]:not([data-editing]) .report-grip {
+    --dot: white;
+    /* Coincident grips must still identify the reference. Keep the actual
+       report content in its original stacking order. */
+    z-index: 4;
+  }
+  .report-stage .paper-item[data-picked="true"] .report-grip,
+  .report-stage .report-grip i {
+    box-sizing: border-box;
+    background-color: var(--dot);
+    border: 1px solid #171717;
+    width: var(--grip-size, 10px);
+    height: var(--grip-size, 10px);
+    position: absolute;
+    display: block;
+    box-shadow: 0 0 0 1px #fff9;
+  }
+  .report-stage .report-grip i {
+    margin: -1px;
+  }
+  .ff-report .edit-selection .report-picked-count {
+    background: var(--re-action, #e0f1ef);
+    color: var(--re-link, #07554e);
+    font-variant-numeric: tabular-nums;
+  }
+  .ff-report .edit-selection .report-arrange-tools {
+    display: contents;
+  }
+  .ff-report .edit-selection .report-align-tools {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-end: 4px;
+    border-inline-end: 1px solid var(--ff-border);
+  }
+  .ff-report .report-align-tools [data-align="size"] {
+    margin-inline-start: 5px;
+  }
+  .ff-report .edit-selection .report-align-menu {
+    width: 68px;
+  }
+}
+
+/* Keep all seven alignment and four layer actions together at phone widths. */
+@media screen and (max-width: 500px) {
+  .ff-report .edit-selection .report-arrange-tools {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+}
+
+@media screen {
+  .report-stage[data-locked="true"] .paper-item {
+    cursor: default;
+  }
+  /* A placement outline on white paper. Never include it in page capture. */
+  .report-stage .report-paste-target {
+    box-sizing: border-box;
+    border: 2px dashed #077067;
+    background: rgb(7 112 103 / 8%);
+  }
+  .report-stage[data-pdf-render] .report-paste-target,
+  .report-paper[data-paper-capture] .report-paste-target {
+    display: none;
+  }
+  .report-stage .report-guide {
+    z-index: 3;
+  }
+}
+@media screen and (max-width: 500px) {
+  /* Let the three page commands share the preceding line before wrapping
+     the template and zoom controls. Keep the existing keyboard order. */
+  .sample-report .report-layout-tools .report-toolset:has(.report-object-paste) {
+    display: contents;
+  }
+}
+@media screen and (max-width: 360px) {
+  /* Make room for clipboard feedback even when multiple items are picked.
+     Let the sample selector share one line with the PDF and print controls. */
+  .sample-report[data-editor="true"] .report-sample-nav {
+    flex-basis: 128px;
+    margin-inline: 0;
+  }
+  .sample-report[data-editor="true"] .report-titlebar button.report-print {
+    padding-inline: 4px;
+  }
+  /* Keep the lock beside the magnet. The Office button retains its icon,
+     accessible name and title, and the paper keeps its minimum height. */
+  .sample-report .report-insert-tools .report-edit-tools > button[aria-label$="Office"] {
+    font-size: 0;
+    gap: 0;
+  }
+  .sample-report .report-actions.editor-tools.report-layout-tools {
+    padding-inline: 3px;
+  }
+}

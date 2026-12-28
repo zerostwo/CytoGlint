@@ -1,0 +1,95 @@
+dialog.ff-preferences.report-transfer {
+  width: min(620px, 96vw);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.ff-preferences.report-transfer:not([open]) {
+  display: none;
+}
+.report-transfer .rt-content {
+  padding: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+.report-transfer .rt-source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 7px;
+  color: #153952;
+}
+.report-transfer .rt-source b {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.report-transfer .rt-source :not(b) {
+  flex-shrink: 0;
+}
+.report-transfer .rt-scroll {
+  max-height: 48dvh;
+  overflow: auto;
+  border: 1px solid #bfcedb;
+}
+.report-transfer table {
+  border-spacing: 0;
+  border-collapse: separate;
+  width: 100%;
+}
+.report-transfer :is(th, td) {
+  text-align: left;
+  padding: 5px 7px;
+  color: #193b53;
+  font-size: 12px;
+  line-height: 16px;
+  border-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.report-transfer th {
+  position: sticky;
+  top: 0;
+  background: #e7eff7;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 1px solid #c8d6e2;
+}
+.report-transfer th:first-child {
+  width: 36%;
+}
+.report-transfer th:nth-child(2) {
+  width: 22%;
+}
+.report-transfer tr + tr td {
+  border-top: 1px solid #e3eaf1;
+}
+.report-transfer tr:nth-child(even) td {
+  background: #f6f9fb;
+}
+.report-transfer tr[data-error="true"] td:last-child {
+  color: #923916;
+  background: #fff1e5;
+}
+.report-transfer .rt-note,
+.report-transfer [role="alert"] {
+  margin-top: 6px;
+  color: #775310;
+}
+.report-transfer [role="alert"] {
+  color: #952d11;
+  font-weight: 600;
+}
+.report-transfer footer span {
+  margin-right: auto;
+  min-width: 0;
+}
+.ff-report .editor-tools button.rt-copy,
+.ff-report .editor-tools button.rt-paste {
+  width: 25px;
+}
+.ff-report .editor-tools .rt-paste:not(:disabled) {
+  color: #00655c;
+  background: #e2f6f2;
+}

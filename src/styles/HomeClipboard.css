@@ -1,0 +1,37 @@
+.hosted .home-clipboard,.hosted .home-context,.hosted .home-default {
+  display:flex;align-items:center;gap:1px
+}
+.hosted .home-clipboard {border-left:1px solid var(--ff-border,#bdcbd9);padding-left:3px}
+.hosted .home-clipboard:has(> .home-context) .home-default {display:none}
+.workbench.hosted[data-tab=plots] :is(.home-clipboard,.group-edit) button.button.compact {
+  display:inline-flex;align-items:center;justify-content:center;padding:0;min-width:25px;
+  width:25px;height:23px;font-size:0;gap:0
+}
+.workbench.hosted[data-tab=plots] [data-home-action=delete]:hover:enabled {color:#b8342a;background:#fff0ed;border-color:#e0b6af}
+.workbench.hosted[data-tab=plots] .ff-tools button {
+  font-size:0;gap:0;min-width:25px;padding-inline:4px;justify-content:center
+}
+.workbench.hosted[data-tab=plots] .ff-tools button:is(.home-stat-table,.home-print,[data-explorer-toggle]) {margin-left:4px}
+/* Let the last group wrap when labels grow with the UI font. */
+.workbench.hosted[data-tab=plots] .workbench-ribbon {flex-wrap:wrap;overflow:visible}
+@media (875px <= width < 1280px), (width >= 1400px) {
+  .workbench.hosted[data-tab=plots] .ff-tools button:is(.auto-matrix,.toggle-bars,.quick-qc,.identify-populations,.home-lis) {font-size:11px;gap:4px}
+}
+@media(max-width:1599px){
+  .workbench.hosted[data-tab=plots] .group-plots .new-plot-kinds button.button {font-size:0;gap:0;min-width:24px;padding-inline:4px}
+  .workbench.hosted[data-tab=plots] .workbench-ribbon .ribbon-group {padding-inline:3px}
+}
+@media(max-width:1200px) {
+  .workbench.hosted[data-tab=plots] .ff-tools {gap:1px;padding-inline:2px}
+  .workbench.hosted[data-tab=plots] .ff-tools button {min-width:23px;padding-inline:3px}
+  .workbench.hosted[data-tab=plots] .workbench-ribbon :is(.group-edit,.group-plots,.group-layout)>div {gap:1px}
+}
+@media(max-width:1279px){
+  .workbench.hosted[data-tab=plots] .workspace-commands {flex-wrap:wrap}
+  .workbench.hosted[data-tab=plots] .workbench-ribbon {flex-basis:100%;flex-wrap:wrap;overflow:visible}
+  .workbench.hosted[data-tab=plots] .ff-tools {width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start;height:auto;border-top:1px solid var(--ff-border,#bdcbd9)}
+}
+@media(max-width:540px){
+ .workbench.hosted[data-tab=plots] .workbench-ribbon .ribbon-group {padding:1px;gap:0}
+ .workbench.hosted[data-tab=plots] .ff-tools button {min-width:23px;padding-inline:2px}
+}

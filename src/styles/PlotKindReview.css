@@ -1,0 +1,30 @@
+.tree-command-dialog.plot-kind-review[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(500px, 95vw);
+  max-height: 92dvh;
+  overflow: hidden;
+}
+.plot-kind-review > section {padding: 6px 9px; overflow: auto; overflow-wrap: anywhere}
+.plot-kind-review > :is(header,footer) {flex-shrink: 0}
+#kind-review-source {display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap}
+#kind-review-source > div {display: grid}
+#kind-review-source span, .plot-kind-review footer span, .kind-review-lists small {color: var(--ff-muted,#4f6b82);font-size: 11px}
+#kind-review-source > strong, .kind-review-kept strong {color: #00665e}
+.kind-review-lists {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 6px 0 0; border: 1px solid #c1d0de}
+.kind-review-lists > div + div {border-left: 1px solid #c1d0de}
+.kind-review-lists strong {display: block; padding: 3px 6px; background: #eff4f8}
+.plot-kind-review .kind-review-lists ul {padding: 0; margin: 0; max-height: min(36dvh,245px)}
+.kind-review-lists li {display: flex; align-items: baseline; gap: 4px; justify-content: space-between; padding: 3px 6px; border-top: 1px solid #e6edf4}
+.kind-review-lists small {flex-shrink: 0}
+.plot-kind-review .kind-review-kept {margin-bottom: 0}
+.kind-review-kept span + span::before {content: " · "}
+.plot-kind-review [role="alert"] {color: #982622}
+.plot-kind-review footer {flex-wrap: wrap}
+.plot-kind-review footer span {margin-right: auto}
+.plot-kind-review footer button.danger {background: #af302d; border-color: #9d2825; color: white}
+.plot-kind-review footer button.danger:enabled:hover {background: #982622}
+@media (max-width:480px) {
+  .kind-review-lists {grid-template-columns: minmax(0,1fr)}
+  .kind-review-lists > div + div {border: 0; border-top: 1px solid #c1d0de}
+}

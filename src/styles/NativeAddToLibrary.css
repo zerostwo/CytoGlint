@@ -1,0 +1,12 @@
+.modal.native-add-library{width:min(1280px,96vw);max-width:1280px;max-height:92vh;overflow:auto}
+.native-add-library p{margin:.6rem 0;overflow-wrap:anywhere}
+.native-add-library [role=tablist]{display:flex;gap:.5rem;margin:1rem 0}
+.native-add-library [role=tab]{padding:.5rem 1rem;border:1px solid #cbd6e5;border-radius:5px;background:white}
+.native-add-library [role=tab][aria-selected=true]{background:#eaf0ff;border-color:#5274cb}
+.native-add-table{overflow:auto}.native-add-table table{border-collapse:collapse;width:100%;font-size:12px}
+.native-add-table th,.native-add-table td{padding:.6rem;vertical-align:top;border-bottom:1px solid #dce3ee;text-align:left}
+.native-add-table input:not([type=checkbox]),.native-add-table textarea{width:160px;max-width:100%;padding:.4rem;border:1px solid #cbd6e5;border-radius:4px}
+.native-add-table .native-library-inspector{min-width:170px;max-width:380px}
+.native-add-library .inline-error{display:block}.native-add-comparison{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.native-add-library .modal-footer{position:sticky;bottom:-24px;background:white;padding:1rem;margin-top:1rem}
+@media(max-width:760px){.native-add-comparison{grid-template-columns:1fr}}

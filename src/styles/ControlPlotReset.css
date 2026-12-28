@@ -1,0 +1,92 @@
+.tree-command-dialog.control-reset {
+  width: min(680px, 95vw);
+}
+.control-reset form {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88dvh, 810px);
+}
+.control-reset :is(header, footer) {
+  flex: none;
+}
+.control-reset header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.control-reset form > div {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.control-reset-set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.control-reset-set span {
+  color: #476275;
+  white-space: nowrap;
+}
+.control-reset-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+.control-reset .control-gate-preview {
+  border: 1px solid #dae5ec;
+  max-height: 194px;
+}
+.control-reset-preview svg:only-child {
+  grid-column: span 2;
+}
+.control-reset table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: inherit;
+}
+.control-reset :is(th, td) {
+  border: 1px solid #d4e1ea;
+  padding: 3px 6px;
+  white-space: normal;
+  text-align: right;
+  color: #1e4158;
+  font-size: 12px;
+}
+.control-reset th:first-child {
+  text-align: left;
+}
+.control-reset th:last-child {
+  width: 42%;
+}
+.control-reset thead th {
+  font-weight: 600;
+  background: #edf3f8;
+}
+.control-reset details {
+  color: #805119;
+}
+.control-reset summary {
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  .control-reset-set {
+    flex-wrap: wrap;
+  }
+  .control-reset-preview {
+    grid-template-columns: 1fr;
+  }
+  .control-reset .control-gate-preview {
+    max-height: min(25dvh, 142px);
+  }
+  .control-reset :is(th, td) {
+    font-size: 11px;
+    padding: 3px;
+  }
+  .control-reset th:last-child {
+    width: 34%;
+  }
+}

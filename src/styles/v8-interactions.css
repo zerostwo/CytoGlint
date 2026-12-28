@@ -1,0 +1,302 @@
+/* Axis settings, the channel matrix and right-click menus may be in the
+   worksheet, in a dialog, or in a portal under body. */
+:is(.plot-axis-menu[data-axes],.plot-menu[role],.quick-comparison[role],dialog.bi-axis-dialog,dialog.bi-parameter-menu) {
+  --ff-text:var(--ff-ink);
+  --ff-border:var(--ff-hair);
+  --ff-hover:var(--ff-active);
+  --ff-header:var(--ff-head);
+  --ff-action:var(--ff-accent);
+  color:var(--ff-ink);
+  background:var(--ff-paper);
+  border-color:var(--ff-hair);
+  border-radius:6px;
+  box-shadow:var(--ff-popup-shadow);
+  font-family:var(--ff-font);
+}
+.plot-axis-menu[data-axes] {
+  width:min(326px, calc(100vw - 20px));
+  font-size:12px;
+  line-height:1.35;
+  scroll-padding-block:6px 32px;
+  & > header {
+    gap:6px;
+    min-height:30px;
+    padding:2px 4px 2px 9px;
+    background:var(--ff-paper);
+    border-color:var(--ff-divider);
+  }
+  & > header b {color:var(--ff-ink); font-weight:600; white-space:nowrap}
+  & > header strong {color:var(--ff-accent); font-weight:600}
+  & > header button {min-width:24px}
+  & button {
+    color:inherit;
+    min-height:24px;
+    border-radius:3px;
+  }
+  & button:enabled:hover {background:var(--ff-active); color:var(--ff-accent)}
+  & .axis-menu-tools {margin:3px 0}
+  & .axis-menu-tools button, & button.axis-clear-gain {background:transparent; color:var(--ff-accent)}
+  & .axis-menu-tools button[aria-expanded=true] svg {transform:rotate(90deg)}
+  & .scale-choices {gap:3px; background:var(--ff-head); border-radius:4px}
+  & footer {border-color:var(--ff-divider); padding-top:5px}
+  & footer > div button {min-width:24px; min-height:24px; background:var(--ff-chrome); padding-inline:5px}
+  & footer > div button[aria-expanded=true], & .axis-parameter-panel button:is([aria-current=true],[aria-pressed=true]) {
+    background:var(--ff-active); color:var(--ff-accent); font-weight:600;
+  }
+  & :is(input,select):not([type=checkbox]) {
+    color:var(--ff-ink); background:var(--ff-paper); border-color:var(--ff-edge);
+    border-radius:3px; min-height:24px;
+  }
+  & input::placeholder, & input:disabled + .ff-number-display {color:var(--ff-muted)}
+  & :is(input,select):disabled {color:var(--ff-muted); background:var(--ff-head)}
+  & .axis-search {
+    color:var(--ff-muted); background:var(--ff-chrome); border-color:var(--ff-hair);
+    padding:1px 6px; border-radius:4px;
+  }
+  & .axis-search input[type=search] {background:transparent; outline:none; padding-inline:0}
+  & .axis-search:focus-within {outline:2px solid var(--ff-focus); outline-offset:-1px}
+  & .axis-parameter-panel {border-color:var(--ff-divider); border-radius:4px; margin-bottom:0}
+  & .axis-families {background:var(--ff-chrome); border-color:var(--ff-divider)}
+  & .axis-choices button {color:var(--ff-ink)}
+  & .axis-parameter-heading {background:var(--ff-chrome); color:var(--ff-muted); padding:3px 5px}
+  & .axis-limits {gap:5px; font-size:12px; margin-top:6px}
+  & .axis-limit-row {
+    background:var(--ff-chrome);
+    border-color:var(--ff-hair);
+    border-radius:3px;
+    gap:4px;
+    padding:5px;
+  }
+  & .axis-limit-row[data-primary=true], & .axis-limit-row:focus-within {border-color:var(--ff-blue)}
+  & .axis-limit-row strong b, & .axis-edit-note {color:var(--ff-accent)}
+  & .axis-limit-row > span {color:var(--ff-muted)}
+  & .axis-limits-action {position:sticky; bottom:-6px; background:var(--ff-paper); padding-block:3px; z-index:1}
+  & .axis-limits-action button {min-width:62px}
+  & .axis-limits button[type=button] {background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-hair)}
+  & .axis-limits button[type=button]:is(:enabled:hover,[aria-pressed=true]) {background:var(--ff-active); color:var(--ff-accent)}
+  & .axis-limit-error {color:var(--ff-danger)}
+  & .axis-limits input[aria-invalid=true] {border-color:var(--ff-danger); background:var(--ff-danger-bg)}
+  & .scale-choices button[aria-pressed=true], & .axis-limits button[type=submit] {
+    background:var(--ff-fill); color:white; font-weight:600;
+    &:enabled:hover {background:var(--ff-fill-hover)}
+  }
+  & .axis-limits button[type=submit]:disabled {
+    background:var(--ff-head); color:var(--ff-muted); opacity:1;
+    box-shadow:inset 0 0 0 1px var(--ff-hair);
+  }
+  & :is(button,select,input):focus-visible {outline:2px solid var(--ff-focus); outline-offset:-2px}
+  & :is(.scale-choices,.ff-channel-list) button[aria-pressed=true]:focus-visible,
+  & .axis-limits button[type=submit]:focus-visible {outline-color:white; outline-offset:-3px}
+}
+
+/* Preserve the detector swatch, alias and individual A/H/W actions. */
+.ff-studio .plot-axis-menu.ff-axis-matrix {
+  width:min(300px, calc(100vw - 20px));
+  & > header {height:auto}
+  & .ff-channel-row {grid-template-columns:minmax(0,1fr) repeat(3,28px); min-height:26px; padding-inline:5px}
+  & .ff-channel-row .ff-param {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+  & .ff-channel-columns {font-size:11.5px; border-color:var(--ff-divider)}
+  & .ff-channel-row[data-selected=true] .ff-param {color:var(--ff-accent)}
+  & .ff-channel-list button[aria-pressed=true] {background:var(--ff-fill); color:white}
+  & .ff-channel-list button[aria-pressed=true]:enabled:hover {background:var(--ff-fill-hover)}
+  & .ff-channel-list button[aria-pressed=true] span {color:inherit}
+  & input[type=search] {margin-block:5px}
+}
+@media (pointer:coarse) {
+  .plot-axis-menu[data-axes] :is(button,.axis-limit-row input,.axis-limit-row select) {min-height:32px}
+  .ff-studio .plot-axis-menu.ff-axis-matrix .ff-channel-row {grid-template-columns:minmax(0,1fr) repeat(3,32px)}
+}
+
+/* Plot menu, output submenu and population picker. Keep gate swatches and
+   heterogeneous selections distinct, including the half-filled state. */
+.plot-menu[role] {
+  & > strong, & .plot-gate-display {background:var(--ff-head); color:var(--ff-ink); border-color:var(--ff-divider)}
+  & :is(.plot-menu-gate,.plot-gate-batch) strong {color:var(--ff-accent)}
+  & .plot-output-menu {background:var(--ff-paper); border-radius:5px; box-shadow:var(--ff-popup-shadow)}
+  & :is(.plot-menu-fields label,.plot-menu-partition span,.plot-menu-partition kbd,small) {color:var(--ff-muted)}
+  & :is(select,input[data-gate-hex]) {background:var(--ff-paper); border-color:var(--ff-edge); color:var(--ff-ink)}
+  & button:not(.plot-gate-palette [aria-pressed],.plot-gate-palette [type=submit]) {
+    color:var(--ff-ink); background:transparent;
+    &:enabled:is(:hover,:focus-visible,[aria-expanded=true]), &[aria-pressed=true], &[aria-checked=true] {
+      color:var(--ff-accent); background:var(--ff-active); border-color:var(--ff-hair);
+    }
+    &:focus-visible {outline:2px solid var(--ff-focus); outline-offset:-2px}
+  }
+  & .plot-gate-display [aria-pressed=mixed] {
+    background:linear-gradient(135deg,var(--ff-active) 50%,var(--ff-paper) 50%); border-color:var(--ff-hair);
+  }
+  & .plot-gate-palette button[type=submit]:enabled {background:var(--ff-fill); border-color:var(--ff-fill); color:white}
+  & :is(.plot-menu-gate,.plot-gate-batch) button:is([data-review-gate],[data-review-gates]) {
+    color:var(--ff-danger);
+    &:enabled:is(:hover,:focus-visible) {background:var(--ff-danger-bg); color:var(--ff-danger)}
+  }
+}
+
+/* Numeric feedback floats over the plot. Hit boxes, plot bounds, warnings,
+   the amber Bi zero handle and user-defined gate colors stay independent. */
+.axis-controls .plot-axis .axis-caption :is(small,svg) {color:var(--ff-muted)}
+.axis-controls .plot-axis:is(:hover,:focus-visible,:active,[aria-expanded=true]) .axis-caption {
+  color:var(--ff-accent); background:var(--ff-active); border-radius:3px;
+}
+/* Custom light plot paper can stay light when the workspace is dark. */
+.plot-frame .axis-controls .plot-axis .axis-limit {color:#0759aa}
+.ff-studio .plots-grid .plot-frame[data-dark-canvas] {
+  & .plot-axis .axis-limit {color:#92c7ff}
+  & .axis-controls .axis-below-zero {color:#ffc567}
+  & .axis-controls .axis-below-zero:is(:hover,:focus-visible,[data-active]) {color:#ffe7aa}
+  & .axis-below-zero > span {background:#443424; border-color:#ffc567; color:#ffe7aa}
+}
+.ff-studio[data-theme=dark] .plots-grid .plot-frame:not([data-dark-canvas]) .axis-caption {background-color:transparent}
+.bi-grid-window .bi-axis-control:not([data-grip=bi]):is(:hover,:focus-visible,[data-dragging]) {color:var(--ff-accent)}
+.ff-studio .plots-grid .plot-axis .axis-limit:has(.axis-tip-value) {opacity:1}
+.plot-frame .axis-controls .plot-axis .axis-limit .axis-tip-value, .bi-grid-window .bi-axis-reading:not([data-grip=bi]),
+.workbench .peak-readout:has(b) {
+  background:var(--ff-paper); color:var(--ff-accent); border-color:var(--ff-focus); border-radius:3px;
+  box-shadow:0 1px 4px #061a3326;
+}
+.peak-readout b {color:var(--ff-accent)}
+.axis-controls .zoom-selection, .bi-grid-window .bivariate-selection-marquee {
+  border-color:var(--ff-focus); background:color-mix(in srgb,var(--ff-blue) 12%,transparent);
+}
+.bi-grid-window .bivariate-selection-marquee strong {background:var(--ff-fill)}
+.workbench .has-axes .gate-drag-notice, .workbench .gate-drag-notice,
+.gate-drop-hint[data-mode]:not([data-mode=cancel]) {
+  background:var(--ff-active);
+  color:var(--ff-ink);
+  border:1px solid color-mix(in srgb,var(--ff-blue) 40%,var(--ff-active));
+  border-inline-start:3px solid var(--ff-blue);
+  border-radius:3px;
+  padding:2px 5px;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.workbench.hosted.ff-studio[data-theme] .workbench-body .gate-manager .dock-heading .scope-summary {
+  & .gate-preview-label {color:var(--ff-accent); background:var(--ff-active)}
+  & .updating {color:var(--ff-accent)}
+}
+.workbench .gate-manager[data-gate-preview] .statistics-table {box-shadow:inset 3px 0 var(--ff-blue)}
+.workbench .gate-manager .gm-table tbody tr[data-drop=before] td {box-shadow:inset 0 2px var(--ff-blue)}
+.workbench .gate-manager .gm-table tbody tr[data-drop=after] td {box-shadow:inset 0 -2px var(--ff-blue)}
+.workbench .plots-grid > .plot-insertion {outline-color:var(--ff-focus)}
+.workbench.hosted.ff-studio .plots-grid .plot-tile[data-gate-drop]:not([data-gate-drop=cancel]) .plot-titlebar,
+.workbench.hosted.ff-studio .plots-grid .plot-tile .plot-titlebar.plot-reorder-target {
+  background:var(--ff-active); box-shadow:inset 0 0 0 2px var(--ff-focus);
+}
+.workbench .plots-grid .plot-tile[data-gate-drop]:not([data-gate-drop=cancel]) {outline-color:var(--ff-focus)}
+
+/* Bivariate grid axis editors and the quick-compensation comparison panel. */
+.bi-grid-window .bi-axis-grid[aria-pressed=true] {background:var(--ff-active); color:var(--ff-accent); border-color:var(--ff-hair)}
+dialog.bi-axis-dialog, dialog.bi-parameter-menu {
+  & :is(header,footer,.bi-parameter-all) {background:var(--ff-head); border-color:var(--ff-hair)}
+  & label, & input, & button {color:var(--ff-ink)}
+  & input:not([type=checkbox],[aria-invalid=true]), & footer button {
+    background:var(--ff-paper); border-color:var(--ff-edge);
+  }
+  & small, &:not(:has([aria-invalid=true])) p {color:var(--ff-muted)}
+  & button:enabled:hover {background:var(--ff-active); border-color:var(--ff-focus)}
+  & footer :is(.primary,button[type=submit]) {background:var(--ff-fill); border-color:var(--ff-fill); color:white}
+  & footer :is(.primary,button[type=submit]):enabled:hover {background:var(--ff-fill-hover)}
+  & input[aria-invalid=true] {background:var(--ff-danger-bg); border-color:var(--ff-danger)}
+  &:has([aria-invalid=true]) p {color:var(--ff-danger)}
+}
+.workbench .plot-tile .quick-dock > .quick-strip {--ff-action:var(--ff-fill)}
+.quick-comparison[role] {
+  & :is(header span, .qc-target span, .qc-extra th, .qc-adjust), & .qc-value::before {color:var(--ff-muted)}
+  & select {background:var(--ff-paper)}
+  & :is(td,th) {border-color:var(--ff-divider)}
+  & thead th {background:var(--ff-chrome)}
+  & tbody tr:last-child, & .qc-differences {background:var(--ff-chrome); color:var(--ff-ink)}
+  & .qc-adjust button, & .qc-target .qc-both {color:var(--ff-accent)}
+  & .qc-target .qc-both[aria-pressed=true] {background:var(--ff-fill); color:white; border-color:var(--ff-fill)}
+  &[data-target=x] .qc-value[data-axis=x], &[data-target=y] .qc-value[data-axis=y] {
+    color:var(--ff-accent); background:var(--ff-active);
+  }
+}
+.workbench .bi-grid-window .bivariate-quick-direction {
+  --ff-action:var(--ff-accent);
+  & :is(label,.bivariate-quick-controls) {color:var(--ff-muted); background:var(--ff-head)}
+  &:has([data-dragging]) label {background:var(--ff-active)}
+  & .bivariate-quick-controls button[data-held]:enabled {background:var(--ff-fill)}
+}
+.workbench .bi-grid-window .bi-plot-stage .bivariate-quick-direction label .ff-number input:focus:not([aria-invalid=true]) {
+  background:var(--ff-paper); color:var(--ff-ink);
+}
+.gm-menu .plot-gate-palette > div:last-child button[type=submit] {background:var(--ff-fill); border-color:var(--ff-fill); color:white}
+.gm-menu .plot-gate-palette input[data-gate-hex] {background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-edge)}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile.active .plot-titlebar {color:var(--ff-accent)}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile[data-gate-drop=cancel] {
+  outline:2px solid #b77530; outline-offset:-2px;
+}
+.plots-grid .ps-grid.expanded {
+  color:var(--ff-ink); background:var(--ff-paper); border-color:var(--ff-divider);
+  & :is(.ps-actions,.ps-scroll th,.ps-scroll td) {
+    color:var(--ff-ink); background:var(--ff-paper); border-color:var(--ff-divider);
+  }
+  & .ps-actions, & .ps-scroll th {background:var(--ff-head)}
+  & .ps-actions :is(button,span), & button.ps-toggle {color:var(--ff-muted)}
+  & button.ps-toggle {background:var(--ff-chrome); border-color:var(--ff-hair)}
+  & .ps-actions .ps-range, & .ps-scroll th[data-c]:hover, & .ps-scroll [aria-selected=true], & button:enabled:hover {
+    color:var(--ff-accent); background:var(--ff-active);
+  }
+  & .ps-scroll td[data-end] {box-shadow:inset 0 0 0 1.5px var(--ff-focus)}
+  & .ps-scroll:focus-visible {outline-color:var(--ff-focus)}
+  & td sup {color:var(--ff-accent)}
+}
+
+/* Keep the grid toolbar and numeric table readable in both modes. The
+   thumbnails, their heatmaps, and overlay/selection markers keep their ink. */
+.workbench.ff-studio .modal.bi-grid-window.bivariate-modal, dialog.bi-grid-window.bi-matrix-dialog {
+  --ff-text:var(--ff-ink);
+  --ff-border:var(--ff-hair);
+  --ff-action:var(--ff-fill);
+  --ff-header:var(--ff-head);
+  --ff-hover:var(--ff-active);
+  color:var(--ff-ink);
+  background:var(--ff-paper);
+  border-color:var(--ff-hair);
+  & :is(.bivariate-toolbar,.bivariate-footer,.bi-help-text,.bivariate-options,.bivariate-content,.bi-grid-controls,
+       .bivariate-matrix,.bivariate-panel,.bivariate-parameters,.bivariate-header,.ordinary-slider,fieldset) {
+    color:var(--ff-ink); background:var(--ff-chrome); border-color:var(--ff-hair);
+  }
+  & :is(.bivariate-content,.bivariate-panel,.bivariate-matrix,.bivariate-options) {background:var(--ff-paper)}
+  & :is(.bivariate-header,.bivariate-panel header) {background:var(--ff-head); color:var(--ff-ink)}
+  & :is(.bivariate-header .icon-button,.bivariate-matrix h3,.bivariate-matrix label,.bivariate-parameters label) {color:var(--ff-ink)}
+  & :is(.bivariate-hint,.bivariate-preview-status,.bivariate-zoom,.bivariate-selection-count:not(button),
+      .bivariate-panel header small,.bi-matrix-help,.bi-help-text,.bi-choices) {color:var(--ff-muted)}
+  & :is(.bi-matrix-help summary,.ordinary-slider output,.bi-updating) {color:var(--ff-accent)}
+  & :is(button.button,.bivariate-selection-count:is(button)) {
+    border-color:var(--ff-hair); border-radius:3px;
+    color:var(--ff-ink); background:var(--ff-chrome);
+  }
+  & button.button:is(:enabled:hover,[aria-pressed=true],[aria-expanded=true]) {
+    background:var(--ff-active); color:var(--ff-accent); border-color:var(--ff-focus);
+  }
+  & button.button.primary {
+    background:var(--ff-fill); border-color:var(--ff-fill); color:white;
+    &:enabled:hover {background:var(--ff-fill-hover)}
+  }
+  & :is(input:not([type=range],[type=checkbox],[type=radio],[type=color],[aria-invalid=true]),select) {
+    background-color:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-edge);
+  }
+  & input:disabled:not([type=checkbox]), & .ff-number input:disabled + .ff-number-display {color:var(--ff-muted)}
+  & .bivariate-matrix-scroll :is(th,td) {background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-divider)}
+  & .bivariate-matrix-scroll th {background:var(--ff-head)}
+  & .bivariate-matrix-scroll td:is([data-spillover-active],[aria-selected=true]) {
+    background:var(--ff-active); box-shadow:inset 0 0 0 1px var(--ff-focus);
+  }
+  & .bivariate-panel.selected :is(header,.bivariate-panel-selection) {background:var(--ff-active); color:var(--ff-ink)}
+  & .bivariate-panel.selected, & .bivariate-panel.selected::after {border-color:var(--ff-focus)}
+}
+body:has(.ff-studio[data-theme=dark]) :is(.bi-grid-window,.bi-parameter-menu,.bi-axis-dialog,.plot-axis-menu,.plot-menu,.quick-comparison) {
+  color-scheme:dark;
+  & :is(.bi-axis-source,.bi-event-choice > span,.bi-overlay-status,.bivariate-selection-count small,.ordinary-slider output [role=img]) {color:#ffc781}
+}
+dialog.bi-axis-dialog footer button[type=submit]:disabled, dialog.bi-parameter-menu footer button.primary:disabled {
+  opacity:1; color:var(--ff-muted); border-color:var(--ff-hair); background:var(--ff-head);
+}
+@media (forced-colors:active) {
+  :is(.plot-axis-menu,.plot-menu,.quick-comparison,.bi-grid-window) button:is([aria-pressed=true],[aria-current=true],[aria-checked=true]) {
+    outline:1px solid Highlight; outline-offset:-1px;
+  }
+  .plot-axis-menu[data-axes] button:focus-visible {outline:2px dashed ButtonText; outline-offset:-3px}
+}

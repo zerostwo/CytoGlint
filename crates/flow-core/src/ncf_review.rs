@@ -1,0 +1,266 @@
+//! One-shot import of a verified offline snapshot. Coordinates are raw instrument units.
+//! The original and the derived workspace have separate ownership and provenance.
+use super::*;
+
+pub(super) const INPUT: &str =
+    "NCF F32 normal events; imported plot definitions, gates and compensation. FlowForge recalculated counts; excludes filtered stream.";
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Review {
+    sd: String,
+    sc: String,
+    plate: String,
+    well: String,
+    events: usize,
+    channels: Vec<String>,
+    compensation: CompensationState,
+    plots: Vec<SourcePlot>,
+    gates: Vec<SourceGate>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourcePlot {
+    id: String,
+    name: String,
+    kind: String,
+    population: Option<String>,
+    settings: PlotSettings,
+    ranges: crate::axis_ranges::AxisRanges,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceGate {
+    id: String,
+    name: String,
+    owner: String,
+    parent: Option<String>,
+    shape: Shape,
+    #[serde(default)]
+    polygon_rule: Option<crate::ncf_polygon::PolygonRule>,
+}
+
+impl Session {
+    /// The NCF review includes the full source and compensation matrix. A second
+    /// copy of millions of derived events can exceed the browser string limit.
+    /// Project import already reconstructs this cache from the immutable input.
+    /// Keep unmodelled (legacy) layers and other samples exactly as they were.
+    pub(crate) fn export_review_project(&mut self) -> Result<String, String> {
+        let mut caches = Vec::new();
+        for (index, s) in self.samples.iter_mut().enumerate() {
+            if !s.legacy_working
+                && s.original.metadata.contains_key("FLOWFORGE_NCF_SD")
+                && s.original.metadata.contains_key("FLOWFORGE_NCF_SC")
+                && s.compensation_state.as_ref().is_some_and(|m| m.method == "compensation")
+                && (s.compact_ncf_review || s.gates.iter().any(|g| {
+                    g.geometry().is_some_and(|d| d.polygon_rule.is_some())
+                }))
+            {
+                if let Some(data) = s.working.take() {
+                    caches.push((index, data));
+                }
+            }
+        }
+        let result = self.export_project();
+        for (index, data) in caches {
+            self.samples[index].working = Some(data);
+        }
+        result
+    }
+
+    pub(crate) fn from_ncf_review(name: &str, bytes: &[u8], spec: &str) -> Result<Self, String> {
+        let r: Review = serde_json::from_str(spec).map_err(|e| e.to_string())?;
+        #[cfg(any(feature="server-channels",test))]
+        let (mut data,limits) = if bytes.starts_with(b"FFNCF68!") {
+            let (data,limits) = crate::acquisition_limits::decode(bytes, name)?;
+            (data,Some(limits))
+        } else {
+            (fcs::parse_fcs(bytes,name)?,None)
+        };
+        #[cfg(not(any(feature="server-channels",test)))]
+        let mut data = fcs::parse_fcs(bytes, name)?;
+        if data.metadata.get("FLOWFORGE_NCF_SD") != Some(&r.sd)
+            || data.metadata.get("FLOWFORGE_NCF_SC") != Some(&r.sc)
+            || data.events() != r.events
+            || !data.channels.iter().map(|c| &c.name).eq(r.channels.iter())
+            || r.plots.is_empty()
+            || r.plots.len() > 256
+            || r.gates.len() > 4096
+        {
+            return Err("Snapshot and analysis identifiers do not match".into());
+        }
+        let model = r.compensation;
+        model.validate(data.channels.len())?;
+        if model.method != "compensation"
+            || model.source_channels.is_some()
+            || model.residual_matrix.is_some()
+            || model.spectral_background.is_some()
+            || model.weights.is_some()
+            || model.event_weight_models.is_some()
+            || model.spectral_bases.is_some()
+            || model.residual_full_matrix
+        {
+            return Err("Offline preview requires ordinary compensation".into());
+        }
+        data.metadata.insert("PLATEID".into(), r.plate);
+        data.metadata.insert("WELLID".into(), r.well);
+        data.metadata.insert("FLOWFORGE_INPUT".into(), INPUT.into());
+        let mut draft = Session::default();
+        draft.add_dataset_with_import(data, None)?;
+        let s = &mut draft.samples[0];
+        // Deleting the final NCF polygon must not double the project size.
+        s.compact_ncf_review = true;
+        #[cfg(any(feature="server-channels",test))]
+        { s.acquisition_limits=limits; }
+        if s.location().is_none() {
+            return Err("Invalid source well".into());
+        }
+        // Identity is exact even for signed zero. Avoid an O(events * detectors^2) solve.
+        let identity = model.matrix.iter().enumerate().all(|(i, row)| {
+            row.iter()
+                .enumerate()
+                .all(|(j, &a)| a == if i == j { 1. } else { 0. })
+        });
+        let working = if identity {
+            // Skip only the solve. Project restore uses the same processed-layer metadata.
+            let mut data = s.original.clone();
+            model.mark_processed(&mut data);
+            data
+        } else {
+            let (d, warnings) = model.apply(&s.original)?;
+            s.warnings = warnings;
+            d
+        };
+        s.working = Some(working);
+        s.compensation_state = Some(model);
+        s.plots.clear();
+        for (i, plot) in r.plots.into_iter().enumerate() {
+            let mut p = PlotState::new(plot.id, plot.name, plot.settings, i);
+            p.population_gate_id = plot.population;
+            p.kind = plot.kind;
+            p.axis_ranges = plot.ranges;
+            for (idx, t) in [
+                (p.settings.x, &p.settings.x_transform),
+                (p.settings.y, &p.settings.y_transform),
+            ] {
+                if matches!(t, Transform::Logicle { .. }) {
+                    p.logicle_settings.insert(
+                        idx,
+                        crate::plot_logicle::LogicleSetting {
+                            transform: t.clone(),
+                            expired: false,
+                            source: None,
+                        },
+                    );
+                }
+            }
+            s.plots.push(p);
+        }
+        for gate in r.gates {
+            let p = s
+                .plots
+                .iter()
+                .find(|p| p.id == gate.owner)
+                .ok_or("Missing gate owner")?;
+            let a = &p.settings;
+            let x = a.x_transform.prepare()?;
+            let y = a.y_transform.prepare()?;
+            let shape = match gate.shape {
+                Shape::Rectangle {
+                    x_min,
+                    x_max,
+                    y_min,
+                    y_max,
+                } => Shape::Rectangle {
+                    x_min: x.forward(x_min)?,
+                    x_max: x.forward(x_max)?,
+                    y_min: y.forward(y_min)?,
+                    y_max: y.forward(y_max)?,
+                },
+                Shape::Polygon { mut vertices } => {
+                    for v in &mut vertices {
+                        v[0] = x.forward(v[0])?;
+                        v[1] = y.forward(v[1])?;
+                    }
+                    Shape::Polygon { vertices }
+                }
+                _ => return Err("Unsupported NCF gate geometry".into()),
+            };
+            s.gates.push(Gate {
+                id: gate.id,
+                name: gate.name,
+                parent_id: gate.parent,
+                definition: GateDefinition::Geometry(GeometricGate {
+                    x: a.x,
+                    y: a.y,
+                    x_transform: a.x_transform.clone(),
+                    y_transform: a.y_transform.clone(),
+                    owner_plot_id: Some(gate.owner),
+                    dynamic_axes: true,
+                    polygon_rule: gate.polygon_rule,
+                    ellipse_frame: None,
+                    shape,
+                }),
+            });
+        }
+        s.settings = s.plots[0].settings.clone();
+        s.active_plot_id = Some(s.plots[0].id.clone());
+        s.validate()?;
+        Ok(draft)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deleting_last_polygon_keeps_verified_review_compact_across_reopen() {
+        let mut source = crate::model::synthetic_demo(128);
+        for (key, value) in [
+            ("FLOWFORGE_NCF_SD", "7"),
+            ("FLOWFORGE_NCF_SC", "8"),
+            ("FLOWFORGE_INPUT", INPUT),
+        ] {
+            source.metadata.insert(key.into(), value.into());
+        }
+        let bytes = fcs::write_fcs(&source, None).unwrap();
+        let model = json!({"method":"compensation","channels":[2,3],"matrix":[[1.,0.25],[0.,1.]]});
+        let spec = json!({
+            "sd":"7","sc":"8","well":"B2","plate":"Test","events":source.events(),
+            "channels":source.channels.iter().map(|c| &c.name).collect::<Vec<_>>(),
+            "compensation":model,
+            "plots":[{"id":"p10","name":"Source","kind":"scatter","ranges":{},
+                "settings":{"x":2,"y":3,"x_transform":{"type":"linear"},
+                    "y_transform":{"type":"linear"},"max_points":100}}],
+            "gates":[{"id":"g10","name":"P1","owner":"p10","polygon_rule":"ncf_grid_v1",
+                "shape":{"type":"polygon","vertices":[[0.,0.],[200.,0.],[0.,200.]]}}]
+        });
+        let mut s = Session::from_ncf_review("well", &bytes, &spec.to_string()).unwrap();
+        let before = s.export_project().unwrap();
+        let mut plan = s.dispatch("plots_delete_impact", json!({"sample_id":s.active_id})).unwrap();
+        plan["dependency_policy"] = json!("reset_populations");
+        s.dispatch("delete_plots", plan).unwrap();
+        let full = s.export_project().unwrap();
+        let saved = s.export_review_project().unwrap();
+        assert!(saved.len() < full.len());
+        assert_eq!(s.export_project().unwrap(), full);
+        let mut restored = Session::default();
+        restored.import_project(&saved).unwrap();
+        assert!(restored.samples[0].plots.is_empty());
+        assert!(restored.samples[0].gates.is_empty());
+        assert_eq!(restored.export_project().unwrap(), full);
+        assert_eq!(restored.export_review_project().unwrap(), saved);
+        s.dispatch("undo_edit", json!({})).unwrap();
+        assert_eq!(s.export_project().unwrap(), before);
+
+        // Metadata supplied by an ordinary FCS, even with identical markers,
+        // cannot opt its modeled event cache into compact review exports.
+        let mut ordinary = Session::default();
+        ordinary.import_fcs("ordinary", &bytes).unwrap();
+        ordinary.dispatch("compensate", model).unwrap();
+        let uncompressed = ordinary.export_project().unwrap();
+        assert_eq!(ordinary.export_review_project().unwrap(), uncompressed);
+        restored.import_project(&uncompressed).unwrap();
+        assert_eq!(restored.export_review_project().unwrap(), uncompressed);
+    }
+}

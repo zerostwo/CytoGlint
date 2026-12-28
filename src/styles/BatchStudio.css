@@ -1,0 +1,182 @@
+/* Only the standalone BatchAnalysis dialog. Report tables and settings
+   use some of the same controls in different hosts. */
+@media screen {
+  .ff-studio > dialog.batch-analysis.bt-dialog[data-heat-tab][open] {
+    & > header, & > nav.bt-tools {
+      color: var(--ff-ink);
+      background: var(--ff-head);
+      border-color: var(--ff-hair);
+      gap: 3px;
+      margin-block: 0;
+      padding-block: 3px;
+    }
+    & > header b {color: inherit}
+    & > nav.bt-tools {
+      margin-inline: -10px;
+      margin-bottom: 5px;
+      padding-inline: 6px;
+      background: var(--ff-chrome);
+    }
+    & > :is(header, nav.bt-tools) button {
+      background: transparent;
+      border-color: transparent;
+      color: inherit;
+      padding-block: 2px;
+      white-space: nowrap;
+    }
+    & > header .bt-close {padding: 2px}
+    & > :is(header, nav.bt-tools) button:enabled:is(:hover, :focus-visible, [aria-pressed=true]) {
+      background: var(--ff-active);
+      color: var(--ff-ink);
+    }
+    & > nav.bt-tools button[aria-pressed=true] {
+      box-shadow: inset 0 -2px var(--ff-blue);
+    }
+    & > nav.bt-tools select {
+      color: var(--ff-ink);
+      border-color: var(--ff-hair);
+      background: var(--ff-paper);
+    }
+    @media (max-width: 450px) {
+      & > nav.bt-tools {gap: 2px}
+      & > nav.bt-tools button {padding-inline: 4px;font-size: 11px}
+      & > nav.bt-tools button[aria-pressed] svg {display: none}
+      & > nav.bt-tools .bt-gap {display: none}
+    }
+  }
+  .ff-studio[data-theme=dark] > dialog.bt-dialog[data-heat-tab][open] > :is(header, nav.bt-tools) {
+    color-scheme: dark;
+  }
+
+  /* The statistics pane stays mounted behind other tabs. Scope palette
+     aliases to its visible state, without changing any other tab's content. */
+  .ff-studio > dialog.batch-analysis.bt-dialog[data-heat-tab=false][open]:has(> main:not([hidden]) > .bt-table-filters) {
+    --ff-header: var(--ff-head);
+    --ff-border: var(--ff-hair);
+    --ff-action: var(--ff-blue);
+    --ff-hover: var(--ff-active);
+    --ff-text: var(--ff-ink);
+    border-color: var(--ff-hair);
+    color: var(--ff-ink);
+    background: var(--ff-paper);
+    & :is(.bt-note, small, .bt-row-label span) {color: var(--ff-muted)}
+    & :is(.bt-range-info small[aria-live], .bt-drop-guide) {color: var(--ff-blue)}
+    & > main:not([hidden]) {
+      & :is(button, .bt-file) {
+        border-color: var(--ff-hair);
+        color: var(--ff-ink);
+        background: var(--ff-chrome);
+      }
+      & :is(select, textarea, input:not([type=checkbox],[type=file],[type=hidden])) {
+        border-color: var(--ff-hair);
+        color: var(--ff-ink);
+        background-color: var(--ff-paper);
+      }
+      & :is(button:enabled, .bt-file):is(:hover, :focus-visible, [aria-pressed=true], [aria-expanded=true]) {
+        background: var(--ff-active);
+        color: var(--ff-ink);
+        border-color: var(--ff-blue);
+      }
+      & :is(button, input, textarea, select):focus-visible {outline-color: var(--ff-blue)}
+      & input::placeholder {color: var(--ff-muted);opacity: 1}
+      & :is(.bt-views, dialog.bt-manual, .bt-columns > div, .bt-view-actions > select) {
+        background: var(--ff-paper);
+        border-color: var(--ff-hair);
+        color: var(--ff-ink);
+      }
+      & :is(.bt-sources, .bt-columns, .bt-formula, .bt-channel-picker, .bt-multi, .bt-views > header) {
+        background: var(--ff-chrome);
+        border-color: var(--ff-hair);
+        color: var(--ff-ink);
+      }
+      & .bt-scroll {
+        & :is(td,th) {border-color: var(--ff-hair)}
+        & th {background: var(--ff-head);color: var(--ff-ink)}
+        & th button {background: transparent;color: inherit}
+        & tbody td {background: var(--ff-paper);color: var(--ff-ink)}
+        & tbody tr:nth-child(even) td {background: var(--ff-chrome)}
+        & tbody tr[aria-selected=false] td {color: var(--ff-muted);background: var(--ff-desk)}
+        & tbody tr[data-fit-status]:not([data-fit-status=ok]) td {
+          color: var(--ff-ink);
+          background: color-mix(in srgb, var(--ff-paper) 84%, #e7a420);
+        }
+        & tfoot :is(td,th) {background: var(--ff-head);color: var(--ff-ink)}
+        & tbody tr:hover td, & th:is([aria-sort=ascending], [aria-sort=descending]) {background: var(--ff-active)}
+        & :is(th[data-bt-selected=true], tbody tr td[data-bt-selected=true]) {
+          background: var(--ff-active);
+          color: var(--ff-ink);
+          box-shadow: inset 0 0 0 1px var(--ff-blue);
+        }
+      }
+      & :is(.bt-formula [role=alert], .bt-expression[aria-invalid=true], .bt-views [role=alert], .bt-view-actions button:last-child:enabled) {
+        color: var(--bt-error,#98271e);
+      }
+    }
+    & .bt-progress {background: var(--ff-chrome);border-color: var(--ff-hair)}
+    & .bt-progress details {color: var(--bt-error,#98271e)}
+  }
+  .ff-studio[data-theme=dark] > dialog.bt-dialog[data-heat-tab=false][open]:has(> main:not([hidden]) > .bt-table-filters) {
+    color-scheme: dark;
+    --bt-error: #ffb1a0;
+  }
+
+  /* These two dialogs are portalled directly to body. They cannot inherit
+     the workspace variables. Use the matching Studio palette only while
+     the originating statistics tab is visible. */
+  body:has(.ff-studio > dialog.bt-dialog[open][data-heat-tab=false] > main:not([hidden]) > .bt-table-filters)
+    > dialog.ff-preferences:is(.bt-options, .bt-row-filter)[open] {
+    --ff-paper: #fff;
+    --ff-chrome: #f6f8fa;
+    --ff-head: #eff2f6;
+    --ff-ink: #162231;
+    --ff-muted: #546478;
+    --ff-hair: #bec8d5;
+    --ff-blue: #077af4;
+    --ff-active: #dfedff;
+    --ink: var(--ff-ink);
+    --rule: var(--ff-hair);
+    --sea: var(--ff-blue);
+    --ff-action: var(--ff-blue);
+    background: var(--ff-paper);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+    & > :is(header,footer) {background: var(--ff-head);color: var(--ff-ink)}
+    & :is(.table-preference-tools, .bt-filter-list small, footer span) {color: var(--ff-muted)}
+    & :is(input[type=text], input[type=search], th, td) {
+      border-color: var(--ff-hair);
+      color: var(--ff-ink);
+      background: var(--ff-paper);
+    }
+    & .table-preferences thead th {background: var(--ff-head)}
+    & :is(.bt-filter-list > label, button) {border-color: var(--ff-hair)}
+    & button {background: var(--ff-chrome);color: var(--ff-ink)}
+    & header button {background: transparent}
+    & footer button:last-child {background: var(--ff-blue);color: var(--ff-paper);flex: none}
+    & :is(button:enabled:hover, .bt-filter-list label:has(:checked), .bt-filter-list label:hover) {
+      background: var(--ff-active);
+      color: var(--ff-ink);
+    }
+    & :is(input,button):focus-visible {outline-color: var(--ff-blue)}
+    & input::placeholder {color: var(--ff-muted);opacity: 1}
+    & .table-preferences :is(td,th) {padding-block: 1px}
+    & .table-preferences input[type=text] {height: 21px}
+    & .bt-filter-list > label {min-height: 21px}
+    & footer {flex-wrap: wrap}
+    @media (max-width: 450px) {
+      & .bt-filter-tools {flex-wrap: wrap}
+      & .bt-filter-tools input[type=search] {flex-basis: 100%}
+    }
+  }
+  body:has(.ff-studio[data-theme=dark] > dialog.bt-dialog[open][data-heat-tab=false] > main:not([hidden]) > .bt-table-filters)
+    > dialog.ff-preferences:is(.bt-options, .bt-row-filter)[open] {
+    color-scheme: dark;
+    --ff-paper: #22272e;
+    --ff-chrome: #282e36;
+    --ff-head: #303741;
+    --ff-ink: #edf2f9;
+    --ff-muted: #a9bbcf;
+    --ff-hair: #495260;
+    --ff-blue: #61acff;
+    --ff-active: #24466a;
+  }
+}

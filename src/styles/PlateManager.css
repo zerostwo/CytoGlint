@@ -1,0 +1,788 @@
+/* Offline plate controls and work list. Narrow side panels retain full-size
+   384-well hit targets via inner scrolling. */
+.plate-manager.pm-panel,
+.pm-work,
+.pm-context {
+  font: 12px/1.35 var(--ff-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ff-text);
+}
+/* Keep the plate header, both report rows and the active tube in view on short screens. */
+.hosted .plate-manager.pm-panel {
+  max-height: min(66%, max(222px, calc(100% - 240px)));
+}
+.hosted .pm-panel .plate-heading {
+  display: flex;
+  padding: 2px 4px;
+  gap: 2px;
+}
+.hosted .pm-panel .plate-heading button {
+  padding: 0 3px;
+  font-size: 11.5px;
+}
+.hosted .pm-panel .plate-current {
+  padding: 4px 1px;
+}
+.pm-panel .pm-controls,
+.pm-panel .pm-actions,
+.pm-work .pm-subhead,
+.pm-layout,
+.pm-filter,
+.pm-settings,
+.pm-work header,
+.pm-work footer {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.pm-panel .pm-controls,
+.pm-panel .pm-actions {
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+}
+.pm-panel .pm-actions button {
+  flex: auto;
+  justify-content: center;
+}
+.pm-panel .pm-actions:has(.pm-plan-list) {
+  gap: 2px;
+}
+.pm-panel .pm-actions :is(.pm-copy-templates, .pm-paste-templates, .pm-paste-events, .pm-duplicate-samples, .pm-plan-list) {
+  flex: 0 0 21px;
+}
+/* On a full plate, keep all actions in the same row as the other icon tools. */
+.pm-panel .pm-actions[data-compact="true"] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+.plate-manager.pm-panel .pm-actions[data-compact="true"] button {
+  padding-inline: 0;
+}
+.pm-panel .pm-actions[data-compact="true"] button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pm-panel .well-summary .pm-current-number {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: #035991;
+}
+.pm-panel .well-summary .pm-current-number[data-long="true"] {
+  flex: 1 0 100%;
+  order: 1;
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pm-context button[aria-haspopup] span {
+  float: right;
+  font-size: 14px;
+  line-height: 1;
+}
+.pm-context :is(.pm-copy-events, .pm-copy-templates, .pm-paste-templates, .pm-paste-events, .pm-duplicate-samples) svg {
+  vertical-align: -2px;
+  margin-inline-end: 5px;
+}
+.pm-panel > .pm-template-status {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-panel .pm-controls .pm-layout {
+  flex: 1;
+  min-width: 103px;
+}
+.pm-panel .pm-layout select {
+  width: 0;
+  min-width: 45px;
+  flex: auto;
+}
+.pm-panel .pm-layout button,
+.pm-work .pm-layout button {
+  width: 21px;
+  justify-content: center;
+  padding: 0;
+}
+.plate-manager.pm-panel
+  :is(.pm-controls, .pm-actions, .plate-map, .well-summary, .heat-controls)
+  :is(button, select, input:not([type="checkbox"])),
+dialog.pm-work :is(select, input:not([type="checkbox"]), button:not(.pm-grid button)),
+dialog.pm-work textarea {
+  min-height: var(--ff-row);
+  min-width: 0;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  background: #fff;
+  color: var(--ff-text);
+  padding: 2px 5px;
+  font: inherit;
+}
+.plate-manager.pm-panel
+  :is(.pm-controls, .pm-actions, .plate-map, .well-summary, .heat-controls)
+  :is(button, select, input:not([type="checkbox"])) {
+  font-size: 11px;
+  min-height: 21px;
+  padding: 1px 3px;
+}
+.plate-manager.pm-panel .plate-map label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #925011;
+}
+.plate-manager.pm-panel .plate-map input[type="checkbox"] {
+  width: auto;
+}
+.pm-panel :is(.pm-controls, .pm-actions) button,
+.pm-work button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.plate-manager.pm-panel :is(.pm-controls, .pm-actions, .well-summary, .heat-controls) button:enabled:hover,
+.pm-work button:enabled:hover {
+  background: var(--ff-hover);
+}
+.plate-manager.pm-panel .pm-controls .pm-layout button[aria-pressed="true"],
+dialog.pm-work .pm-layout button[aria-pressed="true"] {
+  background: #dcecfa;
+  color: #035991;
+  border-color: #95bad7;
+}
+.plate-manager.pm-panel button.pm-warning {
+  font-size: 11px;
+  color: #864301;
+  border: 0;
+  background: #fff2dc;
+  padding: 3px;
+  width: 100%;
+}
+.pm-scroll {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pm-scroll[data-large="true"] .well-grid {
+  min-width: 410px;
+}
+.pm-panel .pm-scroll[data-large="true"] {
+  max-height: 31vh;
+  isolation: isolate;
+}
+/* Keep both axes inside the scrollable dock, below its sticky title. */
+.ff-studio .pm-panel {
+  --pm-heading: var(--ff-bar);
+  scroll-padding-block: calc(var(--pm-heading) + 2px) 6px;
+}
+.ff-studio .pm-panel[data-tools="true"] {
+  --pm-heading: calc(2 * var(--ff-bar));
+}
+.ff-studio .pm-panel .pm-scroll[data-large="true"] {
+  max-height: clamp(54px, calc(100% - var(--pm-heading) - 8px), 31vh);
+}
+.ff-studio[data-theme="dark"] .plate-manager.pm-panel .pm-grid button[data-invalid="true"] {
+  background: var(--ff-head);
+  border-color: var(--ff-head);
+  opacity: .65;
+}
+.ff-studio[data-theme="dark"] .plate-manager.pm-panel button.pm-warning {
+  background: #4f391e;
+  color: #ffd59c;
+}
+.pm-panel .pm-scroll .pm-grid,
+dialog.pm-work .pm-grid {
+  display: grid;
+  padding: 2px;
+  gap: 2px;
+  align-items: center;
+  user-select: none;
+  touch-action: none;
+}
+.pm-scroll .pm-grid button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  aspect-ratio: 1;
+  border: 1px solid #a1c0cf;
+  border-radius: 50%;
+  font: 500 10px/1 var(--ff-font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pm-scroll .pm-grid button[data-specimen-number] {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.pm-scroll .pm-grid .pm-well-number {
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.pm-scroll .pm-grid [data-three="true"] .pm-well-number {
+  font-size: clamp(7px, 54cqi, 10px);
+}
+.pm-scroll .pm-grid [data-three="true"] .pm-well-number[data-split="true"] {
+  display: inline-flex;
+  flex-direction: column;
+  font: 600 clamp(7px, 52cqi, 10px)/0.95 Arial, sans-serif;
+  letter-spacing: -.02em;
+}
+.pm-scroll .pm-grid button[data-acquired="true"] .pm-well-number[data-split="true"] {
+  border-bottom: 1px solid;
+}
+.pm-work .pm-grid button[data-plan-id][data-empty="true"],
+.pm-panel .pm-grid button[data-plan-id][data-empty="true"] {
+  color: #075c9b;
+}
+.pm-scroll .pm-grid button.well-head {
+  z-index: 1;
+  background: white;
+  color: #375b73;
+  border-radius: 0;
+  border: 0;
+}
+.pm-scroll .pm-grid button:disabled {
+  opacity: 1;
+}
+.pm-scroll .pm-grid button.well-head:disabled {
+  opacity: 0.45;
+}
+.pm-scroll .pm-grid button[data-empty="true"],
+.pm-scroll .pm-grid button[data-value=""] {
+  background: #f0f4f8;
+  border-color: #c6d2de;
+  color: #4a6578;
+}
+.pm-scroll .pm-grid button[data-empty="false"] {
+  background: #b7e6dc;
+  color: #004b44;
+  border-color: #63b8aa;
+}
+.plate-manager.pm-panel .pm-grid button[data-invalid="true"],
+.pm-work .pm-grid button[data-invalid="true"] {
+  background: #e1e7ed;
+  border: 1px solid #dbe2e9;
+  border-radius: 3px;
+  cursor: default;
+}
+.pm-scroll .pm-grid button[data-acquired="true"]:not([data-planned="true"]) {
+  text-decoration: underline;
+  text-underline-offset: 1px;
+}
+.pm-scroll .pm-grid button[data-multiple="true"]::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  border-right: 5px solid var(--ff-ink, #154b70);
+  border-bottom: 5px solid transparent;
+  filter: drop-shadow(-.5px .5px 0 var(--ff-paper, white));
+}
+.pm-scroll .pm-grid button[data-planned="true"] {
+  background: #006e6b;
+  color: white;
+}
+.plate-manager.pm-panel .pm-grid button[aria-current="true"]:not([data-value]),
+.pm-work .pm-grid button[aria-current="true"]:not([data-planned="true"]) {
+  background: #be4b42;
+  border-color: #a5352b;
+  color: white;
+  box-shadow: none;
+}
+/* Distinguish the well containing the active sample from the displayed
+   tube in that well. Never paint over measured or unavailable heat values. */
+.ff-studio #experiment-manager .pm-panel .pm-grid button[aria-current="true"]:not([data-value], [data-planned="true"]) {
+  background: #be4b42;
+  border-color: #a5352b;
+}
+.plate-manager.pm-panel .pm-grid button[aria-pressed="true"],
+.pm-work .pm-grid button[aria-pressed="true"] {
+  outline: 1.5px solid #0966ad;
+  outline-offset: 0;
+}
+.pm-scroll .pm-grid button:enabled:hover {
+  outline: 1px solid var(--ff-action);
+}
+/* Ctrl/⌘ navigation may not set :focus-visible after clicking a well. */
+.pm-scroll .pm-grid[data-keyboard="true"] button:enabled:focus,
+:is(.pm-work,.pm-panel) .pm-scroll .pm-grid button:enabled:focus-visible {
+  outline: 2px solid var(--ff-ink, #11283c);
+  outline-offset: 0;
+}
+.pm-panel .pm-scroll[data-large="true"] .pm-grid button[data-well] {
+  scroll-margin-inline-start: 22px;
+  scroll-margin-block-start: 22px;
+}
+:is(.pm-panel,.pm-work) .pm-grid button[data-plan-id][data-empty="true"],
+.pm-panel .pm-plan-count::before {
+  border: 2px solid #1670b8;
+  background: #e8f4ff;
+}
+.pm-panel .pm-plan-count {
+  color: #075c9b;
+}
+.pm-panel .pm-plan-count::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-inline-end: 3px;
+  vertical-align: -1px;
+}
+.plate-manager.pm-panel .pm-grid button[data-plan-id][data-plan-conflict="true"] {
+  box-shadow: inset 0 0 0 2px #d28016;
+}
+.pm-panel .pm-hint {
+  display: block;
+  color: #43617e;
+  margin: 2px 0;
+}
+.pm-panel .well-choices:not(:empty) {
+  margin-block: 3px;
+  border-block: 1px solid var(--ff-header);
+}
+.pm-panel .heat-controls {
+  margin-top: 3px;
+}
+.pm-panel .heat-controls button {
+  max-width: 100%;
+  white-space: normal;
+}
+.pm-context {
+  --pm-item-height: 24px;
+  position: fixed;
+  z-index: 20000;
+  width: 230px;
+  max-width: 95vw;
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  padding: 3px;
+  background: var(--ff-paper, white);
+  color: var(--ff-ink, #162231);
+  border: 1px solid var(--ff-hair, var(--ff-border));
+  border-radius: 3px;
+  box-shadow: 0 8px 24px #122f4940;
+}
+.pm-context strong,
+.pm-context .pm-scope {
+  display: block;
+  padding: 3px 7px;
+  background: var(--ff-head, #edf4fa);
+  color: var(--ff-ink, #23445d);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.pm-context .pm-scope {
+  font-size: 11px;
+  color: var(--ff-muted, #415e78);
+  background: var(--ff-chrome, #f2f6f9);
+}
+.pm-context button.pm-tools-back {
+  background: var(--ff-head, #f1f6fb);
+  font-weight: 600;
+}
+.pm-context button {
+  display: block;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 2px 7px;
+  min-height: var(--pm-item-height);
+  font: inherit;
+  color: inherit;
+  border-radius: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-height: 760px) and (pointer: fine) {
+  .pm-context { --pm-item-height: 22px; }
+}
+.pm-panel .well-choices .lucide-git-merge,
+.pm-context .lucide-git-merge {
+  vertical-align: -2px;
+  margin-inline-end: 3px;
+}
+.pm-context button[aria-checked="true"] {
+  color: var(--ff-blue, var(--ff-action));
+  font-weight: 600;
+}
+.pm-context button:disabled,
+dialog.pm-work button:not(.pm-grid button):disabled,
+.pm-panel button:not([data-well]):disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.pm-context button:enabled:hover,
+.pm-context button:focus-visible {
+  background: var(--ff-active, var(--ff-hover));
+  outline: 0;
+}
+.pm-context button:enabled:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ff-blue, var(--ff-action));
+}
+.pm-context button:is(.pm-delete-events, .pm-delete-sample, .pm-delete-specimen, .pm-remove-blank),
+.plate-manager.pm-panel .pm-actions button.pm-delete-sample {
+  color: #9a2c24;
+}
+.pm-context button:is(.pm-delete-events, .pm-delete-sample, .pm-delete-specimen, .pm-remove-blank):enabled:is(:focus-visible, :hover),
+.plate-manager.pm-panel .pm-actions button.pm-delete-sample:enabled:is(:focus-visible, :hover) {
+  background: #ffefed;
+}
+.pm-context button.pm-delete-specimen small {
+  float: right;
+  font-size: 11px;
+}
+.pm-context hr {
+  border: 0;
+  border-top: 1px solid var(--ff-hair, var(--ff-border));
+  margin-block: 3px;
+}
+.pm-context[data-theme="dark"] button:is(.pm-delete-events, .pm-delete-sample, .pm-delete-specimen, .pm-remove-blank) {
+  color: #ffb4ab;
+}
+.pm-context[data-theme="dark"] button:is(.pm-delete-events, .pm-delete-sample, .pm-delete-specimen, .pm-remove-blank):enabled:is(:focus-visible, :hover) {
+  background: #603034;
+}
+dialog.pm-work {
+  background: white;
+  border: 1px solid #a7bcce;
+  border-radius: 3px;
+  padding: 0;
+  width: min(1110px, 96vw);
+  max-height: 94dvh;
+  overflow: auto;
+  box-shadow: 0 8px 28px #183c5536;
+}
+dialog.pm-work::backdrop {
+  background: #172f4540;
+}
+.pm-work > header {
+  padding: 4px 8px;
+  background: var(--ff-header);
+  border-bottom: 1px solid var(--ff-border);
+  gap: 10px;
+}
+.pm-work > header span {
+  margin-left: auto;
+  color: #415e78;
+  font-size: 11px;
+}
+dialog.pm-work > header button {
+  background: transparent;
+  border: 0;
+}
+.pm-work fieldset {
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  min-width: 0;
+}
+.pm-settings,
+.pm-filter {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.pm-settings label,
+.pm-collision,
+.pm-list td label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pm-settings input {
+  width: 115px;
+}
+.pm-settings select {
+  max-width: 180px;
+}
+.pm-settings input[type="number"] {
+  width: 65px;
+}
+dialog.pm-work textarea {
+  width: 100%;
+  height: 63px;
+  margin-top: 5px;
+  resize: vertical;
+}
+.pm-work-content {
+  display: grid;
+  grid-template-columns: minmax(225px, 27%) minmax(0, 1fr);
+  gap: 10px;
+  margin-block: 8px;
+}
+.pm-work-content[data-large="true"] {
+  grid-template-columns: minmax(365px, 40%) minmax(0, 1fr);
+}
+.pm-work .pm-subhead {
+  justify-content: space-between;
+}
+.pm-subhead b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-work .pm-scroll {
+  margin-block: 4px;
+}
+
+dialog.pm-work .pm-scroll .pm-grid button {
+  font: 500 11px/1 var(--ff-font);
+  padding: 0;
+  min-height: 0;
+}
+dialog.pm-work .pm-scroll[data-large="true"] .pm-grid button {
+  font-size: 10px;
+}
+.pm-work .pm-scroll .pm-grid button[data-three="true"],
+.pm-panel .pm-scroll .pm-grid button[data-three="true"] {
+  font-size: 8px;
+}
+dialog.pm-work .pm-list :is(th, td) {
+  color: var(--ff-text);
+}
+dialog.pm-work .pm-list th {
+  color: #344d62;
+}
+dialog.pm-work .pm-list tr[aria-selected="false"] td {
+  color: #526b80;
+}
+dialog.pm-work .pm-list-scroll {
+  min-height: 162px;
+}
+.pm-panel .pm-scroll[data-large="true"] .pm-grid .well-head {
+  position: sticky;
+  top: 0;
+  background: #f9fbfd;
+  z-index: 2;
+}
+.pm-panel .pm-scroll[data-large="true"] .pm-grid .well-head:nth-child(25n + 1) {
+  left: 0;
+  z-index: 3;
+}
+.pm-panel .pm-scroll[data-large="true"] .pm-grid .well-head:first-child {
+  z-index: 4;
+}
+.pm-panel .pm-scroll[data-large="true"] .pm-grid .well-head:nth-child(25n + 1):not(:first-child) {
+  top: auto;
+}
+
+.pm-work small {
+  font-size: 11.5px;
+  color: #47667f;
+}
+.pm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pm-list .pm-filter b {
+  margin-right: auto;
+}
+.pm-list-scroll {
+  min-height: 200px;
+  flex: 1;
+  max-height: 51vh;
+  overflow: auto;
+  border: 1px solid var(--ff-border);
+}
+.pm-work .pm-list table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  white-space: nowrap;
+  font: inherit;
+}
+.pm-work .pm-list :is(td, th) {
+  font: inherit;
+  text-align: left;
+  padding: 4px;
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 0;
+  border-bottom: 1px solid #e3ebf2;
+}
+.pm-work .pm-list th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+  background: var(--ff-header);
+}
+.pm-work .pm-list .pm-events {
+  text-align: right;
+}
+.pm-work .pm-list tr[aria-selected="true"] {
+  background: #f0f8fb;
+}
+.pm-work .pm-list td[data-changed="true"] {
+  background: #d7f1e9;
+  color: #005a55;
+  font-weight: 600;
+}
+.pm-work .pm-list td input:not([type="checkbox"]) {
+  width: 132px;
+}
+.pm-work .pm-collision {
+  padding: 4px;
+  background: #fff3df;
+  color: #81460e;
+}
+.pm-work footer {
+  border-top: 1px solid var(--ff-border);
+  padding-top: 6px;
+  gap: 5px;
+}
+.pm-work footer span {
+  margin-right: auto;
+  color: #426177;
+}
+.pm-work footer span[data-error="true"] {
+  color: #9b3020;
+}
+dialog.pm-work footer button {
+  padding-inline: 12px;
+}
+dialog.pm-work footer .pm-confirm:enabled {
+  background: var(--ff-action);
+  color: white;
+  border-color: var(--ff-action);
+}
+@media (max-width: 770px) {
+  .pm-work .pm-work-content {
+    display: flex;
+    flex-direction: column;
+  }
+  .pm-work .pm-grid {
+    width: min(315px, 100%);
+  }
+  .pm-work .pm-work-content > div {
+    min-width: 0;
+  }
+  .pm-work .pm-list-scroll {
+    height: 210px;
+    flex: none;
+  }
+}
+
+/* The location key identifies wells. The adjacent editable fields describe the plate. */
+.plate-manager.pm-panel .pm-identity {
+  flex: none;
+  margin: 0 0 3px;
+}
+.pm-identity-fields {
+  display: grid;
+  grid-template-columns: minmax(46px,.8fr) minmax(82px,1.25fr) minmax(42px,1.42fr);
+  gap: 3px;
+}
+.plate-manager.pm-panel .pm-identity :is(input,select,button) {
+  min-width: 0;
+  height: var(--ff-row,22px);
+  font: 11.5px/1.2 var(--ff-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ff-text);
+  border: 1px solid var(--ff-border);
+  background: white;
+  border-radius: var(--ff-radius,3px);
+  padding: 0 4px;
+}
+.plate-manager.pm-panel .pm-identity :is(input,select) {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.plate-manager.pm-panel .pm-identity input:first-child { text-align:center; font-weight:600; }
+.plate-manager.pm-panel .pm-identity :disabled { background: #edf3f8; color:#465e72; opacity:1; }
+.plate-manager.pm-panel .pm-identity [aria-invalid=true] {border-color:#b03938}
+.pm-identity-actions { display: flex; align-items:center; gap:2px; margin-top:2px; }
+.pm-identity-actions small { flex:1; font-size:11px; color:#42617c; }
+.pm-identity-actions small[role=alert] {color:#a22d28}
+.pm-identity-actions button {display:flex;align-items:center;justify-content:center}
+.pm-identity-actions button:hover:enabled {background:var(--ff-hover)}
+.pm-identity-actions button[type=submit]:enabled {background:var(--ff-accent,#007974); color:white;}
+.pm-panel .plate-heading[data-identity=true] .plate-toggle { margin-inline-end: auto; }
+.plate-manager.pm-panel .pm-identity .pm-id-select {
+  display:grid; grid-template-columns:minmax(0,1fr) 17px; min-width:0;
+}
+.plate-manager.pm-panel .pm-identity .pm-id-select input {border-radius:3px 0 0 3px; padding-inline:1px}
+.plate-manager.pm-panel .pm-identity .pm-id-select select {
+  border-radius:0 3px 3px 0;
+  margin-left:-1px;
+  padding:0;
+  cursor:pointer;
+}
+
+.pm-panel .well-summary .pm-tube-switch {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1 1 80px;
+  min-width: 0;
+}
+.plate-manager.pm-panel .well-summary .pm-tube-switch select {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 2px;
+  border-color: var(--ff-hair, var(--ff-border));
+  background: var(--ff-paper, white);
+  color: var(--ff-ink, var(--ff-text));
+  text-overflow: ellipsis;
+}
+.pm-panel .well-summary .pm-tube-switch + .pm-current-number:not([data-long="true"]) {
+  flex: 0 1 auto;
+}
+.pm-context .pm-tube-options {
+  max-height: min(calc(6 * var(--pm-item-height)), 25dvh);
+  overflow-y: auto;
+}
+.pm-context .pm-tube-options button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.pm-context .pm-tube-options button > :first-child {
+  flex: 0 0 12px;
+}
+.pm-context .pm-tube-name, .pm-context .pm-tube-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-context .pm-tube-id {
+  flex: none;
+  max-width: 40%;
+  margin-inline-start: auto;
+  color: var(--ff-muted, #415e78);
+}
+.pm-context [aria-current="true"] .pm-tube-id::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #d5564c;
+}

@@ -1,0 +1,89 @@
+.workbench .modal.compensation-modal:has(.ordinary-matrix-tabs) {width:min(926px,96vw)}
+.compensation-modal :is(.ordinary-matrix-tabs,.ordinary-inverse-toolbar),
+:is(.compensation-modal,.bi-grid-window) .ordinary-slider {
+  display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+  background:#ebf2f7; padding:3px 5px; min-height:28px;
+  color:#183146; margin:5px 0; font-size:12px;
+}
+.compensation-modal .ordinary-matrix-tabs {border-bottom:1px solid #bfd0de; padding:0; gap:1px}
+.workbench .compensation-modal .ordinary-matrix-tabs .button {
+  background:none; border:0; border-bottom:2px solid transparent; border-radius:0; height:27px; color:#314f64;
+}
+.workbench .compensation-modal .ordinary-matrix-tabs .button[aria-pressed=true] {
+  border-bottom-color:#007c75; color:#183146; font-weight:600; background:#dcecf8;
+}
+.workbench .compensation-modal .matrix-table td[data-spillover-active],
+.bi-grid-window .bivariate-matrix td[data-spillover-active] {
+  background:#dcecf8; box-shadow:inset 0 0 0 1px #007c75;
+}
+:is(.compensation-modal,.bi-grid-window) .ordinary-slider {flex-wrap:nowrap; margin-block:4px}
+:is(.compensation-modal,.bi-grid-window) .ordinary-slider strong {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:35%}
+:is(.compensation-modal,.bi-grid-window) .ordinary-slider .button {
+  padding:0; min-width:22px; height:22px; color:#314f64; border:1px solid transparent; background:transparent;
+}
+:is(.compensation-modal,.bi-grid-window) .ordinary-slider .button:enabled:hover {
+  background:#dcecf8; color:var(--ff-action); border-color:#b5ccdc;
+}
+:is(.workbench .compensation-modal,.bi-grid-window) .ordinary-slider input[type=range] {
+  flex:1; min-width:36px; width:auto; padding:0; height:20px; margin:0;
+  appearance:none; cursor:ew-resize; touch-action:pan-y;
+  background:linear-gradient(#c3d5e1,#c3d5e1) center/100% 3px no-repeat;
+  box-shadow:none; border:0; --thumb:#94b6cd; --edge:#56859e;
+}
+:is(.workbench .compensation-modal,.bi-grid-window) .ordinary-slider input[type=range]:disabled {cursor:default; opacity:.55}
+.ordinary-slider input[type=range]::-webkit-slider-thumb {
+  appearance:none; width:14px; height:12px; border:1px solid var(--edge); border-radius:1px; background:var(--thumb);
+}
+.ordinary-slider input[type=range]::-moz-range-thumb {
+  box-sizing:border-box; width:14px; height:12px; border:1px solid var(--edge); border-radius:1px; background:var(--thumb);
+}
+:is(.workbench .compensation-modal,.bi-grid-window) .ordinary-slider input[type=range]:enabled:is(:hover,:focus-visible,:active) {
+  --thumb:var(--ff-action); --edge:var(--ff-action);
+}
+:is(.compensation-modal,.bi-grid-window) .ordinary-slider output {
+  flex:0 0 72px; font-weight:600; text-align:right; color:#075d57; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.ordinary-slider output[aria-busy=true] {text-decoration:underline dotted; text-underline-offset:3px}
+.ordinary-slider output [role=img] {color:#995400}
+.compensation-modal .ordinary-inverse-toolbar strong {margin-right:auto}
+.compensation-modal .ordinary-inverse-toolbar [role=status] {color:#075d57}
+.workbench .compensation-modal .ordinary-inverse .matrix-table :is(th,td) {text-align:right; white-space:nowrap; padding:5px 8px}
+.workbench .compensation-modal .ordinary-inverse .matrix-table th:first-child {text-align:left}
+.workbench .compensation-modal .ordinary-inverse .matrix-table thead th:first-child {left:0; z-index:3}
+.compensation-modal .ordinary-inverse .matrix-table tbody tr:hover {background:#eef6fc}
+.compensation-modal .ordinary-matrix-tabs > span {padding-inline:7px; margin-left:auto}
+.compensation-modal .ordinary-matrix-tabs ~ .matrix-clipboard-tools > p.muted.small {display:none}
+.compensation-modal .ordinary-matrix-help {margin:4px 0; font-size:11.5px; color:#49677c}
+.compensation-modal .ordinary-matrix-help summary {cursor:pointer; color:#205f85}
+.compensation-modal .ordinary-matrix-help p {margin:3px 0}
+.compensation-modal .ordinary-slider output[data-invalid],
+.compensation-modal .matrix-table input[aria-invalid=true] {color:#9e3617; background:#fff0df}
+
+/* Shared ordinary specimen and single-tube editors, including read-only inverse. */
+.workbench.ff-studio[data-theme=dark] .modal.compensation-modal:has(.ordinary-matrix-tabs) {
+  color-scheme:dark; color:var(--ff-ink); background:var(--ff-paper);
+  --ff-text:var(--ff-ink); --ff-border:var(--ff-hair); --ff-header:var(--ff-head);
+  border-color:var(--ff-hair);
+  & :is(.modal-heading,.modal-footer,.ordinary-matrix-tabs,.ordinary-inverse-toolbar,
+    .aggregate-readonly,.ordinary-slider,.matrix-table th) {
+    background:var(--ff-head); border-color:var(--ff-hair); color:var(--ff-ink);
+  }
+  & :is(h2,.eyebrow,.matrix-owner,.icon-button,.matrix-table caption,.ordinary-matrix-help summary,
+    .matrix-table td,.main-compensation-modes label,.ordinary-slider output) {color:var(--ff-ink)}
+  & :is(.muted,.ordinary-matrix-help,.aggregate-note,.matrix-caption,.matrix-table .spillover-before,
+    .matrix-table input:disabled + .ff-number-display) {color:var(--ff-muted)}
+  & :is(.spillover-options,.main-compensation-preview-controls,.main-compensation-modes,
+    .channel-checks label,.button:not(.primary),select,.matrix-table td input) {
+    background:var(--ff-chrome); color:var(--ff-ink); border-color:var(--ff-hair);
+  }
+  & .matrix-table :is(td,th) {border-color:var(--ff-hair)}
+  & .matrix-table td input:is([readonly],:disabled) {color:var(--ff-muted);background:var(--ff-paper)}
+  & :is(.button:not(.primary):enabled:hover,.icon-button:hover,.button[aria-pressed=true],
+    .channel-checks label:has(:checked),.matrix-table td[data-spillover-active],
+    .matrix-table tbody tr:hover) {background:var(--ff-active);color:var(--ff-ink);border-color:var(--ff-blue)}
+  & .matrix-table td:has(.spillover-before:not([data-change=same])):not([data-spillover-active]) {
+    background:#503c24;
+  }
+  & :is(.spillover-before b,.spillover-summary,.ordinary-inverse-toolbar [role=status]) {color:var(--ff-blue)}
+  & .ordinary-slider input[type=range] {background:linear-gradient(var(--ff-muted),var(--ff-muted)) center/100% 3px no-repeat}
+}

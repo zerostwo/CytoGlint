@@ -1,0 +1,244 @@
+.workbench .modal.ff-smart {
+  width: min(642px, 96vw);
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+}
+.ff-smart .modal-heading h2 {
+  flex: none;
+}
+.ff-smart .modal-heading > span {
+  flex: 1;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #4e687e;
+}
+.ff-smart .modal-footer .smart-spacer {
+  flex: 1;
+}
+.ff-smart .modal-footer button,
+.ff-smart .smart-pair > button {
+  display: inline-flex;
+  align-items: center;
+}
+.ff-smart.smart-dialog fieldset {
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ff-smart.smart-dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+  font: inherit;
+}
+.ff-smart .smart-fields,
+.ff-smart .smart-links,
+.ff-smart .smart-pending {
+  display: flex;
+  align-items: center;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  margin-block: 4px;
+}
+.ff-smart .smart-links {
+  gap: 4px;
+}
+.ff-smart .smart-pending {
+  min-height: 48px;
+}
+.ff-smart progress {
+  width: 88px;
+  height: 9px;
+  accent-color: var(--ff-action);
+}
+.ff-smart summary {
+  padding-block: 4px;
+  font-weight: 500;
+  color: #1c5376;
+}
+.ff-smart summary:hover {
+  color: var(--ff-action);
+}
+.ff-smart .smart-fields .ff-number input {
+  width: 76px;
+}
+.ff-smart .smart-fields select {
+  max-width: 116px;
+}
+.ff-smart .smart-channels {
+  gap: 5px 13px;
+  padding-block: 3px;
+  max-height: 130px;
+  overflow: auto;
+}
+.ff-smart .smart-channels label {
+  min-width: 68px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ff-smart .smart-pair {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.ff-smart .smart-pair select,
+.ff-smart .smart-anchor select {
+  flex: 1;
+  min-width: 0;
+}
+.ff-smart .smart-report {
+  padding: 5px 8px 3px;
+  background: #f5f8fb;
+  border: 1px solid #d5e0e8;
+  border-radius: 2px;
+  margin-block: 5px;
+}
+.ff-smart .smart-summary,
+.ff-smart .smart-counts {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.ff-smart .smart-summary b {
+  font-size: 14px;
+  color: #075c58;
+  margin-inline-start: 5px;
+}
+.ff-smart .smart-summary span:nth-child(2) b {
+  color: #203b51;
+}
+.ff-smart .smart-timeline {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin-bottom: 3px;
+}
+.ff-smart .smart-table {
+  max-height: 190px;
+  overscroll-behavior: contain;
+}
+.ff-smart .smart-report table {
+  width: 100%;
+  border-collapse: collapse;
+  color: inherit;
+  background: #fff;
+}
+.ff-smart .smart-report th,
+.ff-smart .smart-report td {
+  text-align: left;
+  color: inherit;
+  padding: 3px 6px;
+  border: 1px solid #d8e2ea;
+  font-size: 11.5px;
+}
+.ff-smart .smart-report th {
+  background: var(--ff-header);
+  font-weight: 500;
+}
+.ff-smart .smart-table thead {
+  position: sticky;
+  top: 0;
+}
+.ff-smart .smart-table td:first-child,
+.ff-smart .smart-report td:last-child {
+  white-space: nowrap;
+}
+.ff-smart .smart-report td:last-child {
+  text-align: right;
+}
+.ff-smart .smart-details p,
+.ff-smart .smart-report figcaption {
+  font-size: 11.5px;
+  color: #4c6579;
+}
+.ff-smart .smart-report figure {
+  margin: 5px 0 0;
+}
+.ff-smart .smart-report .smart-residual canvas {
+  display:block;
+  width:100%;
+  height:auto;
+  cursor:context-menu;
+}
+.ff-smart .smart-residual canvas:focus-visible {outline:2px solid var(--ff-action)}
+.ff-smart .smart-report figure figcaption {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.ff-smart .review-copy-feedback {font-size:11px; color:#125870}
+.ff-smart.smart-dialog [role="alert"] {
+  color: #95420c;
+}
+@media (max-width: 560px) {
+  .ff-smart .smart-pair {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .ff-smart .smart-pair > button {
+    justify-self: end;
+  }
+  .workbench .ff-smart .modal-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 1px 5px;
+  }
+  .workbench .ff-smart .modal-heading :is(h2, span) {
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    grid-column: 1;
+  }
+  .workbench .ff-smart .modal-heading button { grid-row: 1 / 3; }
+  .ff-smart .modal-heading .smart-history { grid-column: 2; }
+  .ff-smart .modal-heading .icon-button { grid-column: 3; }
+}
+
+.ff-smart .qc-record {
+  display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px;
+  padding:5px 0; border-block:1px solid #d6e1ea;
+}
+.ff-smart .qc-record label:not(:has(input[type=checkbox])) { flex:1 1 138px }
+.ff-smart .qc-record input:not([type=checkbox]) {
+  min-width:48px; width:92px; flex:1; height:23px; font:inherit;
+  border:1px solid #aebfd1; border-radius:3px; padding:2px 5px; box-sizing:border-box;
+}
+.ff-smart .qc-record input[type=checkbox] { margin:0; accent-color:var(--sea,#00796b) }
+.ff-smart .button.smart-history,.ff-smart .qc-record button {
+  display:inline-flex; align-items:center; gap:4px; min-height:23px; padding:2px 6px;
+  white-space:nowrap; font-size:12px; font-weight:500;
+}
+.ff-smart .qc-record[data-saved=true] button { opacity:1; color:#087466; background:#eff9f6 }
+@media (max-width: 440px) {
+  .workbench .ff-smart .modal-footer:has(.smart-spacer:nth-child(3)) {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:4px;
+  }
+  .workbench .ff-smart .modal-footer:has(.smart-spacer:nth-child(3)) button { justify-content:center; }
+  .workbench .ff-smart .smart-spacer:nth-child(3) { display:none; }
+}
+
+.ff-smart .smart-channel-tools {
+  display:flex; align-items:center; gap:5px; flex-wrap:wrap; color:#436277;
+}
+.ff-smart .smart-channel-tools :is(input,select), .ff-smart .qc-record select.smart-use-lot {
+  height:23px; padding:1px 5px; border:1px solid #aebfd1; border-radius:2px;
+  min-width:0; color:var(--ink,#23455d); font:inherit; background:white;
+}
+.ff-smart .smart-channel-tools input { flex:1 1 116px; }
+.ff-smart .smart-channel-tools select { width:138px; }
+.ff-smart .qc-record select.smart-use-lot { width:80px; }
+.ff-smart .smart-channel-tools span { font-size:11px; min-width:40px; text-align:right; }
+.ff-smart .smart-channels { display:flex; flex-wrap:wrap; min-width:0; }
+.ff-smart .smart-channels label input { margin:0; accent-color:var(--sea,#00796b); }

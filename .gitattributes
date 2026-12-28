@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.wasm binary
+*.fcs binary
+*.ncf binary
+*.nrbf binary
+*.ffpack binary

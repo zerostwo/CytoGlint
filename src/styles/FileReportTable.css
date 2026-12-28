@@ -1,0 +1,14 @@
+:is(.ff-report, .report-preferences) .file-table-options {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 7px;
+  width:100%;
+  padding-block:4px;
+  border-block:1px solid var(--ff-border);
+}
+:is(.ff-report, .report-preferences) .report-options .file-table-options select {width:auto; max-width:min(220px,100%); min-width:48px}
+:is(.ff-report, .report-preferences) .report-options .file-table-options input[type=color] {width:31px; height:22px; padding:1px 2px}
+:is(.ff-report, .report-preferences) .file-table-options button {display:flex; gap:4px; align-items:center}
+:is(.ff-report, .report-preferences) .file-table-options [role=alert] {color:#a43722}
+.ff-report .paper-item[data-kind="table"] .rt-frame .report-data td {color:inherit; font-weight:inherit}

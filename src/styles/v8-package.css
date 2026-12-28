@@ -1,0 +1,27 @@
+/* Project package dialogs are available from the workspace and the library. */
+@media screen {
+  body:has([data-theme]) dialog.ff-package[open] {
+    background:var(--ff-paper); color:var(--ff-ink);
+    border-color:var(--ff-hair); box-shadow:var(--ff-popup-shadow); border-radius:6px;
+    max-height:calc(100dvh - 16px);
+    & header { background:var(--ff-head); border-bottom:1px solid var(--ff-hair) }
+    & footer { background:var(--ff-chrome); border-color:var(--ff-divider) }
+    & :is(ul, li + li) { border-color:var(--ff-hair) }
+    & :is(small,footer span) { color:var(--ff-muted) }
+    & :is(summary,li code) { color:var(--ff-accent) }
+    & [role=alert] { color:var(--ff-danger); background:var(--ff-danger-bg); border-color:currentColor }
+    & .button {
+      transition:none;
+      color:var(--ff-ink); background:var(--ff-paper); border:1px solid var(--ff-hair); border-radius:4px;
+      font:inherit; min-height:28px; white-space:normal; line-height:1.3; text-align:start;
+    }
+    & :is(.button:enabled:hover,.ff-source-picker:hover) {
+      background:var(--ff-active); color:var(--ff-accent); border-color:var(--ff-edge);
+    }
+    & .button.primary { background:var(--ff-fill); color:white; border-color:transparent }
+    & .button.primary:enabled:hover { background:var(--ff-fill-hover); color:white }
+    & .ff-source-picker:focus-within, & :is(summary,ul,code,.button):focus-visible {
+      outline:2px solid var(--ff-focus); outline-offset:1px;
+    }
+  }
+}

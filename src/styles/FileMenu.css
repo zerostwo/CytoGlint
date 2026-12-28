@@ -1,0 +1,99 @@
+.workbench .workbench-brand > button.ff-file-menu,
+.ff-library .ff-library-title h1 > button.ff-file-menu {
+  display: inline-flex; gap: 4px; align-items: center; padding: 0 3px;
+  border: 0; background: transparent; color: white; white-space: nowrap;
+  cursor: pointer; height: 25px; font: 650 14px var(--ff-font); letter-spacing: -.2px;
+}
+.workbench .workbench-brand > button.ff-file-menu {
+  border-right: 1px solid #496278; margin-right: 3px;
+}
+:is(.workbench-brand, .ff-library-title h1) > button.ff-file-menu:is(:hover,[aria-expanded=true]) {
+  background: #34546c;
+}
+.ff-file-menu svg:first-child {color: #5ee1cb}
+.ff-file-menu svg:last-child {width: 12px; height: 12px}
+.gm-menu .ff-file-items {min-width: min(228px, 88vw)}
+.gm-menu .ff-file-items > button {
+  grid-template-columns: 16px minmax(0,1fr) auto; width: 100%; gap: 6px; height: 25px;
+}
+.ff-file-items svg { color: #346080 }
+.ff-file-items kbd { font: 11px var(--ff-font); color: #536c81 }
+dialog.ff-file-close {
+  border: 1px solid #acbed0; border-radius: 4px; width: min(390px,94vw); padding: 0;
+  color: #183449; box-shadow: 0 7px 25px #15304732; font: 12px/1.45 var(--ff-font);
+}
+.ff-file-close::backdrop { background:#142a4133 }
+.ff-file-close header {background:#e6eef5;font-weight:600;padding:6px 10px}
+.ff-file-close p {margin:12px 10px}
+.ff-file-close footer {display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap;padding:6px 9px;border-top:1px solid #d6e1ea}
+.ff-file-close footer button:last-child {color:#ae3123}
+@media(max-width: 760px){
+  .workbench .workbench-brand > button.ff-file-menu,
+  .ff-library .ff-library-title h1 > button.ff-file-menu {font-size:12px;gap:1px}
+}
+
+.gm-menu .ff-document-list {
+  min-width: 0;
+  width: min(289px, calc(95vw - 26px));
+}
+.gm-menu .ff-document-list > button:first-child {
+  color: #006e67;
+  font-weight: 600;
+}
+.gm-menu .ff-document-list > button[data-recent] {
+  height: auto;
+  min-height: 26px;
+  padding-block: 4px;
+}
+.gm-menu .ff-document-list > button[data-recent] > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.gm-menu .ff-document-list kbd {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+dialog.ff-file-info {
+  width: min(390px,94vw);
+  max-height: 88vh;
+  padding: 0;
+  color: #183449;
+  border: 1px solid #acbed0;
+  border-radius: 4px;
+  box-shadow: 0 7px 25px #15304732;
+  font: 12px/1.45 var(--ff-font);
+}
+.ff-file-info::backdrop {background: #142a4133}
+.ff-file-info header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px 3px 10px;
+  background: #e6eef5;
+  border-bottom: 1px solid #cbd9e3;
+}
+.ff-file-info header button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.ff-file-info header button:hover {background: #c9dfe9}
+.ff-file-info dl {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  margin: 4px 10px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-file-info :is(dt,dd) {padding: 4px 0;border-bottom: 1px solid #e1e9ef}
+.ff-file-info dt {padding-right: 10px;color: #526d82}
+.ff-file-info dd {margin: 0;overflow-wrap: anywhere;user-select: text}

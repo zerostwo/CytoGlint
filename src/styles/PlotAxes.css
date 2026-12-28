@@ -1,0 +1,472 @@
+/* Tips sit on the viewport edges. Their hit zones stay outside the gate canvas. */
+.axis-controls:not([data-zoom-tool]) button.plot-axis:enabled {
+  cursor: grab;
+}
+.axis-controls:not([data-zoom-tool]) button.plot-axis:enabled:active {
+  cursor: grabbing;
+}
+.axis-controls button.plot-axis:hover {
+  background: transparent;
+}
+.axis-controls .axis-caption {
+  box-sizing: border-box;
+}
+.axis-controls .axis-caption[data-short="true"] small[data-bi] {
+  display: block;
+  flex: none;
+}
+.axis-caption strong.axis-identifier {
+  display: flex;
+  min-width: 0;
+}
+.axis-identifier > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.axis-identifier > span:last-child {
+  flex: none;
+  white-space: pre;
+}
+.axis-multiplier {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot-axis .axis-limit {
+  position: absolute;
+  display: block;
+  z-index: 1;
+  color: #32647a;
+  touch-action: none;
+}
+.plot-axis .axis-limit::before {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  clip-path: polygon(0% 0%, 100% 50%, 0% 100%);
+}
+.plot-axis-x .axis-limit {
+  top: 0;
+  width: 22px;
+  height: 17px;
+  cursor: ew-resize;
+}
+.plot-axis-y .axis-limit {
+  right: 0;
+  width: 17px;
+  height: 22px;
+  cursor: ns-resize;
+}
+.plot-axis-x .low,
+.plot-axis-x .low::before {
+  left: 0;
+}
+.plot-axis-x .high,
+.plot-axis-x .high::before {
+  right: 0;
+}
+.plot-axis-y .low,
+.plot-axis-y .low::before {
+  bottom: 0;
+}
+.plot-axis-y .high,
+.plot-axis-y .high::before {
+  top: 0;
+}
+.plot-axis-x .axis-limit::before {
+  top: 0;
+}
+.plot-axis-y .axis-limit::before {
+  right: 0;
+}
+.plot-axis-x .low::before {
+  transform: rotate(180deg);
+}
+.plot-axis-y .low::before {
+  transform: rotate(90deg);
+}
+.plot-axis-y .high::before {
+  transform: rotate(-90deg);
+}
+.plot-axis:is(:focus-visible, :hover) .axis-limit,
+.plot-axis .axis-limit:active {
+  color: #007b70;
+}
+.plot-axis .axis-limit:is(:hover, :active)::before {
+  width: 8px;
+  height: 8px;
+}
+
+/* The inner triangle edits the Bi scale, independently of the end limits. */
+.axis-controls .axis-below-zero {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  color: #b26900;
+}
+.axis-below-zero::before {
+  content: "";
+  width: 10px;
+  height: 8px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.axis-below-x {
+  width: 18px;
+  height: 10px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+}
+.axis-below-y {
+  width: 10px;
+  height: 18px;
+  transform: translate(-100%, -50%);
+  align-items: center;
+  cursor: ns-resize;
+}
+.axis-below-y::before {
+  transform: rotate(90deg);
+}
+.axis-controls .axis-below-zero:is(:hover, :focus-visible, [data-active]) {
+  color: #7e4600;
+}
+.axis-below-zero:focus-visible {
+  outline: 1px solid currentColor;
+}
+.axis-below-zero[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.45;
+}
+.axis-below-zero > span,
+.plot-axis .axis-tip-value {
+  position: absolute;
+  pointer-events: none;
+  padding: 2px 4px;
+  border: 1px solid #a5c8c6;
+  border-radius: 2px;
+  background: #f1faf8;
+  color: #005a54;
+  font:
+    11px/1.15 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.axis-below-zero > span {
+  background: #fff8df;
+  border-color: #d2b576;
+  color: #5e420e;
+}
+.plot-axis-x .axis-tip-value { bottom: 21px }
+.plot-axis-x .low .axis-tip-value { left: 3px }
+.plot-axis-x .high .axis-tip-value { right: 3px }
+.plot-axis-y .axis-tip-value { left: 21px }
+.plot-axis-y .low .axis-tip-value { bottom: 3px }
+.plot-axis-y .high .axis-tip-value { top: 3px }
+.axis-below-x > span {
+  bottom: 14px;
+  right: -10px;
+}
+.axis-below-y > span {
+  left: 14px;
+}
+.plot-axis-menu .axis-bi-editor > span:first-child {
+  font-weight: 500;
+}
+
+.axis-controls .zoom-surface {
+  position: absolute;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+}
+.axis-controls[data-zoom-tool="in"] :is(.zoom-surface, button.plot-axis) {
+  cursor: zoom-in;
+}
+.axis-controls[data-zoom-tool="out"] :is(.zoom-surface, button.plot-axis) {
+  cursor: zoom-out;
+}
+.axis-controls .zoom-selection {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  --selection-ink: var(--ff-blue, var(--ff-action, #007b70));
+  border: 1px dashed var(--selection-ink);
+  background: color-mix(in srgb, var(--selection-ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ff-paper, white) 75%, transparent);
+}
+
+.plot-axis-menu button.axis-clear-gain {
+  width: 100%;
+  margin: 4px 0;
+  min-height: var(--ff-row, 23px);
+  color: var(--ff-action, #007b70);
+  justify-content: flex-start;
+}
+.plot-axis-menu .axis-menu-tools {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0;
+  gap: 3px;
+}
+.axis-menu-tools button.axis-clear-gain {
+  flex: 1 0 auto;
+  width: auto;
+  margin: 0;
+}
+.axis-menu-tools > button {
+  background: #f3f7fa;
+}
+.axis-menu-tools > button[aria-expanded=true] svg {
+  transform: rotate(180deg);
+}
+.axis-clear-gain > span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot-editing-toolbar .range-presets {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  width: 17px;
+  height: var(--ff-row, 24px);
+  border-radius: var(--ff-radius, 2px);
+  color: var(--ff-ink, #234562);
+}
+.plot-editing-toolbar .range-presets select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.range-presets:is(:hover,:focus-within) {
+  background: var(--ff-hover, #e1eef7);
+}
+.range-presets:has(select:focus-visible) {
+  outline: 1px solid var(--ff-action, #007b70);
+}
+
+/* One compact two-axis transaction. Hidden profile axes stay untouched. */
+.plot-axis-menu form.axis-limits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  margin-bottom: 0;
+  font-size: 11px;
+}
+.axis-limits .axis-limit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 77px 73px;
+  align-items: center;
+  gap: 2px 3px;
+  padding: 3px 4px;
+  border-left: 2px solid var(--ff-border, #c6d7e2);
+  background: #f3f7fa;
+}
+.axis-limits .axis-limit-row[data-primary=true] {
+  border-left-color: var(--ff-action, #007b70);
+}
+.axis-limit-row strong {
+  font-weight: 500;
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.axis-limit-row strong b { color: var(--ff-action, #007b70); margin-right: 3px }
+.plot-axis-menu form .axis-limit-row select {
+  width: 100%;
+  font-size: 11px;
+  padding: 1px 3px;
+  min-width: 0;
+}
+.axis-limit-row > span { text-align: center }
+.axis-limit-row > div { display: flex; grid-column: 1/-1; gap: 6px }
+.axis-limit-row label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  white-space: nowrap;
+}
+.plot-axis-menu .axis-limits [aria-invalid=true] { border-color: #a53932 }
+.axis-limits-action {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  position: sticky;
+  bottom: -6px;
+  background: var(--axis-paper, white);
+  padding-block: 2px;
+  z-index: 1;
+}
+.plot-axis-menu .axis-limit-error { color:#9b3932; text-align:left; }
+.plot-axis-menu .axis-bi-editor { display:flex; align-items:center; flex:1; gap:6px; min-width:0; }
+.plot-axis-menu .axis-bi-editor label { min-width:0; }
+.plot-axis-menu .axis-bi-editor .ff-number { min-width:65px; }
+.plot-axis-menu .axis-edit-note { color:var(--ff-action,#075d80); text-align:end; }
+.plot-axis-menu .axis-limits button {
+  min-height:22px;
+  padding:2px 5px;
+  font-size:11.5px;
+  gap:3px;
+}
+.plot-axis-menu .axis-limits-action button { min-width:58px; }
+.plot-axis-menu .axis-limits button[type=button] {
+  background:var(--axis-paper, white);
+  border:1px solid var(--ff-border,#c6d7e2);
+  color:var(--ff-text,#17374a);
+}
+.plot-axis-menu .axis-limits button[type=button]:is(:hover:enabled,[aria-pressed=true]) {
+  background:var(--ff-hover,#d8f0ed);
+  color:var(--ff-action,#005f58);
+}
+.plot-axis-menu .axis-limit-row:focus-within { border-left-color:var(--ff-action,#007b70); }
+.plot-axis-menu footer > div { flex-wrap:wrap; }
+.plot-axis-menu[data-mode] footer > div button { padding-inline:4px; min-height:22px; }
+.plot-axis-menu[data-mode] footer > div button[aria-expanded=true] {
+  background:#d8f0ed; color:#005f58;
+}
+.plot-axis-menu footer[hidden], .plot-axis-menu section[hidden] { display:none; }
+.plot-axis-menu { max-width:calc(100vw - 18px); overscroll-behavior:contain; }
+.plot-axis-menu .axis-limits input { font-size:12px; font-variant-numeric:tabular-nums; }
+
+.plot-axis-menu .axis-parameter-panel {
+  display:flex;
+  margin:4px 0;
+  border:1px solid #d7e2ea;
+  font-size:12px;
+  align-items:stretch;
+}
+.axis-parameter-panel .axis-families {
+  flex:none;
+  width:78px;
+  padding:2px;
+  background:#f3f7fa;
+  border-right:1px solid #d7e2ea;
+}
+.axis-parameter-panel .axis-families button {
+  justify-content:space-between;
+  gap:2px;
+  width:100%;
+  min-height:24px;
+  padding:3px 5px;
+}
+.axis-parameter-panel .axis-families button[aria-current="true"] {
+  background:#dbeaf6;
+  color:#045f96;
+  font-weight:600;
+}
+.axis-parameter-panel .axis-families button:hover { background:var(--ff-hover,#e1eef7) }
+.axis-parameter-panel .axis-families [data-parameter="count"] {
+  border-top:1px solid #d7e2ea;
+  margin-top:2px;
+}
+.axis-parameter-panel .axis-choices { flex:1; min-width:0; margin:0; padding:2px }
+.axis-parameter-panel .axis-choices button { font-size:inherit; padding:3px 4px; height:23px }
+.axis-parameter-panel .axis-choices button :is(span,strong) {
+  min-width:0;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.axis-parameter-panel .axis-choices button span { flex:0 0 auto; max-width:55% }
+.axis-parameter-panel .axis-choices button:has(strong:empty) span { max-width:calc(100% - 22px) }
+.axis-parameter-panel .axis-choices button svg { flex:none }
+.axis-parameter-heading {
+  color:#42637b;
+  font-weight:600;
+  font-size:11px;
+  background:#f0f5f9;
+  padding:2px 5px;
+}
+
+/* Keep the hit regions fixed. Only the arrows on the active axis appear.
+   Touch devices, including hybrid screens, retain visible drag targets. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .axis-controls:not(:has(> .plot-axis-x:is(:hover, :focus-visible, :active),
+      > .axis-below-x:is(:hover, :focus-visible, :active, [data-active]),
+      > .plot-axis-x .axis-tip-value))
+    :is(.plot-axis-x .axis-limit, .axis-below-x)::before,
+  .axis-controls:not(:has(> .plot-axis-y:is(:hover, :focus-visible, :active),
+      > .axis-below-y:is(:hover, :focus-visible, :active, [data-active]),
+      > .plot-axis-y .axis-tip-value))
+    :is(.plot-axis-y .axis-limit, .axis-below-y)::before {
+    opacity: 0;
+  }
+}
+
+/* Scale menus may be portalled to body. Leave studio's channel grid and
+   the independently themed plot canvas untouched. */
+body:has(.ff-studio[data-theme=dark]) .plot-axis-menu[data-axes]:not(.ff-axis-matrix) {
+  --axis-paper: var(--ff-paper, #22272e);
+  --axis-surface: var(--ff-chrome, #282e36);
+  --ff-border: var(--ff-hair, #495260);
+  --ff-header: var(--ff-head, #303741);
+  --ff-text: var(--ff-ink, #edf2f9);
+  --ff-action: var(--ff-blue, #75b8ff);
+  --ff-hover: var(--ff-active, #24466a);
+  background:var(--axis-paper);
+  border-color:var(--ff-border);
+  color:var(--ff-text);
+  color-scheme:dark;
+
+  & :is(header,footer,.axis-parameter-panel,.axis-families,.axis-search) { border-color:var(--ff-border); }
+  & :is(.axis-limit-row,.axis-families,.scale-choices,footer > div button) { background:var(--axis-surface); }
+  & :is(header b,small) { color:var(--ff-action); }
+  & button { color:var(--ff-text); }
+  & :is(select,input) {
+    color:var(--ff-text);
+    border-color:var(--ff-border);
+    background:var(--axis-paper);
+  }
+  & input::placeholder, & input:disabled + .ff-number-display { color:#a9bbcf; }
+  & :is([aria-current=true],button[aria-pressed=true],button[aria-expanded=true],button:enabled:hover) {
+    color:var(--ff-text);
+    background:var(--ff-hover);
+  }
+  & :is(.scale-choices button[aria-pressed=true],.axis-limits button[type=submit]) { background:#075eb9; color:white; }
+  & .axis-limit-error { color:#ffb9a6; }
+  & .axis-limits [aria-invalid=true] { border-color:#f57769; }
+}
+
+.plot-axis-menu .axis-gain-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: min(136px, 24dvh);
+  overflow-y: auto;
+  margin-block: 3px;
+}
+.plot-axis-menu .axis-gain-rows b {
+  font-size: 11px;
+  padding: 3px 5px;
+}
+.plot-axis-menu .axis-gain-rows button.axis-clear-gain {
+  display:flex;
+  align-items:center;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 5px;
+  min-height: 23px;
+}
+.axis-gain-rows .axis-clear-gain svg { flex: none; }
+.axis-gain-rows .axis-clear-gain > .axis-gain-owner {
+  min-width: 0;
+  padding-left: 4px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

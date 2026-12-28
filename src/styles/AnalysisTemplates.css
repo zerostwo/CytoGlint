@@ -1,0 +1,306 @@
+dialog.ff-preferences.ff-analysis-dialog {
+  width: min(670px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+dialog.ff-analysis-dialog footer {
+  justify-content: flex-end;
+}
+dialog.ff-preferences.ff-analysis-dialog footer button:not(.primary) {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+.ff-analysis-dialog input[type="number"] {
+  width: 78px;
+}
+.ff-analysis-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 7px;
+  padding: 9px;
+  overflow: auto;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-analysis-controls,
+.ff-analysis-controls button,
+.ff-analysis-content label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.ff-analysis-content :is(button, select, input[type="number"]) {
+  font: inherit;
+  border: 1px solid #b6c9d8;
+  border-radius: 2px;
+  color: inherit;
+  background: white;
+  min-height: 24px;
+  padding: 2px 6px;
+}
+.ff-analysis-content .ff-analysis-controls button:hover:enabled {
+  background: #e1f1f8;
+}
+.ff-analysis-content .ff-analysis-controls button.primary {
+  background: var(--sea);
+  color: white;
+  border-color: var(--sea);
+  margin-left: auto;
+}
+.ff-analysis-content .ff-analysis-controls button.primary:hover:enabled {
+  background: #005c54;
+}
+.ff-analysis-content button:disabled,
+.ff-analysis-dialog button:disabled {
+  opacity: 0.5;
+}
+.ff-analysis-content button:enabled {
+  cursor: pointer;
+}
+.ff-analysis-controls select {
+  max-width: min(100%, 320px);
+}
+.ff-analysis-content input[type="checkbox"] {
+  margin: 0 3px;
+  accent-color: var(--sea);
+}
+.ff-analysis-list {
+  overflow: auto;
+  min-height: 68px;
+  max-height: 52vh;
+  border: 1px solid var(--rule);
+}
+.ff-analysis-list table {
+  width: 100%;
+  border-spacing: 0;
+  font: inherit;
+}
+.ff-analysis-list :is(td, th) {
+  text-align: left;
+  padding: 4px 6px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e1e9ef;
+}
+.ff-analysis-list tr:hover {
+  background: #eef7f8;
+}
+.ff-analysis-list th {
+  position: sticky;
+  top: 0;
+  background: #e6eff6;
+}
+.ff-analysis-content :is([role="alert"], [aria-invalid="true"], .ff-mismatch) {
+  color: #953d07;
+  overflow-wrap: anywhere;
+}
+.ff-analysis-content [role="alert"] {
+  white-space: pre-wrap;
+}
+.ff-analysis-content .ff-mismatch {
+  background: #fff4da;
+  padding: 3px 6px;
+}
+
+dialog .ff-analysis-content .ff-analysis-list :is(td, th) {
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  padding: 4px 6px;
+}
+dialog .ff-analysis-content .ff-analysis-list th {
+  font-weight: 600;
+}
+dialog .ff-analysis-content .ff-analysis-list label {
+  font: inherit;
+  color: inherit;
+  justify-content: flex-start;
+}
+dialog .ff-analysis-content label.ff-mismatch {
+  justify-content: flex-start;
+  color: #873c06;
+  white-space: normal;
+}
+dialog.ff-preferences.ff-analysis-dialog .ff-analysis-content {
+  padding: 9px;
+}
+dialog.batch-analysis .ff-analysis-content {
+  padding: 7px 0;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+dialog.batch-analysis .ff-analysis-content .ff-analysis-list {
+  max-height: 44vh;
+}
+dialog .ff-analysis-content .ff-analysis-controls {
+  min-width: 0;
+}
+dialog .ff-analysis-content .ff-analysis-controls button {
+  flex-shrink: 0;
+}
+
+dialog.batch-analysis.bt-dialog:has(.ff-analysis-content) {
+  width: min(700px, 96vw);
+}
+dialog.batch-analysis .ff-analysis-content {
+  align-items: stretch;
+  margin-block: 0;
+  padding-bottom: 0;
+}
+.ff-analysis-controls select:first-child {
+  min-width: 132px;
+}
+.ff-analysis-controls:first-child select {
+  flex: 1;
+}
+.ff-analysis-content .ff-analysis-controls:first-child button:last-child {
+  margin-left: 0;
+}
+
+.ff-analysis-content .ff-template-fields {
+  flex: none;
+  border: 1px solid var(--rule);
+  background: #f5f9fb;
+}
+.ff-template-fields summary {
+  padding: 4px 7px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--sea);
+}
+.ff-template-fields summary small {
+  margin-inline-start: 10px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink);
+}
+dialog .ff-analysis-content .ff-template-fields .ff-analysis-list {
+  background: white;
+  min-height: 0;
+  max-height: min(175px, 24vh);
+  border: 0;
+}
+dialog .ff-analysis-content .ff-template-fields .ff-analysis-list td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 230px;
+}
+dialog .ff-analysis-content .ff-template-fields .ff-analysis-list td label {
+  flex-wrap: nowrap;
+}
+dialog .ff-analysis-content label.ff-template-gain,
+dialog .ff-analysis-content label.ff-template-rename {
+  justify-content: flex-start;
+  font: inherit;
+}
+
+
+.ff-template-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--rule);
+  background: #f5f9fb;
+  color: var(--sea);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Analysis template previews use the same palette and row density as the workbench. */
+.ff-studio dialog.ff-preferences.ff-analysis-dialog {
+  --ink: var(--ff-ink);
+  --rule: var(--ff-hair);
+  --sea: var(--ff-blue);
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--ff-paper);
+  border-color: var(--rule);
+}
+.ff-studio[data-theme="dark"] dialog.ff-analysis-dialog {color-scheme: dark}
+.ff-studio dialog.ff-analysis-dialog > header {
+  background: var(--ff-head);
+  color: var(--ff-ink);
+  padding: 3px 8px;
+  border-color: var(--ff-hair);
+}
+.ff-studio dialog.ff-analysis-dialog > header button {
+  background: transparent;
+  color: inherit;
+}
+.ff-studio dialog.ff-preferences.ff-analysis-dialog .ff-analysis-content {
+  gap: 6px;
+  padding: 7px;
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-content :is(button, select, input[type="number"]) {
+  background: var(--ff-chrome);
+  border-color: var(--ff-hair);
+  min-height: 24px;
+  color: var(--ff-ink);
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-controls button:hover:enabled,
+.ff-studio .ff-analysis-dialog .ff-analysis-list tr:hover {
+  background: var(--ff-active);
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-controls button.primary {
+  background: #075eb9;
+  color: #fff;
+  border-color: transparent;
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-controls button.primary:hover:enabled {background:#064f9c}
+.ff-studio .ff-analysis-dialog .ff-analysis-list :is(th, td) {
+  padding: 3px 6px;
+  border-color: var(--ff-hair);
+  vertical-align: top;
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-list th,
+.ff-studio .ff-analysis-dialog .ff-template-fields,
+.ff-studio .ff-analysis-dialog .ff-template-switch {background:var(--ff-head)}
+.ff-studio .ff-analysis-dialog .ff-template-fields .ff-analysis-list {background:var(--ff-paper)}
+.ff-studio .ff-analysis-dialog .ff-analysis-content :is([role="alert"], .ff-mismatch) {
+  color: #784603;
+  background: #fff4da;
+  padding: 4px 6px;
+}
+.ff-studio[data-theme="dark"] .ff-analysis-dialog .ff-analysis-content :is([role="alert"], .ff-mismatch) {
+  background: #4c371d;
+  color: #ffd392;
+}
+.ff-analysis-dialog .ff-analysis-content .ff-analysis-list tbody tr[data-sample-id] td:first-child,
+.ff-analysis-dialog .ff-analysis-content .ff-analysis-list tbody tr[data-sample-id] td:nth-child(n+4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ff-analysis-dialog .ff-analysis-content tr[data-sample-id] label {flex-wrap:nowrap}
+.ff-plot-plan {
+  margin: 2px 0 2px 24px;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  color: var(--ff-muted);
+  font-size: 11px;
+}
+.ff-plot-plan b {color:var(--ff-ink)}
+.ff-plot-plan[data-action="add"] b {color:var(--ff-blue)}
+@media(max-width: 520px) {
+  .ff-studio dialog.ff-analysis-dialog .ff-analysis-controls button.ff-file-action {
+    font-size:0;
+    gap:0;
+  }
+  .ff-studio dialog.ff-analysis-dialog .ff-analysis-controls:first-child select {
+    min-width: 0;
+    flex: 1 0 98px;
+  }
+  .ff-studio .ff-analysis-dialog .ff-analysis-list :is(th, td) {padding-inline:3px}
+  .ff-plot-plan {margin-inline-start:4px}
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-controls select {
+  padding-inline-end: 20px;
+  text-overflow: ellipsis;
+}
+.ff-studio .ff-analysis-dialog .ff-analysis-controls:first-child select { max-width: none; }

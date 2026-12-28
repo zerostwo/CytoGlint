@@ -1,0 +1,8 @@
+.report-tube-dialog .rl-owner { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.report-tube-dialog .rl-owner span { margin-right:auto; }
+.report-tube-dialog .rl-tube + .rl-tube { border-top:1px solid #ccdae6; }
+.report-tube-dialog .rl-tube label[data-link-kind] { padding-left:18px; background:#f6f9fb; }
+.report-tube-dialog select[aria-invalid=true] { border-color:#ad6236; }
+.report-tube-dialog small[data-invalid=true] { color:#933c13; }
+.report-tube-dialog .rl-list strong { min-width:0; }
+.report-tube-dialog .rl-append { display:flex; gap:5px; align-items:center; margin-right:auto; }

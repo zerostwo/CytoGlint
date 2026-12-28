@@ -1,0 +1,135 @@
+.bt-dialog .bt-tools .bt-filter-open {
+  min-width:24px;
+  justify-content:center;
+  padding-inline:4px;
+}
+.bt-dialog .bt-tools .bt-show-columns {
+  position:relative;
+  width:34px;
+}
+.bt-dialog .bt-tools .bt-show-columns svg {
+  position:absolute;
+  left:5px;
+  pointer-events:none;
+  z-index:1;
+}
+.bt-dialog .bt-tools .bt-show-columns select {
+  width:100%;
+  cursor:pointer;
+  padding-inline:0;
+  text-indent:-9999px;
+}
+.bt-dialog .bt-tools .bt-show-columns select option {text-indent:0}
+.bt-dialog .bt-tools .bt-show-columns:has(:disabled) {opacity:.55}
+dialog.ff-preferences.bt-row-filter {
+  width:min(482px,95vw);
+  font-variant-numeric:tabular-nums;
+}
+dialog.bt-row-filter .bt-filter-panel {
+  padding:6px 8px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:5px;
+}
+.bt-row-filter .bt-filter-tools,.bt-row-filter .bt-filter-pages {
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+dialog.bt-row-filter .bt-filter-panel button[data-filter-gates][aria-pressed=true] {
+  background:var(--ff-active,#dfedff);
+  box-shadow:inset 0 -2px var(--ff-blue,#077af4);
+}
+.bt-row-filter .bt-filter-pages {justify-content:center}
+.bt-row-filter .bt-filter-panel :is(button,input[type=search]) {
+  font:inherit;
+  color:inherit;
+  padding:2px 6px;
+  height:24px;
+  border:1px solid var(--rule);
+  border-radius:2px;
+  background:#f5f9fb;
+}
+.bt-row-filter .bt-filter-panel input[type=search] {min-width:0;flex:1;background:white}
+.bt-row-filter .bt-filter-list {
+  height:clamp(100px, 90dvh - 186px, 264px);
+  overflow:auto;
+  border:1px solid var(--rule);
+  overscroll-behavior:contain;
+}
+.bt-row-filter .bt-filter-panel label {cursor:pointer;gap:5px;padding:2px 5px;justify-content:start}
+.bt-row-filter .bt-filter-list > label {
+  display:flex;
+  width:100%;
+  box-sizing:border-box;
+  min-height:23px;
+  border-bottom:1px solid #e7eef3;
+}
+.bt-row-filter .bt-filter-list label:has(:checked) {background:#edf7f6}
+.bt-row-filter .bt-filter-panel label input {flex:none;width:13px;height:13px;margin:2px}
+.bt-row-filter .bt-filter-list :is(strong,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-row-filter .bt-filter-list strong {flex:0 0 40%;font-weight:500}
+.bt-row-filter .bt-filter-list small {color:#446078;font-size:11.5px}
+.bt-row-filter .bt-filter-list > small {display:block;padding:10px}
+dialog.ff-preferences.bt-row-filter footer {gap:5px}
+.bt-row-filter footer span {margin-right:auto}
+dialog.ff-preferences.bt-row-filter footer button:not(.primary) {
+  border:1px solid var(--rule);
+  color:#23465c;
+  background:white;
+}
+dialog.ff-preferences.bt-row-filter button:disabled {opacity:.55;cursor:default}
+dialog.ff-preferences.bt-row-filter button:not(.primary):enabled:hover,
+.bt-row-filter .bt-filter-list label:hover {background:#daecf9}
+
+dialog.ff-preferences.bt-row-filter:has(.bt-filter-scopes) {width:min(715px,95vw)}
+.bt-row-filter .bt-filter-body:has(.bt-filter-scopes) {
+  display:grid;
+  grid-template-columns:minmax(0, 35%) minmax(0, 1fr);
+  gap:5px;
+}
+.bt-row-filter .bt-filter-scopes {
+  height:clamp(100px, 90dvh - 186px, 264px);
+  border:1px solid var(--rule);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.bt-row-filter .bt-filter-scopes > div {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  min-height:22px;
+}
+.bt-row-filter .bt-filter-scopes > div:has(button[aria-pressed=true]) {
+  background:var(--ff-active,#dfedff);
+  box-shadow:inset 2px 0 var(--ff-blue,#077af4);
+}
+.bt-row-filter .bt-filter-scopes input {flex:none;width:13px;height:13px;margin:0}
+dialog.ff-preferences.bt-row-filter .bt-filter-scopes > div > button[aria-pressed] {
+  flex:auto;
+  display:flex;
+  align-items:center;
+  background:transparent;
+  border:0;
+  color:inherit;
+  height:22px;
+  padding:1px 4px;
+  gap:4px;
+  min-width:0;
+  border-radius:0;
+  outline-offset:-2px;
+}
+.bt-row-filter .bt-filter-scopes > div:hover {background:var(--ff-chrome,#f6f8fa)}
+.bt-row-filter .bt-filter-scopes :is(svg,small) {flex:none;color:var(--ff-muted,#546478)}
+.bt-row-filter .bt-filter-scopes span {
+  text-align:start;
+  flex:1;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+@media (max-width:560px) {
+  .bt-row-filter .bt-filter-body:has(.bt-filter-scopes) {grid-template-columns:minmax(0,1fr)}
+  .bt-row-filter .bt-filter-scopes {height:clamp(78px,19dvh,136px)}
+  .bt-row-filter .bt-filter-scopes + .bt-filter-list {height:clamp(84px,56dvh - 161px,215px)}
+}

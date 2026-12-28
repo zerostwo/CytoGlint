@@ -1,0 +1,45 @@
+/* Share the analysis workspace's colors with Files, startup, and body portals.
+   Keep action text and filled controls darker than the small blue indicators. */
+:root {
+  --ff-bar:24px;
+  --ff-paper:#fff;
+  --ff-chrome:#f6f8fa;
+  --ff-head:#eff2f6;
+  --ff-ink:#162231;
+  --ff-muted:#546478;
+  --ff-hair:#bec8d5;
+  --ff-blue:#077af4;
+  --ff-active:#dfedff;
+  --ff-desk:#e6eaf0;
+  --ff-accent:#0759aa;
+  --ff-fill:#075fbd;
+  --ff-fill-hover:#034d9b;
+  --ff-focus:#086acf;
+  --ff-edge:#818fa0;
+  --ff-divider:#d9e0e8;
+  --ff-danger:#a22920;
+  --ff-danger-bg:#fff0ed;
+  --ff-popup-shadow:0 6px 22px #10213920,0 1px 3px #10213914;
+}
+@media screen {
+  body:has(:is(.ff-studio,.ff-library-host)[data-theme=dark]), .ff-library-host[data-theme=dark] {
+    --ff-paper:#22272e;
+    --ff-chrome:#282e36;
+    --ff-head:#303741;
+    --ff-ink:#edf2f9;
+    --ff-muted:#a9bbcf;
+    --ff-hair:#495260;
+    --ff-blue:#61acff;
+    --ff-active:#24466a;
+    --ff-desk:#161b21;
+    --ff-accent:#92c7ff;
+    --ff-fill:#0865c6;
+    --ff-fill-hover:#0756a9;
+    --ff-focus:#84bdff;
+    --ff-edge:#8292a5;
+    --ff-divider:#404956;
+    --ff-danger:#ffb4ab;
+    --ff-danger-bg:#532d30;
+    --ff-popup-shadow:0 5px 24px #080c1480;
+  }
+}

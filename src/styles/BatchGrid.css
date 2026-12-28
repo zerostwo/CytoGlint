@@ -1,0 +1,267 @@
+.bt-dialog .bt-grid-body {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+.bt-dialog .bt-grid-body .bt-scroll {
+  flex: 1;
+  min-width: 0;
+  max-height: max(150px, min(57vh, 100dvh - 318px));
+  user-select: none;
+  outline-offset: -1px;
+}
+.bt-dialog :is(.bt-multi, .bt-formula, .bt-columns) ~ .bt-grid-body article.bt-scroll {
+  max-height: max(125px, min(44vh, 100dvh - 415px));
+}
+.bt-dialog .bt-grid-body .bt-scroll tbody td[data-bt-col] {
+  cursor: cell;
+}
+.bt-dialog .bt-grid-body .bt-scroll :is(th, td):first-child {
+  width: auto;
+  min-width: 52px;
+  z-index: 1;
+}
+.bt-dialog .bt-grid-body .bt-scroll thead th:first-child {
+  z-index: 3;
+}
+.bt-dialog .bt-grid-body .bt-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.bt-dialog .bt-grid-body .bt-scroll th button {
+  position: relative;
+  cursor: grab;
+  min-height: 23px;
+}
+.bt-dialog .bt-grid-body .bt-scroll th button::before {
+  content: "";
+  position: absolute;
+  inset: -3px -4px 50%;
+  cursor: s-resize;
+}
+.bt-dialog .bt-grid-body .bt-scroll th:hover button::before {
+  border-top: 2px solid var(--ff-action);
+}
+.bt-dialog .bt-grid-body .bt-scroll :is(td, th)[data-bt-selected="true"] {
+  background: #d7e9fb;
+  color: #073b63;
+  box-shadow: inset 0 0 0 1px #8eb7d9;
+}
+.bt-dialog .bt-grid-body .bt-scroll :is(th, .bt-row-label)[data-bt-selected="true"] {
+  background: #bddbf6;
+}
+.bt-dialog .bt-scroll .bt-row-label {
+  padding-inline: 3px;
+  cursor: e-resize;
+  white-space: nowrap;
+}
+.bt-dialog .bt-scroll .bt-row-label span {
+  display: inline-block;
+  min-width: 24px;
+  text-align: center;
+  color: #466685;
+  font-size: 11px;
+}
+.bt-dialog .bt-grid-tools {
+  border-block: 1px solid var(--ff-border);
+  padding: 3px 0;
+  min-height: 29px;
+}
+.bt-dialog .bt-multi {
+  padding: 5px;
+  background: var(--ff-header);
+  border: 1px solid var(--ff-border);
+}
+.bt-dialog .bt-multi label {
+  display: grid;
+  gap: 2px;
+}
+.bt-dialog .bt-multi select[multiple] {
+  height: 78px;
+  min-width: 140px;
+  padding: 1px;
+  background-image: none;
+  appearance: auto;
+}
+.bt-dialog .bt-multi select[multiple] option {
+  padding: 2px 5px;
+}
+.bt-dialog .bt-multi small {
+  display: block;
+  max-width: 240px;
+}
+.bt-dialog .bt-sources {
+  display: flex;
+  flex-direction: column;
+  background: #f6f9fc;
+  border: 1px solid var(--ff-border);
+  padding: 5px;
+  gap: 4px;
+  width: 190px;
+  max-width: 35%;
+  min-height: 245px;
+}
+.bt-dialog .bt-sources > div:first-child {
+  display: flex;
+  gap: 4px;
+}
+.bt-dialog .bt-sources input[type="search"] {
+  width: 100%;
+}
+.bt-dialog .bt-item-list {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  height: 0;
+}
+.bt-dialog .bt-item-list summary {
+  cursor: pointer;
+  background: var(--ff-header);
+  font-weight: 600;
+  padding: 3px;
+}
+.bt-dialog .bt-item-list details > div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.bt-dialog .bt-item-list details button {
+  min-height: 22px;
+  padding: 2px 4px;
+  overflow: hidden;
+}
+.bt-dialog .bt-item-list details button[draggable] {
+  cursor: grab;
+  display: block;
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 0;
+}
+.bt-dialog .bt-item-list details button[draggable]:hover {
+  background: var(--ff-hover);
+}
+.bt-dialog .bt-grid-tools button[aria-expanded="true"] {
+  background: var(--ff-header);
+  border-color: var(--ff-action);
+}
+
+/* Keep the grid still while changing the selection or its dimensions. */
+.bt-dialog .bt-grid-tools .bt-range-info {
+  display: flex;
+  flex: 1 0 116px;
+  justify-content: flex-end;
+  gap: 4px;
+  align-items: center;
+  min-height: 24px;
+  min-width: 0;
+}
+.bt-dialog .bt-range-info small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-dialog .bt-range-info small[aria-live] {
+  color: var(--ff-action);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bt-dialog .bt-range-info button {
+  padding: 1px 4px;
+  min-height: 21px;
+}
+.bt-dialog:not([data-table-dock]) .bt-grid-tools .bt-remove-range {
+  min-width: 10em;
+}
+.bt-dialog .bt-grid-body .bt-scroll td[data-bt-focus="true"] {
+  outline: 2px solid var(--ff-action);
+  outline-offset: -2px;
+}
+.bt-dialog .bt-scroll[data-selecting] {
+  cursor: cell;
+}
+.bt-dialog dialog.bt-manual label {
+  display: block;
+}
+@media (max-width: 900px) {
+  .bt-dialog .bt-grid-tools .bt-range-label { display: none; }
+  .bt-dialog:not([data-table-dock]) .bt-grid-tools .bt-remove-range {
+    min-width: 0;
+  }
+}
+@media (max-width: 600px) {
+  .bt-dialog .bt-grid-tools .bt-multi-label { display: none; }
+  .bt-dialog .bt-grid-tools button { padding-inline: 4px; }
+  .bt-dialog .bt-table-filters > button:not(.bt-options) { padding-inline: 4px; }
+  .bt-dialog .bt-table-filters > .bt-gap { display: none; }
+  .bt-dialog .bt-grid-tools > button { min-width: 24px; justify-content: center; }
+  .bt-dialog .bt-range-info > small:not([aria-live]) { font-size: 10.5px; }
+  .bt-dialog .bt-grid-body + .bt-tools > small:last-child { display: none; }
+  .bt-dialog .bt-grid-tools .bt-range-info { flex-basis: 98px; }
+  .bt-dialog .bt-grid-body article.bt-scroll {
+    max-height: max(145px, 100dvh - 452px);
+  }
+}
+
+.bt-dialog .bt-csv {
+  display: inline-flex;
+  align-items: stretch;
+}
+.bt-dialog .bt-csv > button {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.bt-dialog .bt-csv > select.bt-csv-options {
+  width: 20px;
+  min-width: 0;
+  padding-inline: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  margin-left: -1px;
+  text-indent: -9999px;
+  background-position: center;
+  cursor: pointer;
+}
+.bt-dialog .bt-csv-options option {
+  text-indent: 0;
+}
+
+/* The menu is mounted inside the modal or docked table so native dialog
+   focus containment and the host's palette continue to apply. */
+.bt-dialog > .gm-menu:has(> .bt-cell-menu) {
+  display: block;
+  margin: 0;
+  background: var(--ff-paper,#fff);
+  color: var(--ff-ink,var(--ff-text));
+  border-color: var(--ff-hair,var(--ff-border));
+}
+.bt-dialog .bt-cell-menu {min-width: min(216px, 83vw)}
+.bt-dialog .bt-cell-menu strong {
+  display: block;
+  color: var(--ff-muted,#546478);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.bt-dialog .bt-cell-menu hr {border-color: var(--ff-hair,var(--ff-border))}
+.bt-dialog .gm-menu .bt-cell-menu button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 15px minmax(0,1fr) auto;
+  padding: 2px 7px;
+  min-height: 25px;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.bt-dialog .gm-menu .bt-cell-menu button:enabled:is(:hover,:focus-visible) {
+  background: var(--ff-active,#dfedff);
+  color: inherit;
+}
+.bt-dialog .bt-cell-menu button svg {color: var(--ff-blue,#077af4)}
+.bt-dialog .bt-cell-menu kbd {font: inherit;font-size: 11px;color: var(--ff-muted,#546478)}

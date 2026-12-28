@@ -1,0 +1,550 @@
+dialog.ff-preferences.fcs-import {
+  --fi-paper: var(--ff-paper, #fff);
+  --fi-band: var(--ff-chrome, #f6f8fa);
+  --fi-head: var(--ff-head, #eff2f6);
+  --ink: var(--ff-ink, #162231);
+  --rule: var(--ff-hair, #bec8d5);
+  --fi-muted: var(--ff-muted, #546478);
+  --fi-accent: var(--ff-blue, #077af4);
+  --fi-hover: var(--ff-active, #dfedff);
+  --fi-line: color-mix(in srgb, var(--rule) 51%, var(--fi-paper));
+  --fi-selected: color-mix(in srgb, var(--fi-hover) 60%, var(--fi-paper));
+  --sea: color-mix(in srgb, var(--fi-accent) 82%, var(--ink));
+  --fi-warn: #884500;
+  --fi-danger: #a43129;
+  --fi-warn-bg: #fff5de;
+  --fi-danger-bg: #fff0ee;
+  --fi-on-accent: #fff;
+  color-scheme: light;
+  background: var(--fi-paper);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  box-shadow: 0 12px 38px #101d3238;
+  overscroll-behavior: contain;
+  width: min(864px, 96vw);
+  max-height: 94dvh;
+  overflow: auto;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+:is(.ff-library-host, .workbench.hosted.ff-studio)[data-theme=dark] dialog.fcs-import {
+  color-scheme: dark;
+  --sea: var(--fi-accent);
+  --fi-warn: #ffd18c;
+  --fi-danger: #ffac9c;
+  --fi-warn-bg: #423323;
+  --fi-danger-bg: #492b30;
+  --fi-on-accent: #101821;
+}
+dialog.ff-preferences.fcs-import > :is(header, footer) {
+  background: var(--fi-band);
+  border-color: var(--rule);
+  padding: 4px 9px;
+  color: var(--ink);
+  position: sticky;
+  z-index: 4;
+  gap: 6px;
+}
+dialog.fcs-import > header {
+  top: 0;
+}
+dialog.fcs-import > footer {
+  bottom: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+dialog.ff-preferences.fcs-import > header button {
+  border-radius: 3px;
+  color: var(--fi-muted);
+}
+dialog.ff-preferences.fcs-import > footer button {
+  min-height: 24px;
+  padding: 2px 12px;
+  align-items: center;
+  justify-content: center;
+  background: var(--sea);
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--fi-on-accent);
+}
+dialog.ff-preferences.fcs-import > footer button:last-child:hover:enabled {
+  background: color-mix(in srgb, var(--sea) 88%, var(--ink));
+}
+dialog.fcs-import #fi-precision {
+  flex: 1 0 100%;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.4;
+}
+dialog.fcs-import > footer > span {
+  color: var(--fi-muted);
+  margin-right: auto;
+  flex: 1 1 240px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+dialog.ff-preferences.fcs-import > footer button.secondary {
+  background: var(--fi-paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 3px 12px;
+}
+dialog.ff-preferences.fcs-import button:disabled {
+  background: var(--fi-band);
+  color: var(--fi-muted);
+  border-color: var(--rule);
+  opacity: .68;
+  cursor: not-allowed;
+}
+dialog.fcs-import :is(button, input, select):focus-visible {
+  outline: 2px solid var(--fi-accent);
+  outline-offset: -2px;
+}
+dialog.fcs-import input::placeholder {
+  color: var(--fi-muted);
+}
+.fcs-import fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.fcs-import .fi-source,
+.fcs-import .fi-pickers,
+.fcs-import .fi-list-tools,
+.fcs-import .fi-list-tools > div,
+.fcs-import .fi-report,
+.fcs-import .fi-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fcs-import .fi-source,
+.fcs-import .fi-list-tools,
+.fcs-import .fi-report,
+.fcs-import .fi-progress {
+  padding: 5px 9px;
+  color: var(--fi-muted);
+  border-top: 1px solid var(--rule);
+  background: var(--fi-band);
+}
+.fcs-import .fi-source {
+  padding: 5px 9px;
+  border-top: 0;
+  border-bottom: 1px solid var(--rule);
+  gap: 6px;
+}
+.fcs-import .fi-path {
+  margin-right: auto;
+  min-width: 0;
+  flex: 1 1 68px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fcs-import .fi-path:empty { flex-basis: 0; }
+dialog.fcs-import .sample-lot-row {
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  background: none;
+  max-width: 100%;
+}
+dialog.fcs-import .sample-lot-row em { color: var(--fi-warn); }
+dialog.fcs-import .sample-lot-row small { color: var(--fi-muted); }
+.fcs-import .sample-lot-row:has(label) {
+  flex-basis: 100%;
+  border-top: 1px solid var(--rule);
+  padding-top: 4px;
+}
+.fcs-import .fi-compact-file { display: none; }
+.fcs-import .fi-outside {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--fi-warn);
+}
+.fcs-import .fi-only { font-weight: 600; }
+.fcs-import .fi-table td label {
+  display: block;
+  cursor: pointer;
+}
+.fcs-import .fi-table td:has(input:disabled) + td label { cursor: default; }
+.fcs-import .fi-table input { scroll-margin-block: 32px 4px; }
+.fcs-import .fi-drop {
+  margin: 8px 9px 2px;
+  padding: 14px 8px;
+  text-align: center;
+  background: var(--fi-band);
+  color: var(--ink);
+  border: 1px dashed var(--rule);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fcs-import .fi-drop svg { color: var(--sea); }
+.fcs-import .fi-drop small {
+  font-size: 11px;
+  color: var(--fi-muted);
+}
+.fcs-import .fi-source input[hidden] {
+  display: none;
+}
+dialog.fcs-import[data-drag] .fi-drop,
+dialog.fcs-import[data-drag] .fi-source {
+  background: var(--fi-hover);
+  outline: 1px dashed var(--fi-accent);
+  outline-offset: -3px;
+}
+dialog.fcs-import button.lot-open,
+.fcs-import .fi-action,
+.fcs-import :is(.fi-destination, .fi-list-tools) :is(select, input:not([type='checkbox'])) {
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  padding: 2px 6px;
+  height: 23px;
+  background: var(--fi-paper);
+  color: var(--ink);
+  font: inherit;
+}
+.fcs-import button.fi-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fcs-import button.fi-action.fi-preferred {
+  border-color: var(--fi-accent);
+  background: var(--fi-hover);
+  color: var(--sea);
+  font-weight: 600;
+}
+dialog.ff-preferences.fcs-import > header button:hover:enabled,
+dialog.ff-preferences.fcs-import button:is(.fi-action, .lot-open):hover:enabled,
+dialog.ff-preferences.fcs-import footer button.secondary:hover:enabled {
+  border-color: var(--fi-accent);
+  background: var(--fi-hover);
+  color: var(--sea);
+}
+.fcs-import .fi-destination {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 9px;
+  padding: 5px 9px;
+}
+.fcs-import .fi-destination label,
+.fcs-import .fi-list-tools label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font: inherit;
+}
+.fcs-import .fi-destination :is(select, input:not([type='checkbox'])),
+.fcs-import .fi-list-tools input[type='search'] {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+}
+.fcs-import .fi-destination .fi-structure {
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+}
+.fcs-import .fi-destination:has(.fi-source-folder) .fi-structure {
+  grid-column: 1 / span 2;
+}
+.fcs-import .fi-source-folder select {
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.fcs-import .fi-table tr[data-disabled='false'] :is(td, label) {
+  cursor: pointer;
+}
+.fcs-import .fi-destination .fi-structure span,
+.fcs-import .fi-note {
+  color: var(--fi-muted);
+  white-space: normal;
+  align-self: center;
+  font-size: 11px;
+}
+dialog.ff-preferences.fcs-import input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--fi-accent);
+}
+.fcs-import .fi-list-tools,
+.fcs-import .fi-report {
+  gap: 4px 9px;
+  font-size: 11.5px;
+}
+.fcs-import .fi-list-tools label {
+  flex: 1 1 176px;
+  max-width: 270px;
+}
+.fcs-import .fi-list-tools > div {
+  margin-left: auto;
+}
+.fcs-import .fi-list-tools button.fi-action {
+  padding: 2px 4px;
+}
+.fcs-import .fi-table {
+  max-height: clamp(95px, min(45dvh, 100dvh - 290px), 410px);
+  overflow: auto;
+  border-top: 1px solid var(--rule);
+  scrollbar-gutter: stable;
+}
+.fcs-import .fi-table table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.fcs-import .fi-table :is(th, td) {
+  font-size: 11.5px;
+  padding: 3px 6px;
+  color: var(--ink);
+  line-height: 1.35;
+  background: var(--fi-paper);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 0;
+  border-right: 1px solid var(--fi-line);
+  border-bottom: 1px solid var(--fi-line);
+}
+.fcs-import .fi-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--fi-head);
+  border-bottom-color: var(--rule);
+  font-weight: 600;
+}
+.fcs-import .fi-table :is(th, td):first-child {
+  width: 32px;
+  text-align: center;
+}
+.fcs-import .fi-table th:nth-child(2) {
+  width: 32%;
+}
+.fcs-import .fi-table th:nth-child(3) {
+  width: 48px;
+}
+.fcs-import .fi-table :is(th, td):is(:nth-child(4), :nth-child(5)) {
+  width: 86px;
+  text-align: right;
+  white-space: normal;
+}
+.fcs-import .fi-table tr[data-selected='true'] td {
+  background: var(--fi-selected);
+}
+.fcs-import .fi-table tr[data-selected='true'] td:first-child {
+  box-shadow: inset 3px 0 var(--fi-accent);
+}
+.fcs-import .fi-table tbody tr[data-disabled='true'] td {
+  color: var(--fi-muted);
+  background: var(--fi-band);
+}
+.fcs-import .fi-table tbody tr[data-disabled='false']:is(:hover, :focus-within) td {
+  background: var(--fi-hover);
+}
+.fcs-import .fi-progress progress {
+  flex: 1;
+  accent-color: var(--fi-accent);
+}
+.fcs-import .fi-report {
+  background: var(--fi-paper);
+}
+.fcs-import .fi-report > span:first-child {
+  font-weight: 600;
+  color: var(--sea);
+}
+.fcs-import .fi-alert,
+.fcs-import .fi-rename {
+  color: var(--fi-warn);
+}
+.fcs-import > :is(.fi-alert, .fi-error) {
+  margin: 0;
+  padding: 5px 9px;
+  background: var(--fi-warn-bg);
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+}
+.fcs-import .fi-table tbody tr[data-disabled=true] .fi-alert {
+  color: var(--fi-danger);
+}
+.fcs-import > .fi-error {
+  color: var(--fi-danger);
+  background: var(--fi-danger-bg);
+}
+@media (max-width: 740px) {
+  .fcs-import .fi-destination {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fcs-import .fi-destination:has(.fi-source-folder) .fi-structure,
+  .fcs-import .fi-destination .fi-source-folder,
+  .fcs-import .fi-destination > :nth-child(3) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 540px) {
+  .fcs-import .fi-destination {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fcs-import .fi-table {
+    max-height: clamp(100px, 100dvh - 410px, 40dvh);
+    scrollbar-gutter: auto;
+  }
+  .fcs-import .fi-table :is(td,th) { padding: 3px; font-size: 11px; }
+  .fcs-import .fi-table :is(td,th):first-child { width: 23px; }
+  .fcs-import .fi-table :is(td,th):nth-child(2) { width: 38%; }
+  .fcs-import .fi-table :is(td,th):is(:nth-child(3),:nth-child(5)) { display: none; }
+  .fcs-import .fi-table :is(td,th):nth-child(4) { width: 85px; }
+  .fcs-import .fi-compact-file { display:block; color:var(--fi-muted); font-size: 10px; white-space: nowrap; }
+  .fcs-import .fi-drop { gap: 4px; padding-block: 10px; }
+  .fcs-import .fi-source .fi-pickers { flex: 1 1 auto; }
+  .fcs-import .fi-source .fi-action { gap: 3px; padding-inline: 4px; }
+  .fcs-import .fi-list-tools .fi-outside { gap: 3px; }
+  dialog.ff-preferences.fcs-import > footer button { padding-inline: 8px; }
+  .fcs-import .fi-path:not(:empty) { order: 1; flex-basis: 100%; }
+  dialog.fcs-import > footer > span { flex-basis: 110px; }
+  .fcs-import .fi-list-tools label { flex-basis: 116px; }
+  .fcs-import .fi-list-tools { gap: 3px 5px; }
+  .fcs-import .fi-list-tools > div { margin-left: 0; }
+  .fcs-import .fi-destination { gap: 4px; }
+}
+.fcs-import > .fi-error button.fi-action {
+  margin: 0 0 0 8px;
+  height: 22px;
+}
+
+.fcs-import .fi-destination .fi-automatic {
+  grid-column: 1 / -1;
+}
+.fcs-import .fi-automatic select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+dialog.fcs-import .fi-inherit {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin-right:auto;
+  color:var(--ink);
+  min-width:0;
+  font-size:12px;
+  white-space:nowrap;
+}
+dialog.fcs-import .fi-inherit b {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:min(225px,30vw);
+}
+dialog.fcs-import .fi-inherit input {accent-color:var(--fi-accent)}
+
+/* Keep the file and leaf directory visible when the source path is long. */
+.fcs-import .fi-name,
+.fcs-import .fi-table .fi-name label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+.fcs-import .fi-table .fi-name label {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+  color: inherit;
+}
+.fcs-import .fi-prefix {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fi-muted);
+}
+.fcs-import .fi-filename {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+dialog.fcs-import .fi-table button.fi-toggle-path {
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  margin: -2px 2px -2px -3px;
+  width: 18px;
+  height: 19px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fi-muted);
+  border-radius: 2px;
+  padding: 0;
+  flex: none;
+  scroll-margin-top: 32px;
+}
+dialog.fcs-import .fi-table button.fi-toggle-path:is(:hover,[aria-expanded="true"]):enabled {
+  background: var(--fi-hover);
+  color: var(--sea);
+  border-color: var(--rule);
+}
+.fcs-import .fi-table tr.fi-details td {
+  width: auto;
+  text-align: left;
+  background: var(--fi-band);
+  padding: 5px 10px;
+  user-select: text;
+}
+.fcs-import .fi-details div {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 5px;
+}
+.fcs-import .fi-details b { color: var(--fi-muted); font-weight: 500; }
+@media (max-width: 540px) {
+  .fcs-import .fi-destination .fi-structure span { display: none; }
+  .fcs-import .fi-table .fi-name label {
+    flex-direction: column-reverse;
+    align-items: start;
+  }
+  .fcs-import .fi-prefix { max-width: 100%; font-size: 10px; }
+  .fcs-import .fi-table :is(td, th):nth-child(4) { width: 78px; }
+  .fcs-import .fi-destination:has(.fi-structure) {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+  }
+  .fcs-import .fi-destination:has(.fi-structure) > label:not(.fi-structure, .fi-source-folder) {
+    grid-column: 1 / -1;
+  }
+  .fcs-import .fi-destination:has(.fi-source-folder) .fi-structure { grid-column: 1; }
+  .fcs-import .fi-destination:has(.fi-structure) .fi-source-folder { grid-column: 2; }
+  .fcs-import .fi-details div { grid-template-columns: 66px 1fr; }
+  .fcs-import .fi-source .fi-path:not(:empty) {
+    order: 0;
+    flex: 1 1 46px;
+    font-size: 11px;
+  }
+  .fcs-import .fi-source .fi-pickers { flex-basis: 100%; }
+  .fcs-import .fi-source .fi-pickers button { justify-content:center; flex:1; }
+  dialog.fcs-import .fi-error button.fi-skip-deep {
+    margin: 3px 0 0;
+    display: flex;
+    height: auto;
+    min-height: 22px;
+    white-space: normal;
+    text-align: left;
+  }
+}
+.fcs-import .fi-name[data-full] label { flex-wrap: wrap; }
+.fcs-import .fi-name[data-full] .fi-prefix { white-space: normal; overflow: visible; }

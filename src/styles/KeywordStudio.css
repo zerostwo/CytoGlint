@@ -1,0 +1,295 @@
+/* These secondary dialogs live in body portals outside the studio. */
+body > dialog:is(.keyword-picker, .stat-keywords, .pm-work:has(>header .pm-work-pages)) {
+  --ff-paper: #fff;
+  --ff-chrome: #f6f8fa;
+  --ff-head: #eff2f6;
+  --ff-ink: #162231;
+  --ff-muted: #546478;
+  --ff-hair: #bec8d5;
+  --ff-blue: #077af4;
+  --ff-active: #dfedff;
+}
+body:has(.ff-studio[data-theme=dark]) > dialog:is(.keyword-picker, .stat-keywords, .pm-work:has(>header .pm-work-pages)) {
+  --ff-paper: #22272e;
+  --ff-chrome: #282e36;
+  --ff-head: #303741;
+  --ff-ink: #edf2f9;
+  --ff-muted: #a9bbcf;
+  --ff-hair: #495260;
+  --ff-blue: #61acff;
+  --ff-active: #24466a;
+}
+body:has(.ff-studio[data-theme=dark]) dialog:is([data-keyword-editor], .keyword-picker, .stat-keywords) {
+  color-scheme: dark;
+  --kw-error: #ffb393;
+  --kw-ok: #254c44;
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords) {
+  --ink: var(--ff-ink);
+  --rule: var(--ff-hair);
+  --sea: var(--ff-blue);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  background: var(--ff-paper);
+  font-variant-numeric: tabular-nums;
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(header,footer,aside,nav,.sd-tools,.kp-tools,.kp-pages,.kp-create,.sk-tools,.sk-target) {
+  background: var(--ff-chrome);
+  border-color: var(--ff-hair);
+  color: var(--ff-ink);
+  gap: 4px;
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(:disabled,small,.kp-empty,.sd-empty,p,.sk-coverage,.sk-target span,header span) {
+  color: var(--ff-muted);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(input:not([type=checkbox],[type=radio]),select,textarea,.kp-search,button:not(td button),.kg-scroll,.kg-menu) {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords) header button {
+  background: transparent;
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(footer > button:not(.secondary,.sk-secondary),.sd-tools .sd-save:enabled) {
+  background: var(--ff-blue);
+  border-color: var(--ff-blue);
+  color: var(--ff-paper);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(input[type=checkbox],input[type=radio]) { accent-color: var(--ff-blue) }
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(button:enabled:hover,button[aria-pressed=true],aside label:has(input:checked)) {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+  border-color: var(--ff-hair);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(button[aria-pressed=true],.kg-head[aria-selected=true]) {
+  box-shadow: inset 0 -2px var(--ff-blue);
+  border-color: var(--ff-hair);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(button,input,textarea,select,.kg-head,.kg-cell):focus-visible {
+  outline: 2px solid var(--ff-blue);
+  outline-offset: -2px;
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is([role=alert],[data-error=true]) { color: var(--kw-error,#913414) }
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is([aria-invalid=true],[data-suggested=true]) {
+  outline-color: var(--kw-error,#913414);
+  border-color: var(--kw-error,#913414);
+}
+dialog.ff-preferences.keyword-picker input[data-suggested=true] {
+  border-color: var(--ff-blue);
+  outline-color: var(--ff-blue);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(table td,table th,aside label,.kg-scroll .kg-table th,.kg-scroll .kg-table td,.sd-table td) {
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(table th,table th[data-statistic],table tr[data-local=true] th) {
+  background: var(--ff-head);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(table tbody tr:nth-child(even) td,.kg-table tr td:first-child) {
+  background: var(--ff-chrome);
+}
+dialog.ff-preferences:is([data-keyword-editor], .keyword-picker, .stat-keywords)
+  :is(table tbody tr:hover td,table tbody tr:has(input:checked) td,table th.kg-head[aria-selected=true],.kg-table td.kg-cell[data-selected=true]) {
+  background: var(--ff-active);
+}
+dialog.ff-preferences[data-keyword-editor] .kg-table tr td.kg-cell[data-pasted=true] {
+  background: var(--kw-ok,#cdf2e1);
+}
+dialog.ff-preferences[data-keyword-editor] .kg-head { cursor: pointer }
+dialog.ff-preferences[data-keyword-editor] .kg-head[data-statistic] > span { color: var(--ff-blue) }
+dialog.ff-preferences[data-keyword-editor] footer > span { overflow-wrap: anywhere; min-width: 0 }
+dialog.ff-preferences.stat-keywords .sk-tools {
+  display: flex;
+  align-items: center;
+  padding: 4px 7px;
+  border-bottom: 1px solid var(--ff-hair);
+}
+dialog.ff-preferences.stat-keywords .sk-tools > label,
+dialog.ff-preferences.stat-keywords .sk-tools > button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--ff-ink);
+  border-radius: 2px;
+  border: 1px solid var(--ff-hair);
+  background: var(--ff-paper);
+}
+dialog.ff-preferences.stat-keywords .sk-tools > button { cursor: pointer }
+dialog.ff-preferences.stat-keywords .sk-tools > button:disabled { opacity: .55; cursor: default }
+dialog.ff-preferences.stat-keywords .sk-tools > label { min-width: 0; flex: 1 }
+dialog.ff-preferences.stat-keywords .sk-tools input[type=search] {
+  border: 0;
+  width: 100%;
+  height: 19px;
+  padding: 0;
+  min-width: 0;
+  font: inherit;
+}
+dialog.ff-preferences.stat-keywords .sk-count { text-align: center; width: 92px }
+dialog.ff-preferences.stat-keywords table tr > :is(td,th) { padding: 3px 6px }
+dialog.ff-preferences.stat-keywords { max-height: 94dvh; overflow: auto }
+dialog.ff-preferences.stat-keywords section { min-height: 90px; overscroll-behavior: contain }
+dialog.ff-preferences.stat-keywords thead th { z-index: 1 }
+@media(max-width: 520px) {
+  dialog.ff-preferences.stat-keywords .sk-count { width: 68px }
+  dialog.ff-preferences.keyword-picker .kp-create span { flex-wrap: wrap }
+  dialog.ff-preferences.keyword-picker[data-mode=library] .kp-list table { min-width: 0 }
+  dialog.ff-preferences[data-keyword-editor] :is(nav, .sd-tools) { padding: 3px 5px; gap: 3px }
+  dialog.ff-preferences[data-keyword-editor] nav button { padding-inline: 5px }
+  dialog.ff-preferences[data-keyword-editor] .sd-working .sd-grow { flex-basis: 100%; line-height: 14px }
+  dialog.ff-preferences[data-keyword-editor] .sd-tools button { padding-inline: 5px }
+}
+
+dialog.ff-preferences[data-keyword-editor] .kg-scroll .kg-table td textarea,
+dialog.ff-preferences[data-keyword-editor] .gm-menu {
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+}
+dialog.ff-preferences[data-keyword-editor] .gm-menu kbd,
+dialog.ff-preferences[data-keyword-editor] .kg-menu kbd {
+  color: var(--ff-muted);
+}
+dialog.ff-preferences[data-keyword-editor] .gm-menu button:focus-visible {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+}
+dialog.ff-preferences:is(.stat-keywords, .keyword-picker) input::placeholder {
+  color: var(--ff-muted);
+  opacity: 1;
+}
+@media(max-width: 475px) {
+  dialog.ff-preferences.keyword-picker[data-mode=read] .kp-list table {
+    min-width: 0;
+  }
+  dialog.ff-preferences.keyword-picker[data-mode=read] .kp-list :is(th,td) {
+    padding-inline: 3px;
+  }
+  dialog.ff-preferences.keyword-picker[data-mode=read] .kp-list th:first-child { width: 23px }
+  dialog.ff-preferences.keyword-picker[data-mode=read] .kp-list th:last-child { width: 30% }
+  dialog.ff-preferences.keyword-picker[data-mode=read] .kp-preview { padding-inline: 3px }
+  dialog.ff-preferences[data-keyword-editor] nav {
+    display: grid;
+    grid-template-columns: minmax(0,.86fr) minmax(0,1.7fr) minmax(0,1fr);
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  dialog.ff-preferences[data-keyword-editor] nav button {
+    white-space: normal;
+    line-height: 1.15;
+    justify-content: center;
+    padding: 2px 1px;
+  }
+  dialog.ff-preferences[data-keyword-editor] main > .sd-tools {
+    flex-shrink: 0;
+  }
+  dialog.ff-preferences[data-keyword-editor] .sd-working {
+    display: flex;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  dialog.ff-preferences[data-keyword-editor] .sd-body main:has(.sd-key-form) {
+    overflow-y: auto;
+  }
+  dialog.ff-preferences[data-keyword-editor] .sd-body main:has(.sd-key-form) .kg-scroll {
+    min-height: 80px;
+  }
+  dialog.ff-preferences.stat-keywords .sk-count {
+    width: 72px;
+    white-space: normal;
+  }
+}
+
+/* Keep the Work List pages consistent while preserving plate symbols and
+   wells with events. Other plate dialogs use a different header. */
+body:has(.ff-studio[data-theme=dark]) > dialog.pm-work:has(> header .pm-work-pages) {
+  --kw-error: #ffb393;
+  --ff-header: var(--ff-head);
+  --ff-text: var(--ff-ink);
+  --ff-border: var(--ff-hair);
+  --ff-action: var(--ff-blue);
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  color-scheme: dark;
+}
+dialog.pm-work:has(> header .pm-work-pages) {
+  & > header, & > .pm-row-menu { background: var(--ff-head) }
+  & > header button, & > .pm-row-menu button[data-row-command],
+  & > fieldset .kg-menu, & > fieldset .kg-scroll,
+  & > fieldset :is(select,input:not([type=checkbox]),textarea,button:not(.pm-grid button)) {
+    background: var(--ff-paper);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+  & > fieldset .pm-list :is(th,td) { color: var(--ff-ink); border-color: var(--ff-hair) }
+  & > fieldset .pm-list th { background: var(--ff-head) }
+  & > fieldset .kg-table td:nth-child(2) { background: var(--ff-chrome) }
+  & > fieldset .pm-list td b, & > fieldset .pm-filter b { color: var(--ff-ink) }
+  & > fieldset .pm-list :is(p,tr[data-work-empty]) { color: var(--ff-muted) }
+  & > fieldset .pm-list tr[data-work-anchor] { background: var(--ff-chrome); color: var(--ff-muted) }
+  & > .pm-row-menu button[data-row-command=delete]:enabled,
+  & > fieldset button[data-plan-action=remove]:enabled { color: var(--kw-error,#913414) }
+  & > fieldset .pm-list tr[aria-selected=false] td,
+  & > fieldset :is(small,kbd,footer span:not([data-error=true])), & > .pm-row-menu kbd {
+    color: var(--ff-muted);
+  }
+  & > fieldset .pm-scroll .pm-grid button.well-head,
+  & > fieldset .pm-scroll .pm-grid button[data-empty=true]:not([data-plan-id],[data-invalid=true]) {
+    background: var(--ff-chrome); color: var(--ff-muted); border-color: var(--ff-hair);
+  }
+  & > fieldset .pm-list :is(tr[aria-selected=true], td[data-work-cell]:hover,td[data-selected=true],td[data-name-selected=true]),
+  & > header button[aria-pressed=true],
+  & > fieldset button:not(.pm-grid button)[aria-pressed=true],
+  & > :is(header,fieldset,.pm-row-menu) button:not(.pm-grid button):enabled:is(:hover,:focus-visible) {
+    color: var(--ff-ink); background: var(--ff-active);
+  }
+  & > fieldset footer .pm-confirm:enabled { color: var(--ff-paper); background: var(--ff-blue) }
+  & > fieldset .pm-work-templates svg { color: var(--ff-blue) }
+  & > fieldset .pm-list td:is([data-pasted=true],[data-name-pasted=true],[data-changed=true]) {
+    background: #d7f1e9; color: #005a55;
+  }
+  & > fieldset :is(.kg-alert,footer span[data-error=true]) { color: var(--kw-error,#913414) }
+  & > fieldset input[type=checkbox] { accent-color: var(--ff-blue) }
+  & > fieldset .pm-list .kg-cell textarea { margin: 0; height: 100% }
+  & > fieldset.pm-parameters.pm-list {
+    & table :is(td,th) { color:var(--ff-ink); border-color:var(--ff-hair) }
+    & table thead th { background:var(--ff-head) }
+    & table tbody th { background:var(--ff-chrome) }
+    & table tbody tr[aria-selected=false] td {color:var(--ff-muted)}
+    & table tbody tr:is(:hover,[aria-selected=true]) {background:var(--ff-active)}
+    & table td[data-unavailable=true] {background:var(--ff-chrome); color:var(--kw-error,#8e4a05)}
+    & table td b {color:var(--ff-ink)}
+  }
+  & > fieldset input::placeholder { color:var(--ff-muted); opacity:1 }
+  & > fieldset footer { flex-wrap: wrap }
+}
+
+@media(max-width: 500px) {
+  dialog.pm-work:has(> header .pm-work-pages) > header {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    gap: 2px 4px;
+  }
+  dialog.pm-work:has(> header .pm-work-pages) .pm-work-pages {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+}

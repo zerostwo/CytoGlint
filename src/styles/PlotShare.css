@@ -1,0 +1,140 @@
+.workbench.hosted .ff-tools > .tool-pair {
+  display:inline-flex;
+  align-items:center;
+  flex:none;
+  gap:0;
+}
+.workbench.hosted .ff-tools .tool-pair > button:is(.plot-copy-more,.analysis-more) {
+  flex:0 0 16px;
+  min-width:16px;
+  padding:0;
+  justify-content:center;
+}
+.hosted .ff-tools .tool-pair > .plot-copy-more[aria-expanded="true"] {
+  background: #dbeaf7;
+  color: #095887;
+  border-color: #bdd3e5;
+}
+.plot-share-menu {
+  position: fixed;
+  z-index: 150;
+  display: grid;
+  padding: 3px;
+  min-width: 144px;
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #b2c6d7;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px #1b40532b;
+  color: #1d4058;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.plot-share-menu button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  text-align: left;
+  border: 0;
+  padding: 5px 9px;
+  color: inherit;
+  background: white;
+  font: inherit;
+  border-radius: 2px;
+}
+.plot-share-menu button[data-mode="pptx-stats"],
+.plot-share-menu button[data-mode="pptx"]:first-child {
+  border-top: 1px solid #d8e2ea;
+}
+/* Inline format column. The accessible name stays the command label. */
+:is(.plot-share-menu, .plot-output-menu) button[data-copy-format]::after {
+  content: attr(data-copy-format);
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  color: var(--ff-muted, currentColor);
+  font: 10.5px/1.2 var(--ff-font, Arial, sans-serif);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+:is(.plot-share-menu, .plot-output-menu) button[data-mode="image"][data-copy-format]::after {
+  content: "PNG   Ctrl/⌘ C";
+  white-space: pre;
+}
+.plot-share-menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.plot-share-menu button:enabled:is(:hover, :focus-visible) {
+  background: #e6f2fb;
+  color: #075c96;
+  outline: none;
+}
+
+.workbench.hosted .ff-tools .tool-pair > button.analysis-more[aria-expanded=true] {
+  background:#dbeaf7;
+  color:#095887;
+  border-color:#bdd3e5;
+}
+.analysis-actions {max-width:calc(100vw - 10px)}
+.analysis-actions button[data-section-start] {border-top:1px solid #d8e2ea}
+.analysis-actions button kbd {
+  margin-left:auto;
+  padding:0 0 0 10px;
+  background:transparent;
+  border:0;
+  font:inherit;
+  color:#546d82;
+}
+.analysis-actions button>svg {flex:none}
+
+.plot-save-formats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(34px,1fr));
+  margin:2px 1px;
+  gap:2px;
+}
+:is(.plot-share-menu,.plot-menu .plot-output-menu) .plot-save-formats > button {
+  padding:5px 3px;
+  min-width:0;
+  line-height:14px;
+  font-size:11px;
+  justify-content:center;
+  background:#f0f5fa;
+  border:1px solid #dbe6ef;
+  border-radius:2px;
+}
+:is(.plot-share-menu,.plot-menu .plot-output-menu) .plot-save-formats > button:enabled:is(:hover,:focus-visible) {
+  background:#dbeaf7;
+  border-color:#83b4dc;
+  color:#075c96;
+}
+
+.gm-menu button[data-mode] {
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 5px;
+  white-space: nowrap;
+}
+.gm-menu button[data-mode=pptx] { border-top: 1px solid #d8e2ea }
+.gm-menu .plot-save-formats button[data-mode] {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  background: #f0f5fa;
+}
+.gm-menu .plot-save-formats button[data-mode]:enabled:is(:hover,:focus-visible) {
+  background: #dbeaf7;
+}
+.ff-report .ff-overlay button.overlay-more {
+  margin-left: -4px;
+  padding: 0 2px;
+}
+
+/* Keep slide choices together without increasing the height of the plot menu. */
+.plot-menu .plot-output-menu button[data-mode="pptx-stats"],
+.plot-share-menu:not(.overlay-image-menu) button[data-mode="pptx-stats"] {
+  white-space: nowrap;
+}

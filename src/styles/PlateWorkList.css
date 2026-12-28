@@ -1,0 +1,218 @@
+.pm-work-templates {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding-right: 6px;
+  border-right: 1px solid var(--ff-border);
+}
+.pm-work-templates button {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.pm-work-templates button svg { color: #176693 }
+
+.pm-work .pm-work-pages {
+  display: flex;
+  margin-left: auto;
+  gap: 2px;
+}
+dialog.pm-work .pm-work-pages button[aria-pressed="true"] {
+  background: #dcebf8;
+  border: 1px solid #abc7e1;
+  color: #005f9b;
+}
+.pm-work > fieldset[hidden] { display: none }
+.pm-work-plans .pm-list-scroll {
+  max-height: 56dvh;
+  overflow: auto;
+}
+.pm-work-plans .pm-list td { max-width: 18em; overflow: hidden; text-overflow: ellipsis }
+.pm-work-plans .pm-list td:last-child { min-width: 156px }
+.pm-work-plans td button + button { margin-left: 3px }
+.pm-work-plans td button[data-plan-action="remove"] { color: #9a2c24 }
+.pm-work-plans p { color: #506e86; text-align: center }
+
+.pm-work [data-work-select] { cursor: row-resize; user-select: none; touch-action: none }
+.pm-work [data-work-select] label { width: 100%; cursor: inherit }
+.pm-work [data-work-name] { cursor: text }
+.pm-work [data-work-rename] { box-sizing: border-box }
+.pm-work .pm-row-menu {
+  position:fixed;
+  background:#fff;
+  border:1px solid var(--ff-border);
+  box-shadow:0 4px 16px #112b4330;
+  border-radius:3px;
+  z-index:80;
+  padding:3px;
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  min-width:205px;
+}
+dialog.pm-work .pm-row-menu button[data-row-command] {
+  width:100%;
+  display:flex;
+  justify-content:flex-start;
+  gap:7px;
+  border:0;
+  color:#173750;
+  background:transparent;
+  border-radius:2px;
+  padding:4px 8px;
+  min-height:25px;
+}
+dialog.pm-work .pm-row-menu button[data-row-command]:enabled:is(:hover,:focus-visible) {
+  background:#e1f1fa;
+  outline:none;
+}
+dialog.pm-work .pm-row-menu button:is([data-row-command="copy"],[data-row-command="delete"]) {
+  border-top:1px solid #d5e2ec;
+}
+dialog.pm-work .pm-row-menu button[data-row-command="delete"]:enabled { color:#a33226 }
+.pm-row-menu kbd { margin-left:auto; font:inherit; color:#52728a; font-size:11px }
+.pm-work .pm-row-status { display:flex; align-items:center; padding:2px 8px; gap:8px; background:#edf7f6; color:#115856 }
+.pm-work .pm-row-status[role="alert"] { background:#fff0dc; color:#902600 }
+dialog.pm-work .pm-row-status button { border:0; background:transparent; margin-left:auto }
+.pm-work .pm-list tr:has([data-copied="true"]) { outline:1px dashed #007970; outline-offset:-2px }
+.pm-work td[data-work-cell][tabindex] { cursor:text }
+.pm-work td:is([data-work-cell],[aria-haspopup="menu"]):focus-visible { outline:2px solid #0e678f; outline-offset:-2px }
+.pm-work td[data-work-cell][tabindex]:hover { background:#ebf5fb }
+.pm-work tr[data-work-anchor] { background:#f1f6fa; color:#39536c }
+.pm-work tr[data-work-empty] { color:#7290ab }
+.pm-work .pm-list tr[data-work-empty] td[data-work-cell] { min-width:72px }
+.pm-work button[data-work-file] { display:inline-flex; align-items:center; justify-content:center }
+
+/* Keep the acquisition table separate from the editable keyword grid. */
+dialog.pm-work .pm-parameters .pm-filter { gap: 6px 12px; padding: 0 0 3px }
+dialog.pm-work .pm-parameters .pm-filter label { display: inline-flex; align-items: center; gap: 4px }
+dialog.pm-work .pm-parameters input[type="search"] { width: min(170px,100%) }
+dialog.pm-work .pm-parameters .pm-filter b { font-weight: 500; color: #466680 }
+dialog.pm-work .pm-parameters .pm-list-scroll { max-height: 61dvh; min-height: 0 }
+dialog.pm-work .pm-parameters :is(td,th) { padding: 5px 8px; border-right: 1px solid #e3ebf2 }
+dialog.pm-work .pm-parameters th:first-child { left: 0; z-index: 2; max-width: min(180px,35vw) }
+dialog.pm-work .pm-parameters tbody th { top: auto; z-index: 1; background: #f4f8fb; font-weight: 500 }
+dialog.pm-work .pm-parameters tbody tr:hover { background: #eaf5fb }
+dialog.pm-work .pm-parameters td b { color: #006665 }
+dialog.pm-work .pm-parameters td[data-unavailable="true"] { color: #8e4a05; background: #fff5e6 }
+dialog.pm-work .pm-parameters small { display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis }
+dialog.pm-work .pm-parameters footer { border: none; padding-top: 2px; flex-wrap: wrap }
+dialog.pm-work button[data-work-keywords][aria-pressed="true"] { color: #005f9b; background: #e8f3fa }
+@media (max-width: 685px) {
+  dialog.pm-work > header { flex-wrap: wrap; gap: 4px }
+  .pm-work .pm-work-pages { flex-wrap: wrap }
+}
+
+dialog.pm-work .pm-list td[data-name-id] {
+  position: relative;
+  cursor: cell;
+  user-select: none;
+}
+dialog.pm-work .pm-list td[data-name-id] input { user-select: text }
+dialog.pm-work .pm-list td[data-name-selected="true"] { background: #d9edfa }
+dialog.pm-work .pm-list td[data-name-pasted="true"] { background: #c5efdd }
+dialog.pm-work .pm-list td[data-name-copied="true"] {
+  outline: 2px dashed #006a64;
+  outline-offset: -2px;
+}
+dialog.pm-work .pm-list td[data-name-id]:focus-visible:not([data-name-copied="true"]) {
+  outline: 1px solid #0e678f;
+  outline-offset: -1px;
+}
+
+/* The work list is portalled to body, alongside the plate planner. */
+body:has(.ff-studio) > dialog.pm-work {
+  --ff-header: var(--ff-head);
+  --ff-border: var(--ff-hair);
+  --ff-text: var(--ff-ink);
+  --ff-hover: var(--ff-active);
+  --ff-action: #0765c7;
+  --pm-change: #00584f;
+  --pm-new: #d6f2e9;
+  --pm-alert: #993426;
+  --pm-warn: #fff1db;
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  accent-color: var(--ff-blue);
+  & > header {background: var(--ff-head)}
+  & :is(textarea, select, input:not([type=checkbox]), .pm-row-menu) {
+    color: var(--ff-ink);
+    background: var(--ff-paper);
+    border-color: var(--ff-hair);
+  }
+  & button:not(.pm-grid button) {
+    color: var(--ff-ink);
+    background: var(--ff-chrome);
+    border-color: var(--ff-hair);
+  }
+  & button:not(.pm-grid button):is([aria-pressed=true],:enabled:hover,:focus-visible) {
+    background: var(--ff-active);
+    border-color: var(--ff-blue);
+  }
+  & footer .pm-confirm:enabled {background: var(--ff-action); color: white; border-color: var(--ff-action)}
+  & footer .pm-confirm:enabled:hover {background: #0054a9}
+  & :is(textarea, input, select, button:not(.pm-grid button)):focus-visible {outline: 1px solid var(--ff-blue);outline-offset: 1px}
+  & :is(header span,small,.pm-row-menu kbd,.pm-work-plans p,.pm-parameters .pm-filter b,footer span) {color: var(--ff-muted)}
+  & .pm-work-templates button svg {color: var(--ff-blue)}
+  & :is(.kg-scroll,.kg-menu,.kg-table tbody tr > td:nth-child(2)) {background: var(--ff-paper)}
+  & .kg-menu kbd {color: var(--ff-muted)}
+  & .kg-alert {color: var(--pm-alert)}
+  & .pm-list :is(td, th) {color: var(--ff-ink); border-color: var(--ff-hair)}
+  & .pm-list :is(tbody th,tr[data-work-anchor]) {background: var(--ff-chrome)}
+  & .pm-list tr[aria-selected=false] td {background: var(--ff-paper); color: var(--ff-muted)}
+  & .pm-list tr:hover td {background: var(--ff-chrome)}
+  & .pm-list :is(tr[aria-selected=true] td,td[data-name-selected=true],td.kg-cell[data-selected=true]) {background: var(--ff-active)}
+  & .pm-list tr td:is([data-changed=true],[data-name-pasted=true],.kg-cell[data-pasted=true]), & .pm-row-status {
+    background: var(--pm-new);
+    color: var(--pm-change);
+  }
+  & .pm-list td b {color: var(--pm-change)}
+  & .pm-list td[data-name-copied=true] {outline-color: var(--pm-change)}
+  & :is(.pm-collision, .pm-row-status[role=alert], .pm-parameters td[data-unavailable=true]) {
+    background: var(--pm-warn); color: var(--pm-alert);
+  }
+  & :is(footer span[data-error=true],button[data-row-command=delete]:enabled,button[data-plan-action=remove]) {
+    color: var(--pm-alert);
+  }
+  & footer {flex-wrap: wrap}
+  & footer span {overflow-wrap: anywhere; flex: 1 1 125px}
+}
+body:has(.ff-studio[data-theme=dark]) > dialog.pm-work {
+  color-scheme: dark;
+  --pm-change: #9cebd3;
+  --pm-new: #17463e;
+  --pm-alert: #ffb6a9;
+  --pm-warn: #4f3623;
+  & .pm-grid .well-head {color: var(--ff-muted);background: var(--ff-paper)}
+  & .pm-grid [data-empty=true]:not([data-plan-id]) {
+    color: var(--ff-muted); background: var(--ff-chrome); border-color: var(--ff-hair);
+  }
+  & .pm-grid [data-empty=false]:not([aria-current=true],[data-planned=true]) {
+    color: var(--pm-change);background: var(--pm-new);border-color: #368472;
+  }
+  & .pm-grid button[aria-pressed=true] {outline-color: var(--ff-blue)}
+}
+
+@media (max-width: 770px) {
+  /* Keep proposed names and sample IDs together even before scrolling. */
+  body:has(.ff-studio) > dialog.pm-work[data-pasting=true] .pm-list {
+    & .kg-table tr > :nth-child(2), & .kg-table :is(.pm-name-column,[data-work-name]) {
+      max-width: min(134px,34vw);
+    }
+    & .kg-table :is(.pm-name-column,[data-work-name]) {
+      position: sticky;
+      right: 0;
+      z-index: 1;
+      box-shadow: -1px 0 var(--ff-hair);
+    }
+    & .kg-table .pm-name-column {z-index: 3}
+  }
+  body:has(.ff-studio) > dialog.pm-work[data-pasting=true] footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    padding-block: 4px;
+    background: var(--ff-paper);
+  }
+}

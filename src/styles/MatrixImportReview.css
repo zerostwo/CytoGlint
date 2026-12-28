@@ -1,0 +1,35 @@
+.planned-matrix { max-height:min(28vh,210px); overflow:auto; border:1px solid #bfd0dd; margin-top:6px; }
+.planned-matrix table { table-layout:auto; width:100%; border-spacing:0; color:#1d4058; font-size:11px; }
+.planned-matrix table :is(th,td) { padding:3px 6px; text-align:right; width:auto; white-space:nowrap; }
+.planned-matrix table th { color:#2d4c63; background:#ebf1f7; position:sticky; z-index:1; }
+.planned-matrix thead th { top:0; }
+.planned-matrix tr th:first-child { left:0; text-align:left; }
+.planned-matrix thead th:first-child { z-index:2; }
+.planned-matrix tbody tr:nth-child(even) { background:#f3f7fa; }
+.planned-matrix small { color:#506a80; }
+.tree-command-dialog.matrix-import[open] {
+  width:min(96vw,610px); max-height:94dvh; display:flex; flex-direction:column;
+  font-variant-numeric:tabular-nums; font-size:12px;
+}
+.matrix-import section { min-height:0; overflow:auto; padding:8px 10px; }
+.matrix-review-hint { color:#435e74; line-height:1.4; }
+.matrix-review-list { max-height:30vh; overflow:auto; margin-top:6px; border:1px solid #bfd0dd; }
+.matrix-import .matrix-review-list > div, .matrix-review-all { display:flex; align-items:center; gap:6px; padding:2px 6px; }
+.matrix-import .matrix-review-list > div:not(:last-child) { border-bottom:1px solid #e0e9ef; }
+.matrix-review-all { margin-top:4px; }
+.matrix-import input { width:14px; height:14px; flex:none; margin:0; accent-color:#00796f; }
+.matrix-review-list .viewed { background:#e1f3ef; }
+.matrix-import .matrix-review-list button {
+  display:grid; flex:1; grid-template-columns:1fr 1fr 2fr; gap:6px; min-width:0;
+  background:transparent; color:#173d57; border:0; text-align:left; font:inherit;
+  white-space:normal; overflow-wrap:anywhere; height:auto; padding:4px 0;
+}
+.matrix-review-caution { color:#864013; }
+.matrix-import footer { flex-wrap:wrap; }
+.matrix-import footer > span { margin-right:auto; }
+.matrix-import footer .matrix-import-confirm { background:#00776c; color:white; border-color:#00776c; }
+.matrix-import footer .matrix-import-confirm:hover { background:#006358; }
+@media (max-width:490px) {
+  .matrix-import .matrix-review-list button { grid-template-columns:1fr 1fr; gap:2px; }
+  .matrix-review-list button span:last-child { grid-column:1/-1; }
+}

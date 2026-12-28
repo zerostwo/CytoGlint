@@ -1,0 +1,484 @@
+/* Reuse the population row. The canvas keeps the same flex allocation with or
+   without controls, including fixed-size sheets and maximized plots. */
+.workbench .plot-tile .quick-dock { position: relative; min-width: 0; }
+.workbench .plots-grid .plot-tile:has(.quick-strip) .plot-population {
+  margin-right: var(--quick-gap, 0px);
+  container: quick-population / inline-size;
+  min-width: 0;
+  gap: 4px;
+  white-space: nowrap;
+}
+.plot-tile:has(.quick-strip) .plot-population > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plot-tile:has(.quick-strip) .plot-population > span:first-child { flex-shrink: 2; }
+@container quick-population (width < 120px) {
+  .plot-population .event-unit { display: none; }
+}
+@container quick-population (width < 92px) {
+  .plot-population strong[data-compact] { font-size: 0; }
+  .plot-population strong[data-compact]::after {
+    content: attr(data-compact);
+    font-size: 10px;
+  }
+}
+
+.workbench .plot-tile .plot-tile-canvas .quick-dock > .quick-strip {
+  position: absolute;
+  inset: auto 0 100% auto;
+  z-index: 2;
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+  padding-right: 2px;
+  font: 10px/1 var(--ff-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ff-text);
+  white-space: nowrap;
+
+  & .quick-details, & .quick-feedback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  & .quick-preview-status, & .quick-confirm {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border: none;
+    background: transparent;
+    padding: 0 1px;
+    font: inherit;
+    color: #46627a;
+    cursor: help;
+  }
+  & .quick-preview-status:is(.pending, [data-warning="true"]) {
+    color: #8b520c;
+    background: #fff1d1;
+  }
+  & .quick-confirm { order: -3; color: #8b520c; cursor: pointer; }
+  & .quick-confirm input { width: 12px; height: 12px; margin: 0; }
+  & .quick-confirm input:checked { accent-color: var(--ff-action); }
+  /* Float over the tile heading while dragging. Leave the canvas and both
+     rails unobscured, with no contribution to the population row's width. */
+  & .quick-readout {
+    position: absolute;
+    inset: auto 2px calc(100% + 1px) auto;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(var(--rail-w) - 2px);
+    height: 19px;
+    padding: 0 5px;
+    color: white;
+    background: var(--ff-action);
+    border-radius: var(--ff-radius);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  & .quick-readout span { overflow: hidden; text-overflow: ellipsis; }
+  & .quick-readout b { flex: none; }
+  &:has(.quick-readout) :is(.quick-preview-status.pending > b, .quick-confirm) { display: none; }
+  & .quick-history { display: flex; flex-wrap: nowrap; gap: 0; }
+  & .quick-history button, & .quick-step {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    min-width: 0;
+    min-height: 0;
+    width: 16px;
+    height: 15px;
+    background: transparent;
+    color: #335775;
+    border: none;
+    border-radius: var(--ff-radius);
+  }
+  & button:enabled:hover { background: var(--ff-hover); color: var(--ff-action); }
+  & button:disabled { opacity: .45; }
+
+  & .quick-slider[role=group]:is(.horizontal, .vertical) {
+    position: static;
+    display: flex;
+    flex: none;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    width: auto;
+    background: transparent;
+    border: none;
+    font: inherit;
+  }
+  & .quick-slider.horizontal { order: -1; }
+  & .quick-preview-status { order: -2; }
+  & .quick-number {
+    height: 15px;
+    display: flex;
+    align-items: center;
+    padding-inline: 2px;
+    gap: 1px;
+    font: inherit;
+    color: #46627a;
+    background: var(--ff-header);
+    border-radius: var(--ff-radius);
+  }
+  & .quick-number > b { color: var(--ff-action); }
+  &:not([data-wide]) .quick-source { display: none; }
+  & .quick-input-warning {
+    position: absolute;
+    right: 60px;
+    bottom: calc(100% + 1px);
+    z-index: 4;
+    padding: 3px 6px;
+    border-radius: var(--ff-radius);
+    font: 11px/13px var(--ff-font);
+    color: #9d2430;
+    background: #ffeced;
+    pointer-events: none;
+  }
+  & .quick-number .ff-number input {
+    min-height: 0;
+    height: 14px;
+    padding: 0 1px;
+    border: none;
+    background: transparent;
+    border-radius: 1px;
+    font: 10px/14px var(--ff-font);
+    color: var(--ff-text);
+  }
+  & .quick-number .ff-number-display { inset-inline: 1px; font-size: 10px; }
+  & .quick-number input:enabled:is(:hover,:focus) { background: white; }
+  & .quick-number input:enabled:focus { min-width: 6.5ch; }
+  & .quick-number:has([aria-invalid=true]) { outline: 1px solid #b74d2c; }
+  & .quick-number .ff-number input[aria-invalid=true] {
+    background: #ffeced;
+    color: #9d2430;
+    outline-color: #b74d2c;
+  }
+
+  /* The top margin is 10px high in the most compact view. Leave a 1px
+     separation from both data edges, with no thumb overhang past the ends. */
+  & .quick-slider .quick-slider-control {
+    position: absolute;
+    display: flex;
+    gap: 7px;
+    padding: 0;
+    min-height: 0;
+    background: var(--ff-header);
+    color: #456882;
+    cursor: pointer;
+    touch-action: none;
+  }
+  & .horizontal .quick-slider-control {
+    flex-direction: row;
+    left: var(--rail-x);
+    top: calc(var(--rail-y) - 10px);
+    width: var(--rail-w);
+    height: 9px;
+  }
+  & .vertical .quick-slider-control {
+    flex-direction: column;
+    top: var(--rail-y);
+    left: calc(var(--rail-x) + var(--rail-w) + 1px);
+    height: var(--rail-h);
+    width: 11px;
+  }
+  & .quick-slider .quick-step { width: 13px; height: 9px; min-width: 0; }
+  & .vertical .quick-step { width: 11px; height: 13px; }
+  & .quick-step:focus-visible {
+    outline: 1px solid var(--ff-action);
+    outline-offset: 0;
+  }
+  & .quick-step:enabled[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  & button.quick-step[data-held]:enabled {
+    color: white;
+    background: var(--ff-action);
+  }
+  & .quick-step span {
+    background: currentColor;
+    width: 5px;
+    height: 7px;
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+  }
+  & .horizontal .quick-step:last-child span { transform: rotate(180deg); }
+  & .vertical .quick-step:first-child span { transform: rotate(90deg); }
+  & .vertical .quick-step:last-child span { transform: rotate(-90deg); }
+  & .quick-slider .quick-track {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    outline-offset: 0;
+  }
+  & .quick-track::before { content: ""; position: absolute; inset: -7px 0; }
+  & .horizontal .quick-track::before { inset: 0 -7px; }
+  & .quick-track-line { inset: 0; width: 100%; height: 100%; background: transparent; }
+  & .quick-track[aria-busy=true] .quick-track-line { background: var(--ff-hover); }
+  & .quick-thumb {
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    transform: translate(-50%, -50%);
+    height: 100%;
+    width: 14px;
+    border: 1px solid #56859e;
+    border-radius: 1px;
+    background: #94b6cd;
+    box-shadow: none;
+  }
+  & .vertical .quick-thumb { height: 14px; width: 100%; }
+  & .quick-track:focus-visible { outline: 1px solid var(--ff-action); }
+  & .quick-track:is(:hover,:focus-visible,.dragging) .quick-thumb {
+    border-color: var(--ff-action);
+    background: var(--ff-action);
+  }
+  & .quick-zero { height: 2px; width: 100%; }
+  & .horizontal .quick-zero { width: 2px; height: 100%; }
+}
+
+/* Replace the 12px status glyph, so even the narrowest tile keeps both
+   slider readouts, gate name, population count and history in place. */
+.workbench .quick-preview-status button.quick-compare {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 15px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ff-radius);
+}
+.workbench .quick-preview-status button.quick-compare[aria-expanded=true] {
+  color: white;
+  background: var(--ff-action);
+}
+.quick-comparison {
+  position: fixed;
+  z-index: 22;
+  --ff-header: var(--ff-head, #eff2f6);
+  --ff-text: var(--ff-ink, #162231);
+  --ff-hover: var(--ff-active, #dfedff);
+  --ff-border: var(--ff-hair, #bec8d5);
+  --ff-action: #0765c7;
+  box-sizing: border-box;
+  width: min(390px, calc(100vw - 8px));
+  max-height: calc(100vh - 8px);
+  overflow: auto;
+  background: var(--ff-paper, white);
+  color: var(--ff-text);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  font: 12px/1.25 var(--ff-font);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 12px #102f4d2b;
+
+  & header, & header div, & label, & .qc-target, & button {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+  }
+  & header {
+    padding: 1px 3px;
+    border-bottom: 1px solid var(--ff-border);
+    background: var(--ff-header);
+  }
+  & header div {
+    flex: 1;
+    height: 24px;
+    touch-action: none;
+    cursor: move;
+    user-select: none;
+  }
+  & header :is(svg,strong), & .qc-target span { flex: none; }
+  & header span, & .qc-target span {
+    font-size: 11px;
+    color: var(--ff-muted, #52647a);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & button {
+    min-height: 0;
+    height: 21px;
+    padding: 0 3px;
+    color: inherit;
+    font: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ff-radius);
+  }
+  & button:enabled:hover { background: var(--ff-hover); color: var(--ff-text); }
+  & .qc-target { padding: 4px 6px; gap: 8px; }
+  & .qc-target label { flex: 1; }
+  & select {
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    border: 1px solid var(--ff-border);
+    border-radius: var(--ff-radius);
+    height: 22px;
+    min-height: 0;
+    flex: 1;
+    min-width: 0;
+    padding: 0 2px;
+    background: var(--ff-paper, white);
+  }
+  & table { width: 100%; border-collapse: collapse; font: inherit; }
+  & :is(td,th) {
+    padding: 2px 5px;
+    color: inherit;
+    font: inherit;
+    background: transparent;
+    border-block: 1px solid var(--ff-border);
+    text-align: right;
+    white-space: nowrap;
+    height: 21px;
+  }
+  & th:first-child { text-align: left; }
+  & thead th { background: var(--ff-header); font-size: 11px; }
+  & tbody th label { width: 108px; }
+  & thead button { height: 18px; padding: 0; }
+  & :is(button,select) { cursor: pointer; }
+  & tbody tr:last-child { background: var(--ff-chrome, #f6f8fa); color: var(--ff-text); font-weight: 600; }
+  & td.qc-state { text-align: center; font-weight: 400; }
+  & .qc-state button { margin-inline: auto; }
+}
+@media print { .quick-comparison { display: none !important; } }
+.quick-comparison .qc-adjust {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:5px;
+  padding:3px 5px;
+  border-top:1px solid var(--ff-border);
+  color:var(--ff-text);
+  font-size:11px;
+}
+.quick-comparison .qc-adjust button {
+  justify-content:center;
+  width:32px;
+  border:1px solid var(--ff-border);
+  color:var(--ff-text);
+  font-weight:600;
+}
+.quick-comparison .qc-adjust button:disabled { opacity:.48; cursor:default; }
+.quick-comparison .qc-scroll { overflow-x:auto; scrollbar-width:thin; }
+/* Keep the floating panel in place while the two-line delta is pending. */
+.quick-comparison[data-both] td.qc-state { height: 37px; }
+.quick-comparison .qc-target .qc-both {
+  flex: none;
+  color: var(--ff-text);
+  border: 1px solid var(--ff-border);
+  padding: 0 5px;
+  font-size: 11px;
+}
+.quick-comparison .qc-target .qc-both[aria-pressed=true] {
+  color: white;
+  border-color: var(--ff-action);
+  background: var(--ff-action);
+}
+.quick-comparison .qc-quadrants {
+  margin: 0 6px 4px;
+  gap: 6px;
+}
+.quick-comparison .qc-extra th {
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 19px;
+  color: var(--ff-muted, #52647a);
+}
+.quick-comparison .qc-value {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:5px;
+  padding:0 3px;
+  font-size:11px;
+  line-height:16px;
+}
+.quick-comparison .qc-value::before {
+  content:attr(data-axis);
+  text-transform:uppercase;
+  font-size:10px;
+  color:var(--ff-muted, #52647a);
+}
+.quick-comparison[data-target="x"] .qc-value[data-axis="x"],
+.quick-comparison[data-target="y"] .qc-value[data-axis="y"] {
+  color: var(--ff-text);
+  background: var(--ff-active, #dfedff);
+  font-weight:600;
+}
+@media (max-width: 425px) {
+  .quick-comparison .qc-target { gap:4px; }
+  .quick-comparison .qc-target span { max-width: 95px; }
+  .quick-comparison tbody th label { width: clamp(70px, 24vw, 96px); }
+  .quick-comparison :is(td,th) { padding-inline:3px; }
+}
+
+/* Keep the range hint clear of the sample subtitle and window buttons. */
+.plot-tile:has(.quick-input-warning) .plot-titlebar .plot-focus small { visibility: hidden; }
+.plot-tile:has(.quick-input-warning) .plot-titlebar .plot-focus { padding-right: 102px; }
+
+.quick-comparison[data-compact] {
+  width: min(310px, calc(100vw - 8px));
+}
+.quick-comparison header > button {
+  justify-content: center;
+  width: 24px;
+  height: 23px;
+}
+.quick-comparison .qc-copy:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.quick-comparison .qc-pair-name {
+  flex: 1 0 48%;
+  text-align: right;
+  font-weight: 600;
+  color: var(--ff-text);
+}
+.quick-comparison .qc-differences {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  min-height: 25px;
+  gap: 2px 5px;
+  padding: 3px 5px;
+  box-sizing: border-box;
+  background: var(--ff-chrome, #f6f8fa);
+  color: var(--ff-text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.quick-comparison .qc-differences b {
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+body:has(.ff-studio[data-theme=dark]) .quick-comparison {color-scheme: dark}
+.quick-comparison .qc-scroll tbody tr:not(:last-child):hover > :is(td,th) {
+  background: var(--ff-chrome, #f6f8fa);
+}
+.quick-comparison .qc-scroll tbody tr:last-child > td {background: inherit}
+.quick-comparison .qc-parent {font-size: 11px}
+.quick-comparison :is(button,select):focus-visible {outline:1px solid var(--ff-blue, #0765c7); outline-offset:0}
+@media (max-width: 362px) {
+  .quick-comparison .qc-scroll :is(td,th) {padding-inline:2px; font-size:11px}
+  .quick-comparison .qc-value {gap:2px; padding-inline:1px}
+  .quick-comparison .qc-target label {white-space:nowrap}
+}

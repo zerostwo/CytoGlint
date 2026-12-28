@@ -1,0 +1,84 @@
+.gm-menu:has(.studio-axis-ranges) {
+  width: min(264px, 92vw);
+  --range-error: #a2352e;
+}
+body:has(.ff-studio[data-theme=dark]) > .gm-menu:has(.studio-axis-ranges) {
+  --range-error: #ff9e93;
+}
+.gm-menu .studio-items .studio-axis-ranges {
+  box-sizing: border-box;
+  border-top: 1px solid var(--ff-hair);
+  margin: 2px 0 0;
+  padding: 4px 6px 3px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--ff-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+
+  & .studio-axis-head, & .studio-axis-pair {
+    display: grid;
+    grid-template-columns: 15px repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    align-items: center;
+  }
+  & .studio-axis-head {
+    font-size: 11px;
+    color: var(--ff-muted);
+    text-align: center;
+  }
+  & b {text-align: center; font-weight: 600}
+  & .studio-axis-pair[data-range=manual] b {color: var(--ff-blue)}
+  & .ff-number input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 23px;
+    padding: 1px 5px;
+    font: inherit;
+    color: inherit;
+    background: var(--ff-field,var(--ff-paper));
+    border: 1px solid var(--ff-hair);
+    border-radius: 2px;
+  }
+  & .ff-number-display {inset-inline: 5px; color:var(--ff-ink)}
+  & .ff-number input:focus, & button:focus-visible {
+    outline: 1px solid var(--ff-blue);
+    outline-offset: -1px;
+  }
+  & .ff-number input[aria-invalid=true] { border-color: var(--range-error) }
+  & .studio-axis-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 1px;
+  }
+  & .studio-axis-actions span {
+    flex: 1;
+    min-width: 0;
+    color: var(--ff-muted);
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  & .studio-axis-actions [data-invalid=true] {color: var(--range-error)}
+  & .studio-axis-actions button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--ff-hair);
+    background: var(--ff-head);
+    color: inherit;
+    border-radius: 2px;
+    padding: 1px 7px;
+    height: 23px;
+    min-height: 0;
+    width: auto;
+    font: inherit;
+  }
+  & .studio-axis-actions button[type=button] {width: 23px; padding: 0}
+  & .studio-axis-actions button[type=submit]:enabled {background: #075eb9; border-color: #075eb9; color: white}
+  & .studio-axis-actions button:enabled:hover {outline: 1px solid var(--ff-blue)}
+}

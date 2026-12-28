@@ -1,0 +1,128 @@
+.hosted .workbench-ribbon .command-strip {
+  display:flex;
+  align-items:center;
+  flex:1 1 0;
+  min-width:0;
+  flex-wrap:wrap;
+  row-gap:2px;
+  padding:1px 0;
+}
+.workbench.hosted:is([data-tab="gates"],[data-tab="view"]) .workbench-ribbon {
+  min-width:0;
+  flex-wrap:nowrap;
+  container: analysis-strip / inline-size;
+}
+.command-strip .cr-unit,.gr-rename,.gr-create,.gr-kinds {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  margin:0;
+}
+.command-strip .cr-unit {
+  flex-wrap:wrap;
+  padding:0 5px;
+  border-inline-end:1px solid var(--ff-border);
+}
+.command-strip .cr-unit:last-child { border:0 }
+.workbench.hosted .workbench-ribbon .command-strip .button {
+  align-items:center;
+  display:inline-flex;
+  border:1px solid transparent;
+  padding:2px 4px;
+  white-space:nowrap;
+  min-height:23px;
+  gap:3px;
+  color:var(--ff-text);
+}
+.workbench.hosted .command-strip .button[aria-pressed=true] {
+  background:#dbeaf6!important;
+  border-color:#bbd4e9;
+  color:#005f9a;
+}
+.workbench.hosted .command-strip .button:enabled:hover,.gr-kinds:has(select:enabled):hover {
+  background:var(--ff-hover)!important;
+  border-color:#b3cee0;
+}
+.workbench.hosted .command-strip :is(.gr-choose,.gr-name,.vr-zoom,.gr-color) {
+  background:white;
+  color:var(--ff-text);
+  font:inherit;
+  font-size:12px;
+  padding:1px 4px;
+  height:23px;
+  margin:0;
+  min-width:0;
+  border:1px solid #b6cddd;
+  border-radius:var(--ff-radius);
+}
+.gr-picker {position:relative;width:164px;max-width:100%}
+.gr-picker :is(.gr-choose,.gr-name) {width:100%}
+.workbench.hosted .gr-picker:has(.gr-rename) .gr-choose {text-indent:-200vw}
+.workbench.hosted .gr-picker .gr-choose option {text-indent:0}
+.workbench.hosted .gr-picker .gr-name {border-radius:var(--ff-radius) 0 0 var(--ff-radius)}
+.gr-picker:has(.gr-name:disabled) .gr-rename {pointer-events:none}
+.command-strip .gr-name[aria-invalid="true"] {border-color:#bd5625}
+.command-strip .vr-zoom {width:76px;font-variant-numeric:tabular-nums}
+.workbench.hosted .command-strip .gr-color {padding:2px;width:24px;cursor:pointer}
+.command-strip .gr-color::-webkit-color-swatch-wrapper {padding:0}
+.command-strip .gr-color::-webkit-color-swatch {border:0}
+.command-strip .gr-kinds {position:relative;width:21px;height:22px;justify-content:center;border-left:1px solid var(--ff-border)}
+.command-strip .gr-kinds select {position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.command-strip .gr-kinds:focus-within {outline:2px solid var(--ff-action)}
+.command-strip .gr-kinds:has(select:disabled) {opacity:.5}
+.command-strip .gr-create {gap:0}
+.command-strip .gr-rename {position:absolute;inset:0 22px 0 0}
+.command-strip .gr-rename .button {position:absolute;right:0;top:0}
+.workbench.hosted .command-strip .gr-rename:has(button) .gr-name {padding-right:25px}
+@container analysis-strip (width < 868px) {
+  .gate-strip .button>span,.view-strip .button>span {display:none}
+  .command-strip .gr-picker {width:144px}
+}
+@container analysis-strip (width < 610px) {
+  .command-strip .cr-unit {padding-inline:2px;border:0}
+  .workbench.hosted .workbench-ribbon .command-strip .button {padding-inline:3px}
+}
+@media (max-width:1480px) {
+  .workbench.hosted:is([data-tab="gates"],[data-tab="view"]) .ff-tools button:not([aria-controls]) {
+    font-size:0;gap:0;min-width:26px;
+  }
+}
+@media (max-width:1100px) {
+  .workbench.hosted .workbench-titlebar .ff-tabs button {padding-inline:5px}
+}
+@media (max-width:1200px) and (min-width:801px), (max-width:540px) {
+  .workbench.hosted .workbench-titlebar .ff-tabs button[data-short] {font-size:0;gap:0}
+  .workbench.hosted .workbench-titlebar .ff-tabs button[data-short]::before {content:attr(data-short);font-size:12px}
+}
+@media (max-width:410px) {
+  .workbench.hosted .workbench-titlebar .ff-tabs button[data-short] {padding-inline:3px}
+}
+
+
+@media (min-width:720px) and (max-width:840px) {
+  .workbench.hosted:is([data-tab="gates"],[data-tab="view"]) .ff-tools {
+    width:auto;border-top:none;
+  }
+  .workbench.hosted:is([data-tab="gates"],[data-tab="view"]) .workspace-commands {
+    flex-wrap:nowrap;
+  }
+}
+
+.workbench.hosted .tile-scale {
+  flex: none;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.workbench.hosted .tile-scale button {
+  min-width: 66px;
+  padding: 0 2px;
+  font: inherit;
+}
+.workbench.hosted .tile-scale button:disabled {
+  color: inherit;
+  opacity: 1;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .workbench.hosted .tile-scale > span { display: none }
+}

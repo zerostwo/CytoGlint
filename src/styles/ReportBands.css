@@ -1,0 +1,161 @@
+.ff-report .report-editor .report-actions.report-band-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--ff-border);
+  background: #f3f7fb;
+  font-size: 12px;
+}
+.ff-report .report-band-tools :is(input, button, select) {
+  flex: none;
+  min-height: 0;
+  min-width: 0;
+  height: 23px;
+  padding: 1px 4px;
+}
+.ff-report .report-band-tools input[type="file"] {
+  display: none;
+}
+.ff-report .report-band-tools input[type="text"] {
+  width: 138px;
+}
+.ff-report .report-band-tools .report-band-field {
+  width: 102px;
+}
+.ff-report .report-band-tools input[type="color"] {
+  width: 26px;
+  padding: 1px;
+}
+.ff-report .report-band-tools button[aria-pressed="true"] {
+  color: #00665f;
+  background: #dbefed;
+  box-shadow: inset 0 -2px #007d76;
+}
+@media screen {
+  .ff-report .report-band-tools .report-band-selection {
+    width: 90px;
+  }
+  .ff-report .report-band-tools :is(.report-band-align, .report-band-order) {
+    display: inline-flex;
+    gap: 1px;
+    border-left: 1px solid var(--ff-border);
+    padding-left: 3px;
+  }
+  .ff-report .report-band-tools [data-align="size"] {
+    margin-left: 4px;
+  }
+  .report-paper .report-band[data-editing="true"] {
+    /* Keep all edges accessible when a frame touches the band boundary. */
+    overflow: visible;
+  }
+}
+.report-paper .report-band {
+  display: block;
+  box-sizing: border-box;
+}
+.report-band[data-editing="true"] {
+  outline: 1px dashed #608eab;
+  scroll-margin-block: 6px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.report-band[data-active="true"] {
+  outline: 1px solid #c4403a;
+}
+.report-band .report-band-item {
+  position: absolute;
+  box-sizing: border-box;
+  line-height: 1.1;
+}
+.report-band[data-editing="true"] .report-band-item {
+  scroll-margin-block: 6px;
+  cursor: move;
+}
+.report-band[data-editing="true"] .report-band-item:hover {
+  outline: 1px dashed #007875;
+  outline-offset: -1px;
+}
+.report-band[data-editing="true"] .report-band-item[data-picked="true"] {
+  outline: 1px dashed #171717;
+  outline-offset: 1px;
+}
+.report-band[data-editing="true"] .report-band-item[data-editing="true"] {
+  outline-color: #c32b2b;
+}
+.report-band-item :is(img, .report-band-text, .band-shape) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.report-band-item img {
+  object-fit: contain;
+}
+.report-band .report-band-text {
+  display: flex;
+  align-items: center;
+  justify-content: inherit;
+  white-space: pre;
+  overflow: hidden;
+}
+.report-band-item[data-signature="true"] .report-band-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.report-band-text[data-report-blocked="text"] {
+  background: #fff2cc;
+}
+.report-band .band-shape.line {
+  margin-top: 4px;
+  height: 0;
+}
+.report-band .band-shape.vertical {
+  margin-left: 4px;
+  width: 0;
+}
+.report-band-item .report-band-grip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  z-index: 2;
+  background: #171717;
+  border: 1px solid #171717;
+  box-shadow: 0 0 0 1px #fff9;
+}
+.report-band-item[data-first="true"]:not([data-editing]) .report-band-grip {
+  z-index: 4;
+  background: white;
+}
+.report-band-item[data-editing="true"] .report-band-grip {
+  pointer-events: none;
+}
+.ff-report .report-band-item input[data-band-editor] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  box-sizing: border-box;
+  padding: 0 2px;
+  min-height: 0;
+  min-width: 0;
+  background: white;
+  border: 1px solid #007875;
+}
+@media print {
+  .report-band,
+  .report-band-item {
+    outline: none !important;
+  }
+  .report-band-grip,
+  [data-band-editor],
+  .report-band-tools {
+    display: none !important;
+  }
+}

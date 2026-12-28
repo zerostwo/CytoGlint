@@ -1,0 +1,909 @@
+dialog.ff-preferences.ff-format-dialog {
+  width: min(492px, 96vw);
+  max-height: 94dvh;
+}
+dialog.ff-format-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ff-preferences .settings-tabs,
+.ff-preferences .format-heading,
+.ff-preferences .format-heading strong,
+.ff-preferences .format-heading button,
+.ff-preferences .settings-tabs button,
+.ff-preferences .format-scope {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ff-preferences .settings-tabs {
+  padding: 3px 8px 0;
+  border-bottom: 1px solid var(--rule);
+  background: #f6f9fb;
+}
+.ff-preferences
+  :is(.settings-tabs button, .layout-reset, .format-editor button) {
+  font: inherit;
+  color: #23475e;
+  cursor: pointer;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+}
+.ff-preferences .layout-reset {
+  border: 1px solid var(--rule);
+  margin-block: 6px 2px;
+}
+.ff-preferences .settings-tabs button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--sea);
+  font-weight: 600;
+  color: var(--sea);
+}
+.ff-preferences
+  :is(.settings-tabs button, .layout-reset, .format-editor button):hover {
+  background: #e0eff8;
+}
+.ff-preferences .format-editor {
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 10px 8px;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.ff-preferences .format-editor .format-heading {
+  justify-content: space-between;
+  color: var(--sea);
+}
+.ff-preferences .format-editor fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #beccda;
+  border-radius: 2px;
+  padding: 3px 9px 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 16px;
+}
+.ff-preferences .format-editor legend {
+  padding: 0 4px;
+  font-weight: 600;
+  color: #18537b;
+}
+.ff-preferences .format-editor :is(.format-row, output, i) {
+  grid-column: 1/-1;
+}
+.ff-preferences .format-editor .format-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.ff-preferences .format-editor label,
+.ff-preferences .format-scope label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  min-height: 21px;
+  font: inherit;
+  color: #203c50;
+  padding: 0;
+}
+dialog.ff-preferences .format-editor label.format-check,
+dialog.ff-preferences .format-scope label {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.ff-preferences .format-editor label select {
+  height: 23px;
+  min-width: 0;
+  width: 55%;
+  max-width: 130px;
+  padding: 1px 4px;
+  background: white;
+  color: #162f44;
+  border: 1px solid #b0c4d5;
+  border-radius: 2px;
+  font: inherit;
+}
+.ff-preferences .format-editor .format-row label select {
+  width: 60px;
+}
+.ff-preferences .format-editor label input[type="color"] {
+  cursor: pointer;
+  width: 55%;
+  height: 22px;
+  padding: 0 2px;
+  border: 1px solid #b3c6d6;
+  border-radius: 2px;
+  background: white;
+}
+.ff-preferences .format-editor label input[type="checkbox"],
+.ff-preferences .format-scope label input {
+  accent-color: var(--sea);
+  margin: 0;
+  width: 13px;
+  height: 13px;
+}
+.ff-preferences .format-editor output {
+  background-size: 15px 15px;
+  text-align: center;
+  border: 1px solid #ccdae5;
+  line-height: 1.3;
+  white-space: nowrap;
+  padding: 5px 2px;
+  overflow: hidden;
+}
+.ff-preferences .format-editor i {
+  height: 6px;
+}
+.ff-preferences .format-scope {
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+dialog.ff-format-dialog > footer {
+  justify-content: end;
+  gap: 5px;
+}
+.ff-format-dialog > footer span {
+  margin-right: auto;
+}
+dialog.ff-preferences.ff-format-dialog footer .secondary {
+  background: white;
+  border: 1px solid var(--rule);
+  color: #193950;
+  padding-block: 3px;
+}
+dialog.ff-preferences.ff-format-dialog footer .secondary:hover {
+  background: #e2eff8;
+}
+.plot-frame[data-labels]
+  :is(
+    .axis-caption,
+    .axis-caption strong,
+    .axis-caption small,
+    .axis-multiplier
+  ) {
+  color: var(--plot-text) !important;
+  font: var(--plot-font) !important;
+}
+.plot-frame[data-labels="false"]
+  .plot-axis-x:not(:hover):not(:focus-within)
+  .axis-caption
+  > :not(.axis-multiplier) {
+  display: none;
+}
+@media (max-width: 1440px) {
+  .workbench.hosted
+    .ff-tools
+    > button:not(
+      [aria-controls],
+      .toggle-bars,
+      [aria-label="SmartComp"],
+      [aria-label="SmartQC"]
+    ) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 440px) {
+  .ff-preferences .format-editor fieldset {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ff-preferences .format-editor .format-row label {
+  white-space: nowrap;
+}
+.ff-preferences .format-editor .format-row label input[type="color"] {
+  width: 42px;
+}
+.plot-toast {
+  position: fixed;
+  bottom: 36px;
+  right: 18px;
+  z-index: 190;
+  padding: 7px 13px;
+  border: 1px solid #a7c8c9;
+  border-radius: 3px;
+  background: #effaf9;
+  color: #174841;
+  box-shadow: 0 2px 9px #082e4433;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+button.plot-toast {
+  pointer-events: auto;
+  cursor: pointer;
+  max-width: calc(100vw - 36px);
+}
+button.plot-toast:hover,
+button.plot-toast:focus-visible {
+  background: #d8f0ec;
+  border-color: #007d72;
+}
+
+.gate-manager .statistics-table th button {
+  font: inherit;
+  color: inherit;
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+}
+.gate-manager .statistics-table th button:hover {
+  color: #00685e;
+  text-decoration: underline;
+}
+.gate-manager .statistics-table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: white;
+}
+.gate-manager .statistics-table th:first-child {
+  background: #eef3f8;
+  z-index: 2;
+}
+.gate-manager .statistics-table :is(th, td):not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+dialog.ff-preferences.column-options > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 8px 10px;
+}
+dialog.ff-preferences.column-options > div label {
+  justify-content: start;
+  gap: 5px;
+  white-space: normal;
+}
+dialog.ff-preferences.column-options footer {
+  justify-content: flex-end;
+  gap: 5px;
+}
+dialog.ff-preferences.column-options footer button:not(:last-child) {
+  background: white;
+  color: #174563;
+  border: 1px solid var(--rule);
+}
+
+.plot-menu .plot-menu-range button:has(svg) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+}
+.hosted .plot-editing-toolbar .button.range-icon {
+  padding-inline: 4px;
+}
+.workbench.hosted .plot-statistics[aria-expanded="true"] {
+  background: #c7e2f3;
+  color: #005582;
+}
+@container worksheet (width < 1260px) {
+  .workbench.hosted .plot-editing-toolbar .button:not([aria-expanded]) {
+    font-size: 0;
+    gap: 0;
+    min-width: 26px;
+    justify-content: center;
+  }
+}
+@media (max-width: 1650px) {
+  .workbench.hosted:is([data-tab="signal"], [data-tab="analysis"])
+    .ff-tools
+    button:not([aria-controls]) {
+    font-size: 0;
+    gap: 0;
+    min-width: 26px;
+  }
+}
+.workbench.hosted:is([data-tab="signal"], [data-tab="analysis"])
+  .ribbon-group:is(.group-signal, .group-analysis) {
+  flex: 1;
+  min-width: 0;
+}
+.workbench.hosted:is([data-tab="signal"], [data-tab="analysis"])
+  .ribbon-group:is(.group-signal, .group-analysis)
+  > div {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+
+.workbench.hosted .plot-frame[data-labels] .plot-axis-y .axis-caption {
+  left: var(--axis-title-left) !important;
+}
+/* The gate toolbar follows the width left after the experiment tree. */
+@container worksheet (width < 820px) {
+  .workbench.hosted .plot-editing-toolbar {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .workbench.hosted .plot-editing-toolbar .button {
+    padding-inline: 4px;
+  }
+}
+/* Keep the copy and save buttons accessible beside the plot tools. */
+@media (max-width: 840px) {
+  .workbench.hosted .workspace-commands {
+    flex-wrap: wrap;
+  }
+  .workbench.hosted .workbench-ribbon {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .workbench.hosted .ff-tools {
+    width: 100%;
+    border-top: 1px solid var(--ff-border);
+    justify-content: end;
+  }
+}
+
+/* Fit tools share the space left by right-aligned commands, which varies by
+   language, active project and number of samples. Collapse labels by actual
+   available space while leaving the icon buttons and their names intact. */
+.workbench.hosted[data-tab="plots"] .workbench-ribbon {
+  container: plot-ribbon / inline-size;
+}
+@container plot-ribbon (width < 720px) {
+  .workbench.hosted .workbench-ribbon .new-plot-kinds > button.button {
+    font-size: 0;
+    gap: 0;
+    min-width: 26px;
+    justify-content: center;
+  }
+}
+@container plot-ribbon (width < 525px) {
+  .workbench.hosted
+    .group-plots
+    > div:not(.new-plot-kinds)
+    button.button:has(svg) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 760px) {
+  .workbench.hosted .workbench-status > span:not(:first-child) {
+    display: none;
+  }
+  .workbench.hosted .workbench-status .tile-scale input {
+    width: 72px;
+  }
+}
+@media (max-width: 460px) {
+  .workbench.hosted .workbench-ribbon .ribbon-group {
+    padding-inline: 0;
+    gap: 0;
+  }
+  .workbench.hosted .workbench-ribbon .ribbon-group > div {
+    gap: 0;
+  }
+  .workbench.hosted .workbench-ribbon .group-plots button.button:has(svg),
+  .workbench.hosted .workbench-ribbon .group-edit button.button {
+    min-width: 22px;
+    padding-inline: 2px;
+  }
+  .workbench.hosted .group-layout label > svg {
+    display: none;
+  }
+  .workbench.hosted .group-layout .icon-button {
+    min-width: 20px;
+    padding-inline: 2px;
+  }
+}
+
+.gate-manager td button.gate-swatch {
+  border: 1px solid #25445d66;
+  width: 11px;
+  height: 11px;
+  vertical-align: middle;
+  margin: 0 4px 0 0;
+  display: inline-block;
+  border-radius: 2px;
+  padding: 0;
+  cursor: pointer;
+}
+.gate-manager td button.gate-swatch:hover {
+  outline: 2px solid #39a8cc55;
+}
+dialog.ff-preferences.gate-format input[type="color"] {
+  height: 22px;
+  width: 78px;
+  padding: 1px;
+  background: white;
+  border: 1px solid var(--rule);
+  cursor: pointer;
+}
+dialog.ff-preferences.gate-format .layout-reset {
+  margin-right: 4px;
+}
+
+.ff-preferences .format-editor .format-heading strong {
+  margin-right: auto;
+}
+.ff-preferences .format-editor .format-heading [hidden] {
+  display: none;
+}
+.ff-preferences .format-editor .format-heading button {
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  .ff-preferences .format-editor .format-heading {
+    gap: 1px;
+  }
+  .ff-preferences .format-editor .format-heading button {
+    padding-inline: 3px;
+  }
+}
+
+.ff-shortcuts {
+  overflow: auto;
+  padding: 4px 12px 9px;
+  font-size: 12px;
+  min-height: 0;
+}
+.ff-shortcuts strong {
+  display: block;
+  padding-block: 6px 3px;
+  border-bottom: 1px solid var(--rule);
+  color: #126970;
+}
+.ff-shortcuts section > div {
+  display: grid;
+  grid-template-columns: 106px 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block: 3px;
+}
+.ff-shortcuts kbd {
+  padding: 1px 4px;
+  border: 1px solid #c6d6e2;
+  color: #18455e;
+  border-radius: 3px;
+  background: #f5f9fc;
+  font: inherit;
+  font-weight: 500;
+  justify-self: start;
+}
+@media (max-width: 400px) {
+  .ff-preferences .settings-tabs {
+    gap: 1px;
+  }
+  .ff-preferences .settings-tabs button {
+    padding-inline: 4px;
+  }
+}
+
+.ff-preferences .format-editor .format-row.text-part select {
+  width: 178px;
+  max-width: 42vw;
+}
+.ff-preferences .format-scope label select,
+.ff-preferences .format-default-scope select {
+  font: inherit;
+  max-width: 118px;
+  height: 23px;
+  background: white;
+  color: #173e55;
+  border: 1px solid #b0c4d5;
+}
+.ff-preferences .format-row.text-part button:disabled {
+  opacity: 0.55;
+}
+.plot-frame[data-labels] .plot-axis-y {
+  --plot-font: var(--plot-y-font);
+  --plot-text: var(--plot-y-color);
+}
+.plot-frame[data-labels-y="false"]
+  .plot-axis-y:not(:hover):not(:focus-within)
+  .axis-caption
+  > :not(.axis-multiplier) {
+  display: none;
+}
+
+.ff-preferences .format-editor input[type="color"][data-mixed="true"] {
+  background: repeating-linear-gradient(135deg,#edf4f9 0 4px,#91acbf 4px 8px);
+}
+.ff-preferences .format-editor input[type="color"][data-mixed="true"]::-webkit-color-swatch {
+  opacity: 0;
+}
+.ff-preferences .format-editor input[type="color"][data-mixed="true"]::-moz-color-swatch {
+  opacity: 0;
+}
+
+dialog.ff-preferences .workspace-preferences > label:has(> input[type="checkbox"]) {
+  display: flex;
+  min-height: 24px;
+}
+
+.ff-preferences .format-editor .format-text-color {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.ff-preferences .format-text-color .format-color { flex: 1 }
+.ff-preferences .format-editor .format-text-color input[type=color] { width: 48px }
+.ff-preferences .format-editor .format-text-color input[type=color]:disabled { opacity: .42 }
+
+.ff-preferences .format-default-scope select {
+  margin-inline-start: 6px;
+  max-width: min(200px, 50vw);
+}
+.ff-preferences .format-heading { flex-wrap: wrap }
+
+dialog.ff-format-dialog > header { gap: 4px; }
+dialog.ff-format-dialog > header strong {
+  margin-right: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+dialog.ff-format-dialog > header button[aria-pressed="true"] {
+  background: #c6e6e2;
+  color: var(--sea);
+}
+dialog.ff-format-dialog[data-side="left"] { margin-left: 2vw; }
+dialog.ff-format-dialog[data-side="right"] { margin-right: 2vw; }
+dialog.ff-format-dialog[data-preview="true"]::backdrop { background: #10253c18; }
+dialog.ff-format-dialog > footer { flex-wrap: wrap; }
+dialog.ff-format-dialog > footer button:disabled { opacity: .52; cursor: default; }
+dialog.ff-format-dialog .format-only {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+dialog.ff-format-dialog :is(.format-picker,.format-only) input[type="checkbox"] {
+  margin: 0;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  accent-color: var(--sea);
+}
+.ff-format-dialog .format-picker {
+  display: flex;
+  flex-direction: column;
+  height: min(26dvh, 191px);
+  min-height: 74px;
+  padding: 0 10px 5px;
+}
+.ff-format-dialog .format-picker > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 3px;
+}
+.ff-format-dialog .format-picker > div span {
+  color: #285c70;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ff-format-dialog .format-picker > div :is(button,input) {
+  height: 23px;
+  border: 1px solid #b0c4d5;
+  border-radius: 2px;
+  color: #163c55;
+  padding-inline: 5px;
+  font: inherit;
+  background: white;
+}
+.ff-format-dialog .format-picker > div input { flex: 1; min-width: 0; }
+.ff-format-dialog .format-picker button { white-space: nowrap; cursor: pointer; }
+.ff-format-dialog .format-picker button:disabled { opacity: .55; cursor: default; }
+.ff-format-dialog .format-picker > section {
+  border: 1px solid #b0c4d5;
+  overflow: auto;
+  min-height: 0;
+  scrollbar-gutter: stable;
+  scroll-padding-block-start: 23px;
+}
+.ff-format-dialog .format-picker > section > span { display: block; padding: 5px; }
+dialog.ff-preferences.ff-format-dialog .format-picker label {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px 2px 22px;
+  min-height: 22px;
+  cursor: pointer;
+}
+dialog.ff-preferences.ff-format-dialog .format-picker label.format-owner {
+  padding-left: 5px;
+  background: #eff5f8;
+  position: sticky;
+  top: 0;
+}
+.ff-format-dialog .format-picker :is(button:enabled,label):hover { background: #e2eff8; }
+.ff-format-dialog .format-picker label :is(strong,span,small) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ff-format-dialog .format-picker small {
+  font-size: 11px;
+  color: #42607c;
+  margin-left: auto;
+  max-width: 45%;
+}
+.ff-format-dialog .format-picker b { font-size: 11px; color: var(--sea); }
+@media (max-width: 530px) {
+  dialog.ff-format-dialog > header button[aria-pressed] { display: none; }
+}
+@media (max-width: 410px), (max-height: 440px) {
+  dialog.ff-format-dialog > footer button { padding-inline: 6px; }
+  .ff-format-dialog .format-picker { padding-inline: 6px; }
+  .ff-format-dialog .format-picker > div { gap: 3px; }
+  dialog.ff-format-dialog .format-scope { gap: 3px 5px; }
+}
+
+/* Keep the object hierarchy next to its controls on workstation screens.
+   Only the editor scrolls on short screens, leaving the actions available. */
+.ff-preferences .format-editor .format-other { display: contents; }
+.ff-preferences .format-editor output span + span { margin-inline-start: 9px; }
+.ff-preferences .format-editor .format-type output { min-width: 0; }
+.ff-preferences .format-editor .format-type .text-part { justify-content: flex-start; }
+.ff-preferences .format-editor .text-part label:first-of-type { margin-right: auto; }
+.ff-format-dialog .format-picker > div { flex-wrap: wrap; }
+.ff-format-dialog .format-picker > div input { flex: 1 1 110px; }
+.ff-format-dialog .format-picker > div .format-outside { color: #97510b; }
+.ff-format-dialog .format-picker .only-matches { color: #00685e; border-color: #62aaa5; }
+.ff-format-dialog .format-picker label:has(input:checked):not(.format-owner) { background: #edf8f7; }
+@media (min-width: 760px) {
+  dialog.ff-preferences.ff-format-dialog:has(> .format-editor[data-tree]) {
+    width: min(650px, 96vw);
+  }
+  .ff-preferences .format-editor[data-tree] {
+    grid-template-columns: 276px minmax(0,1fr);
+    gap: 4px 8px;
+    padding: 3px 7px 6px;
+    align-items: start;
+  }
+  .ff-preferences .format-editor[data-tree] > :is(.format-heading,[role=alert]) { grid-column: 1 / -1; }
+  .ff-preferences .format-editor[data-tree] > .format-objects {
+    grid-column: 1;
+    overflow: auto;
+    margin-top: 5px;
+    max-height: 236px;
+  }
+  .ff-preferences .format-editor[data-tree] .format-objects button.fo-select {
+    grid-template-columns: minmax(0,1fr) 24% 53px 13px;
+    gap: 3px;
+  }
+  .ff-preferences .format-editor[data-tree] .format-objects [data-format-object] { min-height: 20px; }
+  .ff-preferences .format-editor[data-tree] fieldset { font-size: 11.5px; padding: 3px 6px 5px; gap: 3px 9px; }
+  .ff-preferences .format-editor[data-tree] fieldset.format-type { align-self: stretch; align-content: start; gap: 6px 9px; }
+  .ff-preferences .format-editor[data-tree] .format-other { display: grid; gap: 4px; min-width: 0; }
+  .ff-preferences .format-editor[data-tree] .format-points { align-self: stretch; }
+  .ff-preferences .format-editor[data-tree] .format-points label:not(.format-check) { gap: 3px; }
+  .ff-preferences .format-editor[data-tree] .format-points label :is(select,input[type=color]) {
+    width: 52%; min-width: 0;
+  }
+  .ff-preferences .format-editor[data-tree] .format-points i { align-self: center; }
+  .ff-preferences .format-editor[data-tree] .format-points select[name=gradient] { width: 82px; }
+  .ff-preferences .format-editor[data-tree] .format-points { gap: 3px 6px; }
+  .ff-preferences .format-editor[data-tree] .format-row { gap: 3px 5px; }
+  .ff-preferences .format-editor[data-tree] .text-part select { width: 138px; }
+  .ff-preferences .format-editor[data-tree] .format-row.text-part button:not(.fo-switch) { padding-inline: 3px; }
+  .ff-preferences .format-editor[data-tree] .format-type output { padding-block: 3px; }
+  .ff-format-dialog:has(.format-editor[data-tree]) .format-picker { height: clamp(88px, 100dvh - 603px, 158px); }
+}
+@media (max-width: 759px) {
+  .ff-preferences .format-editor .format-objects { height: 135px; overflow: auto; }
+  .ff-preferences .format-editor .format-objects .fo-cross { position: sticky; bottom: 0; }
+}
+@media (max-width: 540px) {
+  .ff-format-dialog .format-picker > div .format-outside { font-size: 11px; }
+  .ff-format-dialog .format-picker > div { gap: 3px; }
+  .ff-format-dialog .format-picker:has(.format-outside) { min-height: 104px; }
+}
+
+/* Preserve native checkbox semantics and keyboard operation for font styles. */
+.ff-preferences .format-type-switches { display: inline-flex; gap: 2px; }
+.ff-preferences .format-type-switch {
+  position: relative;
+  cursor: pointer;
+}
+.ff-preferences .format-editor .format-type-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ff-preferences .format-type-switch span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: white;
+  width: 23px;
+  height: 22px;
+  font: bold 13px/1 Arial, sans-serif;
+}
+.ff-preferences .format-type-switch input[name="italic"] + span {
+  font: italic bold 15px/1 Georgia, serif;
+}
+.ff-preferences .format-type-switch input:hover + span { background: #e2eff8; }
+.ff-preferences .format-type-switch input:checked + span {
+  background: #d9efec;
+  border-color: var(--sea);
+  color: #00655f;
+}
+.ff-preferences .format-type-switch input:indeterminate + span {
+  background: linear-gradient(135deg,white 51%,#d5e5f1 52%);
+  border-style: dashed;
+}
+.ff-preferences .format-type-switch input:focus-visible + span {
+  outline: 2px solid var(--sea);
+  outline-offset: 1px;
+}
+.ff-format-dialog .format-scope label select[name="formatTarget"] {
+  width: min(42vw, 166px);
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 410px) {
+  dialog.ff-preferences.ff-format-dialog > footer .format-only { flex-basis: 100%; }
+  dialog.ff-preferences.ff-format-dialog > footer button { flex: 1; }
+}
+
+/* The object picker is shared by the plot, new-plot and settings editors. */
+.ff-preferences .format-editor .format-objects .fo-multiple {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: auto;
+}
+.ff-preferences .format-editor .format-objects {
+  scroll-padding-block-end: 23px;
+  user-select: none;
+}
+.ff-preferences .format-editor .format-objects .fo-cross {
+  position: sticky;
+  bottom: 0;
+  flex-wrap: wrap;
+  gap: 0 3px;
+}
+.ff-preferences .format-editor .format-objects .fo-multiple[aria-pressed=true] {
+  color: var(--sea);
+  font-weight: 600;
+}
+
+.ff-format-dialog > .format-unavailable {
+  font-size: 12px;
+  color: #9e401b;
+  padding-inline: 8px;
+}
+
+/* These dialogs can be portalled outside the themed studio. Scope overrides
+   to plot appearance and let the sample text keep its actual plot colors. */
+body:has(.ff-studio[data-theme=dark]) dialog.ff-preferences.ff-format-dialog:not([data-studio-settings]):has(> .format-editor) {
+  --panel: var(--ff-paper, #22272e);
+  --surface: var(--ff-chrome, #282e36);
+  --ink: var(--ff-ink, #edf2f9);
+  --muted: var(--ff-muted, #b0c2d6);
+  --rule: var(--ff-hair, #495260);
+  --sea: var(--ff-blue, #75b8ff);
+  --selection: var(--ff-active, #24466a);
+  color-scheme: dark;
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--rule);
+
+  & > :is(header,footer), & .fo-cross, & .format-picker > div,
+  & .format-picker label.format-owner {
+    color: var(--ink);
+    background: var(--surface);
+    border-color: var(--rule);
+  }
+  & :is(.format-editor,.format-scope,.format-picker,header,footer) :is(label,strong),
+  & :is(.format-editor,header) button { color: var(--ink); }
+  & :is(legend,.format-heading strong,.format-picker b) { color: var(--sea); }
+  & :is(.format-picker,.format-objects) small { color: var(--muted); }
+  & .format-picker > div span { color: var(--muted); }
+  & .format-picker > div input::placeholder { color: var(--muted); }
+  & .format-picker > div .format-outside, & > .format-unavailable { color: #ffc682; }
+  & input[type=checkbox] { accent-color: var(--sea); }
+  & :is(fieldset,.format-objects,output,.format-picker,.format-picker label,.fo-ink,.fo-switch) {
+    border-color: var(--rule);
+  }
+  & :is(.format-objects,.format-picker,.format-picker button,.format-picker input[type=search],
+      label select,label input[type=color],footer button.secondary) {
+    color: var(--ink);
+    border-color: var(--rule);
+    background: var(--panel);
+  }
+  & :is(.format-picker label:has(input:checked),.format-picker label:hover,
+      [data-format-object]:hover,[data-selected=true],header button[aria-pressed=true],
+      .format-editor button[aria-pressed=true]:not(.fo-select),.format-editor button.fo-switch[aria-expanded=true],
+      .format-editor button:hover, .format-picker button:hover,header button:hover,footer button.secondary:hover) {
+    color: var(--ink);
+    background: var(--selection);
+    box-shadow: none;
+  }
+  & .format-editor .format-objects [data-selected=true] {
+    box-shadow: inset 2px 0 var(--sea);
+  }
+  & .format-editor .format-objects button.fo-select[aria-pressed=true] { color: var(--ink); }
+  & .format-editor .format-objects button:focus-visible { outline-color: var(--sea); }
+  & footer button:not(.secondary) { background: #075eb9; color: white; }
+}
+body:has(.ff-studio[data-theme=dark]) dialog.ff-preferences .format-editor {
+  & .format-type-switch input + span { color: var(--ink); background: var(--surface); }
+  & .format-type-switch input:is(:hover,:checked) + span {
+    background: var(--selection);
+    border-color: var(--sea);
+  }
+  & .format-type-switch input:indeterminate + span {
+    background: linear-gradient(135deg,var(--surface) 51%,var(--selection) 52%);
+  }
+  & .format-objects .fo-cross button[aria-pressed=true] {
+    background: var(--selection);
+    box-shadow: inset 2px 0 var(--sea);
+  }
+}
+
+dialog.ff-preferences.ff-format-dialog > footer .format-only label {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font:inherit;
+  color:inherit;
+}
+dialog.ff-format-dialog .format-only select {
+  width:min(148px,48vw);
+  min-width:0;
+  height:23px;
+  font:inherit;
+  color:var(--ink,#162f44);
+  border:1px solid var(--rule,#b0c4d5);
+  background:var(--panel,#fff);
+  border-radius:2px;
+  padding-inline:4px;
+}
+dialog.ff-format-dialog .format-editor[data-graphic] .format-other {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.ff-format-dialog > .format-unavailable[data-format-count] {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:1px 5px;
+  font-variant-numeric:tabular-nums;
+}
+.ff-format-dialog > .format-unavailable[data-format-count][role=status] {
+  color:var(--muted,#455c72);
+}
+dialog.ff-format-dialog .format-unavailable [data-format-compatible] {
+  cursor:pointer;
+  background:transparent;
+  color:var(--sea,#075eb9);
+  padding:1px 4px;
+  border:0;
+  font:inherit;
+}
+dialog.ff-format-dialog .format-unavailable [data-format-compatible]:is(:focus-visible,:hover) {
+  text-decoration:underline;
+}
+dialog.ff-format-dialog .format-picker label[data-format-skipped=true] small {
+  flex:none;
+  font-style:italic;
+}

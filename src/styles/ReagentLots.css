@@ -1,0 +1,79 @@
+dialog.ff-preferences.reagent-lots {
+  width:min(414px,96vw);
+  font:12px/1.35 var(--ff-font, Arial, sans-serif);
+}
+.reagent-lots .rl-body {
+  display:grid;
+  gap:5px;
+  padding:8px;
+}
+.reagent-lots fieldset {
+  min-width:0;
+  border:1px solid var(--rule);
+  padding:6px 8px 7px;
+  margin:0;
+}
+.reagent-lots legend { font-weight:600; color:#085f8d; padding:0 4px }
+.reagent-lots .rl-line {
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(76px,28%) minmax(0,1fr) auto;
+  gap:5px;
+  margin-block:3px;
+}
+.reagent-lots .rl-line>:nth-child(2):last-child { grid-column:span 2 }
+dialog.ff-preferences.reagent-lots .rl-line label { margin:0; padding:0; font:inherit }
+.reagent-lots .rl-line :is(input:not([hidden]),select,output) {
+  min-width:0;
+  max-width:100%;
+  width:100%;
+  box-sizing:border-box;
+  height:24px;
+  padding:2px 4px;
+  border:1px solid #b7ccdb;
+  background:white;
+  color:var(--ink);
+  font:inherit;
+  border-radius:2px;
+  font-variant-numeric:tabular-nums;
+}
+.reagent-lots .rl-line output,.reagent-lots .rl-line input:disabled {
+  background:#f4f8fb;
+  color:#53687b;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.reagent-lots .rl-line :is(input,select)[aria-invalid="true"] { border-color:#a2332b }
+.reagent-lots .rl-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  align-items:center;
+  margin-top:6px;
+}
+.reagent-lots .rl-actions a { color:#005f94; display:flex; align-items:center; gap:4px; margin-left:auto }
+.reagent-lots .rl-body button,
+dialog.ff-preferences.reagent-lots footer button.secondary {
+  font:inherit;
+  color:#25475f;
+  background:white;
+  border:1px solid #b6c9d8;
+  border-radius:2px;
+  padding:2px 6px;
+  min-height:24px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  gap:4px;
+}
+.reagent-lots .rl-body button:enabled:hover,
+dialog.ff-preferences.reagent-lots footer button.secondary:enabled:hover {background:#e1eef8}
+.reagent-lots :is(button,select,input):disabled { opacity:.56; cursor:default }
+.reagent-lots small { color:#546d81; font-size:11px }
+.reagent-lots [role=alert] { color:#932e1b }
+.reagent-lots .rl-warning { color:#964900; white-space:nowrap }
+dialog.ff-preferences.reagent-lots footer { justify-content:flex-end; gap:5px; flex-wrap:wrap }
+.reagent-lots footer>span { margin-right:auto; font-size:11px }
+dialog.ff-preferences.reagent-lots footer button { min-width:52px; justify-content:center; height:24px }

@@ -1,0 +1,34 @@
+.batch-template-targets {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  max-height: min(240px, 33dvh);
+  overflow: auto;
+  padding: 5px 6px;
+  background: var(--ff-header, #eff5f9);
+  margin-block: 5px;
+}
+.batch-template-targets label,
+.tree-command-dialog .batch-template-targets label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.batch-template-targets label select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.view-tree-dialog:has(.batch-template-targets) form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 89dvh;
+}
+.view-tree-dialog:has(.batch-template-targets) form > div {
+  overflow: auto;
+}

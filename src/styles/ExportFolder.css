@@ -1,0 +1,40 @@
+.export-folder { display:inline-flex; align-items:center; gap:4px }
+@media(max-width:640px) {
+  button.export-folder bdi {display:none}
+}
+dialog.ff-preferences.export-receipt {
+  width:min(480px,95vw);
+  max-height:94dvh;
+  overflow:auto;
+  font-size:12px;
+  color:#21425c;
+}
+.export-receipt header span,.export-receipt p,.export-receipt button {
+  display:flex; align-items:center; gap:5px;
+}
+.export-receipt header span { flex:1; min-width:0; overflow:hidden; white-space:nowrap }
+.export-receipt header span svg { flex:none }
+.export-receipt p { margin:8px 12px }
+.export-receipt [role=status] { color:#05665e; font-variant-numeric:tabular-nums }
+.export-receipt [role=alert] { color:#9e3a23 }
+.export-receipt .export-list {
+  max-height:55dvh; overflow:auto;
+  border-top:1px solid var(--ff-border,#b6cada);
+}
+.export-receipt .export-list > div {
+  display:flex; align-items:center; gap:6px; padding:3px 10px;
+  border-bottom:1px solid #e3ecf3;
+}
+.export-receipt .export-list > div:nth-child(even) { background:#f6f9fb }
+.export-receipt .export-list bdi { flex:1; min-width:0; overflow-wrap:anywhere }
+.export-receipt small { font-variant-numeric:tabular-nums; font-size:11px }
+.export-receipt .export-list button {
+  display:grid; place-items:center; background:white; color:#264b66;
+  border:1px solid #b6cada; width:24px; height:22px; padding:0; border-radius:2px;
+}
+.export-receipt .export-list button:enabled:hover { background:#e1eef8 }
+.export-receipt button:disabled { opacity:.4; cursor:default }
+.export-receipt footer .secondary { margin-right:auto; color:#25475f; background:white; border:1px solid #b6cada }
+.export-receipt footer .secondary:hover { background:#e1eef8 }
+
+.export-receipt p.export-pending {display:block; overflow-wrap:anywhere; color:#8a480d}

@@ -1,0 +1,201 @@
+/* A worksheet has one fixed pitch per viewport. Hiding a plot or opening
+   a two-plot well does not stretch the remaining plots to fill the row. */
+.workbench.hosted[data-sheet="true"] .plots-grid {
+  gap: 3px;
+  padding: 3px;
+  grid-auto-rows: max-content;
+  align-items: start;
+  background: #d2dde5;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom) .plots-grid {
+  grid-template-columns: repeat(var(--plot-columns), minmax(246px, 1fr));
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plots-grid[data-sized="true"] {
+  grid-template-columns: repeat(var(--plot-columns), var(--tile-size));
+  justify-content: start;
+}
+.workbench.hosted[data-sheet="true"] .plots-grid > .plot-tile {
+  width: 100%;
+  height: calc(max(
+    246px,
+    calc((100cqw + 3px) / var(--plot-columns) - 3px)
+  ) + var(--ps-height, 0px)) !important;
+  min-height: 0;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  align-self: start;
+  justify-self: start;
+  border-radius: 1px;
+  box-shadow: none;
+  overflow: hidden;
+}
+.workbench.hosted[data-sheet="true"] .plot-tile.active {
+  outline: 1px solid #008376;
+  outline-offset: -1px;
+}
+.workbench.hosted[data-sheet="true"].tile-zoom .plots-grid {
+  grid-template-columns: 1fr;
+}
+.workbench.hosted[data-sheet="true"].tile-zoom .plots-grid > .plot-tile {
+  width: min(100cqw, max(360px, 100cqh - 2px));
+  height: calc(min(100cqw, max(360px, 100cqh - 2px)) + var(--ps-height, 0px)) !important;
+  justify-self: center;
+}
+.workbench.hosted[data-sheet="true"] .plot-tile .plot-titlebar {
+  height: 21px;
+  flex: 0 0 21px;
+  gap: 1px;
+  padding: 0 2px;
+}
+.workbench.hosted[data-sheet="true"]
+  .plot-titlebar
+  :is(.plot-focus, .plot-focus small) {
+  font-size: 11px;
+  gap: 3px;
+  line-height: 17px;
+}
+.workbench.hosted[data-sheet="true"] .plot-titlebar .icon-button {
+  width: 17px;
+  height: 18px;
+}
+.workbench.hosted[data-sheet="true"] .plot-titlebar .plot-focus small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+  overflow: hidden;
+}
+.workbench.hosted[data-sheet="true"] .plot-titlebar .plot-glyph {
+  width: 13px;
+  height: 13px;
+}
+.workbench.hosted[data-sheet="true"] .plot-tile .plot-population {
+  min-height: 0;
+  height: 16px;
+  line-height: 16px;
+  flex: 0 0 16px;
+  padding: 0 5px;
+  font-size: 10.5px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .plot-tile-footer {
+  display: none;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .plot-canvas-host.has-axes {
+  margin: 0;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-axis-x
+  .axis-caption {
+  bottom: 1px;
+  line-height: 20px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-axis-y
+  .axis-caption {
+  left: 11px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom) .plot-tile .axis-caption {
+  font-size: 10.5px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .axis-caption[data-short="true"]
+  strong {
+  font-size: 10px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-comp-header {
+  flex-wrap: nowrap;
+  font-size: 10px;
+  justify-content: space-between;
+  padding: 0 3px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom) .quick-history .button {
+  padding: 1px 3px;
+  min-height: 18px;
+  font-size: 10px;
+  gap: 2px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-plot-grid {
+  grid-template-rows: 24px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 1px;
+  min-height: 0;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-slider.horizontal {
+  grid-template-columns: 78px 1fr 60px;
+  padding: 1px 4px;
+  gap: 3px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-slider.vertical {
+  padding: 1px 3px;
+  min-height: 0;
+  gap: 2px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-slider-heading
+  span {
+  display: none;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-slider-heading {
+  font-size: 9px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-slider.vertical
+  .quick-slider-control {
+  min-height: 0;
+  gap: 3px;
+  padding: 3px 0;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-slider.vertical
+  .quick-track {
+  min-height: 34px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-number
+  input {
+  width: 43px;
+  height: 19px;
+  font-size: 10px;
+  padding: 0;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom) .plot-tile .quick-step {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+}
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plot-tile
+  .quick-preview-status {
+  padding: 0 4px;
+  font-size: 9px;
+}
+
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom)
+  .plots-grid[data-sized="true"]
+  > .plot-tile {
+  height: calc(var(--tile-size) + var(--ps-height, 0px)) !important;
+}
+
+/* Keep the short scale name separate from the marker on narrow axes. */
+.workbench.hosted[data-sheet="true"]:not(.tile-zoom) .plot-tile .axis-caption {
+  gap: 3px;
+}

@@ -1,0 +1,26 @@
+.sample-navigator .sn-split { position:relative; display:flex; margin-left:-6px; }
+.hosted .sample-navigator button.sn-more { padding:5px 2px; }
+.sample-navigator .sn-options {
+  position:absolute;
+  top:calc(100% + 2px);
+  right:0;
+  display:grid;
+  padding:3px;
+  z-index:95;
+  min-width:158px;
+  background:white;
+  box-shadow:0 4px 12px #12374c26;
+  border:1px solid var(--ff-border);
+  border-radius:var(--ff-radius);
+}
+.hosted .sample-navigator .sn-options button {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:4px 6px;
+  white-space:nowrap;
+}
+.hosted .sample-navigator .sn-options button:is(:focus-visible,:hover) { background:#e4f0fa; }
+.sample-navigator .sn-options kbd { color:#4f6578; font-size:11px; }
+.sample-navigator select { min-width:0; }

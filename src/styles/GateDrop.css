@@ -1,0 +1,66 @@
+.plot-tile[data-gate-drop] {
+  outline: 2px solid #1479b2;
+  outline-offset: -2px;
+}
+.plot-tile[data-gate-drop="apply"] {
+  outline-color: var(--ff-action, #007c75);
+}
+.plot-tile[data-gate-drop="cancel"] {
+  outline-color: #b77530;
+}
+.plot-tile[data-gate-drop] .plot-titlebar {
+  background: #d5ecfb;
+}
+.plot-tile[data-gate-drop="apply"] .plot-titlebar {
+  background: #d5f1ea;
+}
+.plot-tile[data-gate-drop="cancel"] .plot-titlebar {
+  background: #fff1da;
+}
+.gate-drop-hint {
+  position: fixed;
+  z-index: 220;
+  pointer-events: none;
+  max-width: min(360px, 95vw);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 3px 7px;
+  border: 1px solid #8bb8d3;
+  border-radius: 2px;
+  background: #e7f5ff;
+  color: #124867;
+  font: 12px/1.35 var(--ff-font);
+  box-shadow: 0 2px 8px #1e354b22;
+}
+.bt-heat-plate [data-heat-panel][data-gate-drop] polygon[data-well] {
+  stroke: var(--ff-action, #007c75);
+  stroke-dasharray: 5 3;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.bt-heat-plate [data-heat-panel][data-gate-drop="cancel"] polygon[data-well] {
+  stroke: #b77530;
+}
+.bt-heat [data-heat-panel][data-gate-drop] > .bt-heat-drop {
+  stroke: var(--ff-action, #007c75);
+  stroke-dasharray: 5 3;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  fill: #effaf8;
+}
+.bt-heat [data-heat-panel][data-gate-drop="cancel"] > .bt-heat-drop {
+  stroke: #b77530;
+  fill: #fff1da;
+}
+.gate-drop-hint[data-mode="heat"],
+.gate-drop-hint[data-mode="apply"] {
+  color: #005f58;
+  background: #e2f6f1;
+  border-color: #6daea4;
+}
+.gate-drop-hint[data-mode="cancel"] {
+  color: #874409;
+  background: #fff3df;
+  border-color: #c99c64;
+}

@@ -1,0 +1,197 @@
+use crate::{
+    plots::{population_queries, PreviousView},
+    session::Session,
+    populations::ReviewSession,
+};
+use wasm_bindgen::prelude::*;
+#[wasm_bindgen]
+pub struct Analyzer {
+    session: ReviewSession,
+    #[cfg(feature = "server-channels")]
+    limits: Option<crate::acquisition_limits::Staged>,
+    pending: Vec<crate::editable_fcs::Staged>,
+    previous: Option<PreviousView>,
+}
+fn transactional(command: &str) -> bool {
+    matches!(command, "smart_population_apply" | "delete_gate" | "delete_plots" | "apply_template" | "apply_plate_templates" | "apply_specimen_templates" | "apply_compensation_transfer" | "paste_sample_events" | "set_plot_populations" | "set_post_gain" | "set_sample_annotations")
+}
+fn js_error(e: String) -> JsValue {
+    JsValue::from_str(&e)
+}
+fn encode(v: serde_json::Value) -> Result<String, JsValue> {
+    serde_json::to_string(&v).map_err(|e| js_error(e.to_string()))
+}
+impl Analyzer {
+    fn population_query(&mut self, command: &str, payload: &str) -> Result<String, JsValue> {
+        let p =
+            serde_json::from_str(payload).map_err(|e| js_error(format!("Invalid request: {e}")))?;
+        if command == "smart_population_preview" {
+            return encode(self.session.preview(p).map_err(js_error)?);
+        }
+        encode(
+            population_queries::query(&self.session, command, p, self.previous.as_ref())
+                .map_err(js_error)?,
+        )
+    }
+}
+#[wasm_bindgen]
+impl Analyzer {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        console_error_panic_hook::set_once();
+        Self {
+            session: ReviewSession::default(),
+            #[cfg(feature = "server-channels")]
+            limits: None,
+            pending: vec![],
+            previous: None,
+        }
+    }
+    pub fn dispatch(&mut self, command: &str, payload: &str) -> Result<String, JsValue> {
+        if population_queries::is_query(command) {
+            return self.population_query(command, payload);
+        }
+        let p =
+            serde_json::from_str(payload).map_err(|e| js_error(format!("Invalid request: {e}")))?;
+        if !transactional(command) { self.previous = None; }
+        let view = self.session.dispatch(command, p).map_err(js_error)?;
+        self.previous = None;
+        encode(view)
+    }
+    /// Worker-only incremental protocol. dispatch() remains self-contained.
+    pub fn dispatch_interactive(
+        &mut self,
+        command: &str,
+        payload: &str,
+    ) -> Result<String, JsValue> {
+        if population_queries::is_query(command) {
+            return self.population_query(command, payload);
+        }
+        let p =
+            serde_json::from_str(payload).map_err(|e| js_error(format!("Invalid request: {e}")))?;
+        if transactional(command) {
+            // A rejected group must retain the caller's plot delta baseline.
+            if command == "set_sample_annotations" {
+                let view = self.session.set_sample_annotations(p, self.previous.as_ref()).map_err(js_error)?;
+                self.previous = PreviousView::capture(&self.session, &view, self.previous.take());
+                return encode(view);
+            }
+            let view = self.session.dispatch(command,p).map_err(js_error)?;
+            self.previous = PreviousView::capture(&self.session,&view,None);
+            return encode(view);
+        }
+        let mut previous = self.previous.take();
+        let view = match previous.as_mut() {
+            Some(old) => old.dispatch(&mut self.session, command, p),
+            None => self.session.dispatch(command, p),
+        }
+        .map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, previous);
+        encode(view)
+    }
+    /// Opt-in for workers that reconstruct active aliases and membership deltas.
+    /// Older open pages can still use dispatch_interactive without these markers.
+    pub fn dispatch_delta(&mut self, command: &str, payload: &str) -> Result<String, JsValue> {
+        if command == "preview_gate" {
+            let old = self.previous.as_mut()
+                .ok_or_else(|| js_error("Gate preview unavailable".into()))?;
+            let payload = serde_json::from_str(payload).map_err(|e| js_error(format!("Invalid request: {e}")))?;
+            let deltas = std::mem::replace(&mut old.deltas, true);
+            let result = self.session.dispatch_gate(command, payload, Some(old));
+            old.deltas = deltas;
+            return encode(result.map_err(js_error)?);
+        }
+        if !population_queries::is_query(command) && !transactional(command) {
+            if let Some(old) = &mut self.previous {
+                old.deltas = true;
+            }
+        }
+        self.dispatch_interactive(command, payload)
+    }
+    pub fn stage_fcs(&mut self, name: &str, bytes: &[u8]) -> Result<(), JsValue> {
+        let dataset = crate::editable_fcs::Staged::parse(name, bytes).map_err(js_error)?;
+        self.pending.push(dataset);
+        Ok(())
+    }
+    pub fn clear_staged(&mut self) {
+        self.pending.clear();
+    }
+    pub fn finish_organized(&mut self, placement: &str) -> Result<String, JsValue> {
+        let pending = std::mem::take(&mut self.pending);
+        let plan = serde_json::from_str(placement).map_err(|e| js_error(format!("Invalid import plan: {e}")))?;
+        let view = self.session.import_staged_with_placement(pending, Some(plan)).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
+    /// Explicit independent import for control setup or a user opt-out.
+    pub fn finish_control_fcs(&mut self) -> Result<String, JsValue> {
+        let datasets = std::mem::take(&mut self.pending);
+        let view = self.session.import_staged(datasets, false).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
+    pub fn finish_fcs(&mut self) -> Result<String, JsValue> {
+        self.previous = None;
+        let view = self
+            .session
+            .import_staged(std::mem::take(&mut self.pending), true)
+            .map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
+    pub fn import_fcs(&mut self, name: &str, bytes: &[u8]) -> Result<String, JsValue> {
+        self.previous = None;
+        let view = self.session.import_fcs(name, bytes).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
+    /// Accept only in a fresh worker. Publish no partially imported sample on error.
+    pub fn import_ncf_review(&mut self, name: &str, bytes: &[u8], spec: &str) -> Result<String, JsValue> {
+        if !self.session.samples.is_empty() || !self.pending.is_empty() {
+            return Err(js_error("Use a fresh NCF review session".into()));
+        }
+        let draft=Session::from_ncf_review(name,bytes,spec).map_err(js_error)?;
+        let cold=PreviousView::cold();
+        let view=draft.view_with_previous(Some(&cold)).map_err(js_error)?;
+        self.previous=PreviousView::capture(&draft,&view,Some(cold));
+        *self.session=draft;
+        encode(view)
+    }
+    pub fn export_events(&self, format: &str, gated: bool) -> Result<Vec<u8>, JsValue> {
+        self.session.export_events(format, gated).map_err(js_error)
+    }
+    pub fn export_event_selection(&self, payload: &str) -> Result<Vec<u8>, JsValue> {
+        let input = serde_json::from_str(payload).map_err(|e| js_error(e.to_string()))?;
+        self.session.export_event_selection(input).map_err(js_error)
+    }
+    pub fn export_post_gain_events(&self, payload: &str) -> Result<Vec<u8>, JsValue> {
+        let input = serde_json::from_str(payload).map_err(|e| js_error(e.to_string()))?;
+        self.session.export_post_gain_events(input).map_err(js_error)
+    }
+    pub fn export_raw_events(&self, format: &str, gated: bool) -> Result<Vec<u8>, JsValue> {
+        self.session
+            .export_raw_events(format, gated)
+            .map_err(js_error)
+    }
+    pub fn export_project(&mut self) -> Result<String, JsValue> {
+        self.session.export_review_project().map_err(js_error)
+    }
+    /// Only the server restores a saved well against a freshly decoded source.
+    #[cfg(feature = "server-channels")]
+    pub fn stage_acquisition_limits(&mut self, frame: &[u8]) -> Result<(), JsValue> {
+        if self.limits.is_some() || !self.session.samples.is_empty() || !self.pending.is_empty() {
+            return Err(js_error("Use a fresh NCF review session".into()));
+        }
+        self.limits = Some(crate::acquisition_limits::Staged::new(frame).map_err(js_error)?);
+        Ok(())
+    }
+    pub fn import_project(&mut self, text: &str) -> Result<String, JsValue> {
+        self.previous = None;
+        #[cfg(feature = "server-channels")]
+        let view = self.session.import_with_source(text,self.limits.take()).map_err(js_error)?;
+        #[cfg(not(feature = "server-channels"))]
+        let view = self.session.import_project(text).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
+}

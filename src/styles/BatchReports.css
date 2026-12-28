@@ -1,0 +1,187 @@
+.batch-reports[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  color: var(--ff-text,#193650);
+  background: #fff;
+  font: 12px/1.35 var(--ff-font,system-ui);
+  padding: 0;
+  box-sizing: border-box;
+  width: min(1060px,97vw);
+  height: min(880px,95vh);
+  border: 1px solid var(--ff-border,#bccbd7);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 12px 38px #102e4b42;
+}
+.batch-reports::backdrop { background:#152d455c }
+.batch-reports :is(input,select,button) {
+  box-sizing:border-box;max-width:100%;min-width:0;margin:0;font:inherit;accent-color:var(--ff-action);
+}
+.batch-reports :is(button,select,input:not([type=checkbox])) {
+  border:1px solid var(--ff-border,#bccbd7);background:white;color:inherit;border-radius:3px;padding:2px 5px;min-height:24px
+}
+.batch-reports button {
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding-inline:7px;background:#f6f9fc;white-space:nowrap;
+}
+.batch-reports button:enabled:hover {background:#e0effc;border-color:#93b8d6}
+.batch-reports button[aria-pressed=true] {color:#035d55;background:#d8f1eb;border-color:#86c2bc}
+.batch-reports :disabled {opacity:.55;cursor:default}
+.batch-reports :focus-visible {outline:2px solid #087eac;outline-offset:-1px}
+.batch-reports header,.batch-reports footer,.batch-reports nav,.batch-reports .br-file {
+  display:flex;gap:5px;align-items:center;padding:5px 8px;min-width:0;background:#f2f6fa;border-bottom:1px solid var(--ff-border)
+}
+.batch-reports header strong {font-size:13px}
+.batch-reports header span {color:#46637b;margin-left:5px}
+.batch-reports header button {margin-left:auto;border:none;background:transparent;padding:3px}
+.batch-reports footer {border-top:1px solid var(--ff-border);border-bottom:0}
+.batch-reports footer span,.batch-reports .br-file span {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-reports .br-download,.batch-reports .br-download:enabled:hover {background:var(--ff-action,#00786e);border-color:var(--ff-action);color:white}
+.batch-reports-main {min-height:0;display:grid;grid-template-columns:min(294px,39%) minmax(0,1fr)}
+.batch-reports aside {display:flex;flex-direction:column;gap:6px;padding:7px;overflow:auto;border-right:1px solid var(--ff-border);overscroll-behavior:contain}
+.batch-reports fieldset {min-width:0;flex:none;display:flex;flex-direction:column;gap:5px;margin:0;padding:5px 7px 7px;border:1px solid var(--ff-border);border-radius:3px}
+.batch-reports legend {color:#214b66;padding:0 4px;font-weight:600}
+.batch-reports fieldset:first-child {min-height:174px;flex:1}
+.batch-reports .br-level,.batch-reports .br-search,.batch-reports .br-row {display:flex;gap:4px;align-items:center}
+.batch-reports .br-level button,.batch-reports .br-search input {flex:auto}
+.batch-reports .br-level button {padding-inline:4px}
+.batch-reports .br-list {min-height:86px;overflow:auto;overscroll-behavior:contain}
+.batch-reports .br-row {padding:2px 3px;border-bottom:1px solid #e3ebf0;min-width:0}
+.batch-reports .br-row[data-current=true] {background:#dff4ef;color:#005e55}
+.batch-reports .br-row button {display:block;flex:1 1 0;text-align:left;border:none;background:transparent;padding:2px;line-height:1.3}
+.batch-reports .br-row button :is(b,small) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-reports .br-row button.br-only {font-size:11px;color:#056e69;flex:0 0 auto}
+.batch-reports small {font-size:11px;color:#506c83}
+.batch-reports .br-pairs {display:grid;gap:4px;grid-template-columns:1fr 1fr}
+.batch-reports label {display:flex;gap:5px;align-items:center;min-width:0;min-height:20px}
+.batch-reports .br-pair {display:grid;grid-template-columns:64px minmax(0,1fr)}
+.batch-reports .br-name-list {padding:4px;overflow:auto;max-height:115px;border:1px solid var(--ff-border);overflow-wrap:anywhere}
+.batch-reports .br-name-list button {margin:0 5px 3px 0}
+.batch-reports article {display:flex;flex-direction:column;min-height:0;min-width:0}
+.batch-reports nav {flex-wrap:wrap}
+.batch-reports nav select {flex:1}
+.batch-reports nav button:nth-of-type(3) {margin-left:8px}
+.batch-reports nav span {font-variant-numeric:tabular-nums}
+.batch-reports .br-canvas {display:flex;min-height:0;min-width:0;flex:1;overflow:auto;background:#cfdae4;padding:10px;overscroll-behavior:contain}
+.batch-reports .br-canvas img {margin:auto;flex:none;box-shadow:0 2px 7px #243f5647}
+.batch-reports .br-canvas img[data-expanded=false] {width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.batch-reports .br-canvas img[data-expanded=true] {max-width:none;max-height:none}
+.batch-reports .br-placeholder {margin:auto;display:grid;gap:6px;justify-items:center;text-align:center;max-width:90%;overflow-wrap:anywhere}
+.batch-reports .br-placeholder progress {width:185px;max-width:95%;accent-color:var(--ff-action)}
+.batch-reports .br-file {border:0;border-top:1px solid var(--ff-border);font-size:11px}
+.batch-reports .br-missing {overflow:auto;max-height:100px;padding:4px 8px;color:#8a480d;background:#fff3d7}
+.batch-reports .br-missing summary {cursor:pointer}
+@media(max-width:680px) {
+  .batch-reports-main {grid-template-columns: minmax(0,1fr);grid-template-rows:36% minmax(0,1fr)}
+  .batch-reports .br-pairs {grid-template-columns:1fr 1fr}
+  .batch-reports nav button {padding-inline:3px}
+  .batch-reports header span {display:none}
+}
+
+.batch-reports .br-fields summary {cursor:pointer;color:#19465b;line-height:22px}
+.batch-reports .br-fields input {flex-shrink:0}
+.batch-reports header .br-mode {margin-left:6px}
+.batch-reports .br-project-paper {
+  position:fixed;left:-10000px;top:0;width:1120px;height:1px;overflow:hidden;
+  pointer-events:none;
+}
+.br-project-paper .report-actions {display:none}
+.br-project-paper .report-stage {padding:0;max-height:none;overflow:visible}
+.batch-reports .br-origin {display:grid;gap:2px;color:#46637b}
+.batch-reports .br-origin b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batch-reports header .br-mode {max-width:47%}
+
+/* Portal dialogs sit outside the workspace palette. Keep the printed sheet white. */
+dialog.batch-reports[open] {
+  --ff-text:#162231;--ff-border:#bec8d5;--ff-action:#0765c7;
+  --br-paper:#fff;--br-head:#eff2f6;--br-control:#f7f9fb;--br-muted:#506278;
+  --br-active:#dfedff;--br-link:#075aab;--br-line:#dce3ed;--br-canvas:#cfd9e3;
+  background:var(--br-paper);border-color:var(--ff-border);font-variant-numeric:tabular-nums;
+  grid-template-columns:minmax(0,1fr);
+}
+body:has(.ff-studio[data-theme=dark]) dialog.batch-reports[open],
+body:has(.ff-studio[data-theme=dark]):has(dialog.batch-reports[open]) dialog.export-receipt {
+  color-scheme:dark;--ff-text:#edf2f9;--ff-border:#495260;
+  --br-paper:#22272e;--br-head:#303741;--br-control:#282e36;--br-muted:#b4c3d7;
+  --br-active:#24466a;--br-link:#86c1ff;--br-line:#3c4755;--br-canvas:#171e27;
+}
+.batch-reports > :is(header,footer),.batch-reports-main :is(nav,.br-file,.br-branch-header) {
+  background:var(--br-head);padding:4px 7px;
+}
+.batch-reports-main .br-canvas {background:var(--br-canvas)}
+.batch-reports-main :is(legend,.br-fields summary),.batch-reports header strong {color:var(--ff-text)}
+.batch-reports-main :is(small,.br-origin),.batch-reports header span {color:var(--br-muted)}
+.batch-reports-main .br-row {border-color:var(--br-line);padding-block:1px}
+.batch-reports-main .br-row button.br-only {color:var(--br-link)}
+.batch-reports-main .br-branch-header {display:flex;align-items:center;gap:5px;padding:1px 3px}
+.batch-reports-main .br-branch-header button {flex:1;justify-content:start;padding:1px 3px;min-height:21px;border:0;background:transparent}
+.batch-reports-main .br-branch-header span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.batch-reports-main .br-branch-header button small {margin-left:auto}
+.batch-reports-main .br-branch-header svg,.batch-reports-main :is(.br-branch-header,.br-row) input {flex:none}
+.batch-reports-main .br-branch .br-row {padding-left:13px}
+.batch-reports-main .br-hidden {color:var(--br-link)}
+.batch-reports-main :is(input:not([type=checkbox]),select),.batch-reports[open] header select {background:var(--br-paper);color:var(--ff-text)}
+.batch-reports-main input::placeholder {color:var(--br-muted);opacity:.95}
+dialog.batch-reports[open] > :is(header,footer) button,.batch-reports-main :is(.br-level,.br-search,.br-pairs,.br-name-list,nav,.br-file,.br-output) button {
+  background:var(--br-control);color:var(--ff-text);border-color:var(--ff-border)
+}
+dialog.batch-reports[open] > :is(header,footer) button:enabled:hover,.batch-reports-main button:enabled:hover {
+  background:var(--br-active);border-color:var(--br-link)
+}
+.batch-reports-main :is(nav,.br-level) button[aria-pressed=true],.batch-reports-main .br-row[data-current=true] {
+  color:var(--br-link);background:var(--br-active);border-color:var(--br-link)
+}
+dialog.batch-reports[open] > footer :is(.br-download,.br-save),dialog.batch-reports[open] > footer :is(.br-download,.br-save):enabled:hover {
+  background:var(--ff-action);border-color:var(--ff-action);color:white
+}
+dialog.batch-reports[open] > footer :is(.br-download,.br-save):enabled:hover {background:#0458ad}
+dialog.batch-reports[open] > footer:has(.br-save) .br-download {background:var(--br-control);color:var(--ff-text);border-color:var(--ff-border)}
+dialog.batch-reports[open] > footer:has(.br-save) .br-download:enabled:hover {background:var(--br-active)}
+.batch-reports > footer {flex-wrap:wrap}
+.batch-reports > footer [role=status] {min-width:90px}
+.batch-reports > footer progress {max-width:110px;accent-color:var(--ff-action)}
+.batch-reports-main fieldset.br-output {
+  margin:4px 6px;display:grid;align-items:center;gap:4px 12px;
+  grid-template-columns:minmax(205px,1fr) auto minmax(120px,.85fr);padding:3px 7px 6px;
+}
+.batch-reports-main .br-output .br-pair {grid-template-columns:auto minmax(0,1fr)}
+.batch-reports-main .br-folder-choice {grid-column:-2;justify-content:start}
+.batch-reports-main .br-folder-choice bdi {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-reports-main .br-folder-choice svg {flex:none}
+.batch-reports-main .br-level {flex-wrap:wrap}
+.batch-reports-main .br-file {gap:5px}
+.batch-reports-main aside {min-width:0}
+.batch-reports-main .br-output .br-pair select {width:100%}
+.batch-reports-main .br-list {flex:1}
+@media(max-width:980px) {
+  .batch-reports-main fieldset.br-output {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .batch-reports-main .br-output .br-pair {grid-column:1/-1}
+}
+@media(max-width:700px) {
+  .batch-reports > footer [role=status] {flex-basis:100%}
+  .batch-reports > footer {gap:3px}
+  .batch-reports > footer button {padding-inline:4px}
+  .batch-reports-main nav select {flex-basis:90px}
+  .batch-reports-main nav {gap:3px}
+  .batch-reports > header {flex-wrap:wrap}
+}
+@media(max-width:450px) {
+  .batch-reports > header .br-mode {max-width:45%;min-width:0;margin:0;font-size:11px}
+  .batch-reports > header strong {font-size:12px}
+  .batch-reports-main nav select {flex-basis:72px;font-size:11px}
+  .batch-reports-main nav button:nth-of-type(3) {margin-left:0}
+  .batch-reports-main nav {padding-inline:4px}
+  .batch-reports-main .br-output {font-size:11px}
+  .batch-reports-main fieldset.br-output {gap:2px 4px}
+  .batch-reports > footer .report-export-plots {font-size:11px}
+  .batch-reports-main .br-pairs {gap:2px 5px}
+  .batch-reports-main .br-pairs label {overflow-wrap:anywhere}
+}
+body:has(.ff-studio[data-theme=dark]):has(dialog.batch-reports[open]) dialog.export-receipt {
+  color:var(--ff-text);background:var(--br-paper);--ink:var(--ff-text);--rule:var(--ff-border);border-color:var(--rule);
+  & :is(header,footer,.export-list > div:nth-child(even)) {background:var(--br-head);color:var(--ff-text)}
+  & :is(header button,.export-list button,footer .secondary) {background:var(--br-control);color:var(--ff-text);border-color:var(--rule)}
+  & :is(header button,.export-list button,footer .secondary):enabled:hover {background:var(--br-active)}
+  & :is(.export-list > div,footer,header) {border-color:var(--rule)}
+  & :is(.export-pending,[role=alert]) {color:#ffc781}
+  & [role=status] {color:#91e2cf}
+}

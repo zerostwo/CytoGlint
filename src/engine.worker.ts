@@ -1,0 +1,190 @@
+/// <reference lib="webworker" />
+// Hosted wells use a serialized remote session. Local and offline analyses
+// still own event columns in this worker.
+import { ENGINE_VERSION } from "./engine-version.ts";
+import { sha256 } from "@noble/hashes/sha2";
+import { bytesToHex } from "@noble/hashes/utils";
+import { reviewBytes } from "./ncf-data";
+import { Compute } from "./compute";
+import { RemovalTransaction } from "./removal-transaction";
+import { prepareSampleTransfer } from "./sample-transfer-transaction";
+import { withPlannedNotes } from "./sample-removal";
+import { MatrixImportReview } from "./matrix-import";
+type Engine = {
+  free: () => void;
+  import_ncf_review: (name: string, bytes: Uint8Array, spec: string) => string;
+  dispatch_delta?: (command: string, payload: string) => string;
+  dispatch_interactive?: (command: string, payload: string) => string;
+  dispatch: (command: string, payload: string) => string;
+  stage_fcs: (name: string, bytes: Uint8Array) => void;
+  clear_staged: () => void;
+  finish_fcs: () => string;
+  finish_control_fcs: () => string;
+  finish_organized: (placement: string) => string;
+  import_fcs: (name: string, bytes: Uint8Array) => string;
+  export_events: (format: string, gated: boolean) => Uint8Array;
+  export_event_selection: (payload: string) => Uint8Array;
+  export_post_gain_events: (payload: string) => Uint8Array;
+  export_raw_events: (format: string, gated: boolean) => Uint8Array;
+  export_project: () => string;
+  import_project: (text: string) => string;
+};
+let analyzer: Engine;
+let createEngine: () => Engine;
+const removals = new RemovalTransaction<Engine>();
+const matrixImport = new MatrixImportReview();
+let sourceWell = false;
+let remote: Compute | undefined;
+async function initialize() {
+  const url = new URL(
+    `${import.meta.env.BASE_URL}wasm/${ENGINE_VERSION}/flow_core.js`,
+    self.location.origin,
+  ).href;
+  const module = await import(/* @vite-ignore */ url);
+  await module.default();
+  createEngine = () => new module.Analyzer();
+  analyzer = createEngine();
+}
+// Preserve command ordering even while the network is awaiting a response.
+let pending = Promise.resolve();
+self.onmessage = (event: MessageEvent) => {
+  pending = pending.then(() => analyze(event));
+};
+async function analyze(event: MessageEvent) {
+  const { id, command, payload } = event.data;
+  try {
+    // A later write, owner change or second import invalidates staged files.
+    if (!["matrix_commit","matrix_discard","preview_gate","view","sample_details","export_project"].includes(command))
+      matrixImport.discard();
+    if ((remote || sourceWell) && command.startsWith("matrix_"))
+      throw Error("Unsupported event source.");
+    if (command === "import_ncf_review" && payload.compute) {
+      remote = new Compute();
+      const result = await remote.open(payload.compute);
+      self.postMessage({ id, result, action: command, sid: remote.session });
+      return;
+    }
+    if ((remote || sourceWell) && command.startsWith("removal_"))
+      throw Error("Unsupported event source.");
+    if (remote) {
+      const result = await remote.run(command, payload);
+      if (result instanceof Uint8Array)
+        self.postMessage({ id, result }, [result.buffer]);
+      else self.postMessage({ id, result, action: command });
+      return;
+    }
+    if (!analyzer) await initialize();
+    const start = performance.now();
+    let result: unknown;
+    // Hash the same bytes supplied to the engine, once, before the File can
+    // change on disk. Only successful FCS imports publish these receipts.
+    const receipts: {sha256:string;bytes:number}[] = [];
+    function acquisition(bytes: Uint8Array) {
+      if (payload.fingerprint) receipts.push({sha256: bytesToHex(sha256(bytes)), bytes: bytes.length});
+      return bytes;
+    }
+    if (command === "matrix_preview") {
+      const reader = new FileReaderSync();
+      result = matrixImport.prepare(analyzer,createEngine,payload.token,payload.input,
+        file => new Uint8Array(reader.readAsArrayBuffer(file)));
+    } else if (command === "matrix_commit") {
+      result = matrixImport.commit(analyzer,payload.token,payload.ids);
+    } else if (command === "matrix_discard") {
+      matrixImport.discard(payload.token);
+      result = true;
+    } else if (command === "removal_prepare_sample_transfer") {
+      result = prepareSampleTransfer(removals, analyzer, createEngine, payload);
+    } else if (command === "removal_prepare") {
+      result = removals.prepare(analyzer, createEngine, payload);
+    } else if (command === "removal_discard") {
+      removals.discard(payload.token);
+      result = true;
+    } else if (command === "removal_switch") {
+      const next = removals.switch(analyzer, payload.token, payload.direction);
+      analyzer = next.engine;
+      result = next.view;
+    } else if (command === "import_ncf_review") {
+      const { tube, file, packed } = payload;
+      const bytes = payload.bytes
+        ? new Uint8Array(payload.bytes)
+        : await reviewBytes(tube, file, packed);
+      const decoded = performance.now();
+      result = JSON.parse(
+        analyzer.import_ncf_review(
+          tube.name + " · " + tube.well + " · SD " + tube.id,
+          bytes,
+          JSON.stringify(tube.spec),
+        ),
+      );
+      sourceWell = true;
+      (result as Record<string, unknown>).decode_ms = decoded - start;
+    } else if (command === "import_fcs_batch") {
+      // Keep one input buffer live at a time. A synchronous file read inside
+      // this dedicated worker prevents commands interleaving with staging.
+      const reader = new FileReaderSync();
+      try {
+        for (const file of payload.files as File[]) {
+          try {
+            analyzer.stage_fcs(
+              file.name,
+              acquisition(new Uint8Array(reader.readAsArrayBuffer(file))),
+            );
+          } catch (error) {
+            throw Error(file.name + " · " + String(error));
+          }
+        }
+        result = payload.placement?.planned
+          ? withPlannedNotes(analyzer, payload.placement.planned, planned =>
+              JSON.parse(analyzer.finish_organized(JSON.stringify({...payload.placement, planned}))))
+          : JSON.parse(payload.placement
+              ? analyzer.finish_organized(JSON.stringify(payload.placement))
+              : payload.controls === true ? analyzer.finish_control_fcs() : analyzer.finish_fcs());
+      } finally {
+        analyzer.clear_staged();
+      }
+    } else if (command === "import_fcs")
+      result = JSON.parse(
+        analyzer.import_fcs(payload.name, acquisition(new Uint8Array(payload.bytes))),
+      );
+    else if (command === "paste_sample_events" && payload.slot?.note)
+      result = withPlannedNotes(analyzer, [payload.slot], ([slot]) =>
+        JSON.parse(analyzer.dispatch("paste_sample_events", JSON.stringify({...payload, slot}))));
+    else if (command === "export_event_selection")
+      result = analyzer.export_event_selection(JSON.stringify(payload));
+    else if (command === "export_post_gain_events")
+      result = analyzer.export_post_gain_events(JSON.stringify(payload));
+    else if (command === "export_raw_events")
+      result = analyzer.export_raw_events(payload.format, payload.gated);
+    else if (command === "export_events")
+      result = analyzer.export_events(payload.format, payload.gated);
+    else if (command === "export_project") result = analyzer.export_project();
+    else if (command === "import_project") {
+      result = JSON.parse(analyzer.import_project(payload.text));
+      sourceWell = false;
+    }
+    else {
+      const json = JSON.stringify(payload ?? {});
+      const dispatch =
+        analyzer.dispatch_delta ??
+        analyzer.dispatch_interactive ??
+        analyzer.dispatch;
+      result = JSON.parse(dispatch.call(analyzer, command, json));
+    }
+    if (result && typeof result === "object" && "plot_views" in result &&
+        !["removal_switch", "preview_gate", "view", "select_gate", "activate_plot", "select_sample"].includes(command))
+      removals.changed();
+    if (result && typeof result === "object" && "samples" in result)
+      (result as Record<string, unknown>).elapsed_ms =
+        performance.now() - start;
+    if (result instanceof Uint8Array) {
+      const bytes = result.slice();
+      self.postMessage({ id, result: bytes }, [bytes.buffer]);
+    } else self.postMessage({ id, result, action: command, receipts, removalToken:removals.token });
+  } catch (e) {
+    self.postMessage({
+      id,
+      error: e instanceof Error ? e.message : String(e),
+      sid: remote?.session,
+    });
+  }
+}

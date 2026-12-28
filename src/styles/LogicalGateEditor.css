@@ -1,0 +1,82 @@
+dialog.ff-preferences.logical-gate-dialog {
+  width: min(410px, 95vw);
+  max-height: 94dvh;
+}
+.logical-gate-dialog header strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.logical-gate-dialog form,
+.logical-gate-dialog > p {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.logical-gate-dialog form > label,
+.logical-gate-color,
+.logical-gate-name {
+  display: grid;
+  grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.logical-gate-dialog form :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: white;
+  font: inherit;
+  padding: 2px 5px;
+  height: 24px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+.logical-gate-dialog form select { padding-inline-end: 20px; text-overflow: ellipsis }
+.logical-gate-name input:not(:focus) { text-overflow: ellipsis }
+.logical-gate-name > div,
+.logical-gate-color > div {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 4px;
+}
+.logical-gate-name > div { grid-template-columns: minmax(0, 1fr) 24px }
+.logical-gate-color input[type="color"] { padding: 1px 3px; cursor: pointer }
+.logical-gate-dialog form input[aria-invalid="true"] { border-color: #a2332b }
+:is(.logical-gate-color, .logical-gate-name) button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  height: 24px;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: white;
+  cursor: pointer;
+}
+:is(.logical-gate-color, .logical-gate-name) button:hover:not(:disabled) { color: var(--sea); background: #e6f2f2 }
+:is(.logical-gate-color, .logical-gate-name) button:disabled { opacity: .48; cursor: default }
+.logical-gate-preview {
+  border-block: 1px solid var(--rule);
+  padding: 5px 7px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 3px 7px;
+  background: #f5f9fc;
+  font-variant-numeric: tabular-nums;
+}
+.logical-gate-preview strong { color: var(--sea) }
+.logical-gate-preview span:last-child { grid-column: 1/-1 }
+.logical-gate-dialog form p { margin: 0; color: #a2332b }
+.logical-gate-dialog details { color: #526c80; line-height: 1.5 }
+.logical-gate-dialog summary { cursor: pointer }
+dialog.ff-preferences.logical-gate-dialog footer { justify-content: flex-end; gap: 5px }
+dialog.ff-preferences.logical-gate-dialog footer .secondary {
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--rule);
+}
+dialog.ff-preferences.logical-gate-dialog footer button:disabled { opacity: .48; cursor: default }

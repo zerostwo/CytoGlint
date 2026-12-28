@@ -1,0 +1,38 @@
+dialog.report-link-dialog {
+  box-sizing: border-box;
+  width: min(548px, calc(100vw - 16px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  color: #183b56;
+  font: 12px/1.4 Arial, sans-serif;
+  border: 1px solid #8aa9bf;
+  border-radius: var(--ff-radius, 3px);
+  background: #fff;
+}
+dialog.report-link-dialog[open] { display: flex; flex-direction: column; }
+.report-link-dialog::backdrop { background: #10273948; }
+.report-link-dialog :is(header,footer) { display:flex; align-items:center; gap:6px; padding:4px 8px; }
+.report-link-dialog header { background:#e9f1f8; justify-content:space-between; border-bottom:1px solid #c8d9e6; }
+.report-link-dialog header strong { font-size:13px; }
+.report-link-dialog footer { justify-content:flex-end; border-top:1px solid #d8e3ec; background:#f6f9fb; }
+.report-link-dialog :is(button,select) { min-height:24px; height:auto; color:inherit; font:inherit; padding:2px 8px; background:white; border:1px solid #b6cddd; border-radius:var(--ff-radius,3px); }
+.report-link-dialog button:enabled:hover { border-color:#00776e; background:#e7f6f4; }
+.report-link-dialog header button { display:flex; align-items:center; padding:3px; min-width:22px; background:transparent; border-color:transparent; }
+.report-link-dialog button.rl-apply:enabled { background:#00786d; color:white; border-color:#006f63; }
+.report-link-dialog button.rl-apply:enabled:hover { background:#006359; }
+.report-link-dialog :disabled { opacity:.65; }
+.report-link-dialog .rl-owner { color:#006b62; padding:6px 9px; font-weight:600; overflow-wrap:anywhere; }
+.report-link-dialog .rl-list { overflow:auto; border-block:1px solid #d8e3ec; }
+.report-link-dialog .rl-list label { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr); gap:6px; align-items:center; padding:6px 9px; }
+.report-link-dialog .rl-list label+label { border-top:1px solid #e7edf3; }
+.report-link-dialog .rl-list strong { display:flex; align-items:center; gap:5px; overflow-wrap:anywhere; }
+.report-link-dialog .rl-list svg { flex:none; color:#337494; }
+dialog.report-link-dialog .rl-list label select { max-width:none; width:100%; min-width:0; padding-inline:4px; text-overflow:ellipsis; }
+.report-link-dialog small { display:block; color:#46687f; overflow-wrap:anywhere; font-size:11px; }
+.report-link-dialog small[role=status] { padding:6px 9px; }
+@media(max-width:530px) {
+  .report-link-dialog .rl-list label { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .report-link-dialog .rl-list label>svg { display:none; }
+}

@@ -1,0 +1,221 @@
+dialog.ff-preferences.plate-plan-dialog {
+  width: min(815px, 96vw);
+  max-height: 93dvh;
+  overflow: auto;
+  color: #223d54;
+  font-variant-numeric: tabular-nums;
+}
+.plate-plan-dialog
+  :is(header strong, .pp-settings, .pp-settings label, .pp-settings button, footer button) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.plate-plan-dialog :is(header, footer) > span {
+  flex: 1;
+  min-width: 80px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.plate-plan-dialog .pp-settings {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 9px;
+  min-width: 0;
+  margin: 0;
+  border: none;
+  font-size: 11.5px;
+}
+.plate-plan-dialog .pp-settings :is(label, b) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plate-plan-dialog :is(input:not([type="checkbox"]), textarea, select, .pp-remove, .pp-picker) {
+  border: 1px solid #b5c9d9;
+  color: inherit;
+  background: white;
+  border-radius: 2px;
+  font: inherit;
+  min-height: 24px;
+  min-width: 0;
+  padding: 2px 5px;
+}
+.plate-plan-dialog .pp-picker {
+  position: relative;
+  overflow: hidden;
+  color: #075b86;
+  cursor: pointer;
+}
+.plate-plan-dialog :is(.pp-picker, .pp-remove):hover {
+  background: #e6f3fa;
+}
+.plate-plan-dialog .pp-settings:has(.pp-first-well) select.pp-first-well {
+  width: 68px;
+}
+.plate-plan-dialog .pp-settings:has(.pp-first-well) :is(.pp-plate, .pp-specimen, .pp-specimen-name) {
+  width: 125px;
+}
+.plate-plan-dialog .pp-settings :is(input[readonly], select:disabled) {
+  background: #f3f7fb;
+}
+.plate-plan-dialog .pp-settings textarea {
+  flex-basis: 100%;
+  resize: vertical;
+}
+.plate-plan-dialog .pp-picker > span {
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+dialog.plate-plan-dialog .pp-settings select.pp-order {
+  width: 100px;
+}
+.plate-plan-dialog input:is(.pp-files, .pp-template-file) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.plate-plan-dialog .pp-picker:focus-within {
+  outline: 1px solid #00786a;
+}
+.plate-plan-dialog .pp-remove {
+  margin-left: auto;
+}
+.plate-plan-dialog .pp-settings input[type="number"].pp-per {
+  width: 62px;
+}
+.plate-plan-dialog .pp-settings :is(select, input:not([type="checkbox"], [type="file"])) {
+  width: 148px;
+}
+.plate-plan-dialog .pp-scroll {
+  max-height: 50dvh;
+  overflow: auto;
+  border-block: 1px solid #cbdbe7;
+}
+.plate-plan-dialog table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11.5px;
+}
+.plate-plan-dialog :is(th, td) {
+  padding: 3px 6px;
+  height: 26px;
+  text-align: left;
+  white-space: nowrap;
+  color: inherit;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plate-plan-dialog th {
+  position: sticky;
+  top: 0;
+  background: #e8f0f7;
+  z-index: 1;
+}
+.plate-plan-dialog tr:nth-child(even) {
+  background: #f5f8fb;
+}
+.plate-plan-dialog tr:hover {
+  background: #e5f6f3;
+}
+.plate-plan-dialog .pp-rows b {
+  color: #006f65;
+}
+.plate-plan-dialog :is(input.pp-name, td select) {
+  width: 100%;
+  min-width: 125px;
+}
+.plate-plan-dialog input[type="checkbox"] {
+  margin: 0;
+  accent-color: #00796f;
+  vertical-align: middle;
+}
+.plate-plan-dialog [role="alert"] {
+  color: #9d3d14;
+}
+dialog.ff-preferences.plate-plan-dialog footer button.pp-close {
+  background: white;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+dialog.ff-preferences.plate-plan-dialog :is(button, .pp-picker:has(input)):disabled,
+.plate-plan-dialog .pp-picker:has(:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+.plate-plan-dialog footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-wrap: wrap;
+}
+
+dialog.ff-preferences.plate-plan-dialog.pp-rename { width:min(536px, 96vw); }
+.pp-rename header > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pp-rename .pp-settings textarea { tab-size:14; white-space:pre; resize:none; }
+.pp-rename .pp-scroll { max-height:min(334px, 45dvh); }
+.pp-rename table { table-layout:fixed; }
+.pp-rename th:first-child { width:54px; }
+.pp-rename .pp-rows td:not(:first-child) { white-space:normal; overflow-wrap:anywhere; }
+.pp-rename td[data-changed="true"] { color:var(--ff-action); background:#e5f5f1; font-weight:600; }
+
+.plate-plan-dialog .pp-settings input.pp-plate-id { width: 78px; }
+.plate-plan-dialog .pp-settings input.pp-plate-type { width: 125px; }
+
+.plate-plan-dialog .pp-settings[hidden] { display: none; }
+.plate-plan-dialog .pp-settings.pp-name-sheet textarea {
+  white-space: pre;
+  tab-size: 14;
+  resize: none;
+}
+.plate-plan-dialog .pp-settings :is(.pp-paste-names, .pp-reset-names) {
+  font: inherit;
+  color: var(--ff-blue);
+  border: 1px solid var(--ff-hair);
+  background: var(--ff-paper);
+  padding: 2px 6px;
+  min-height: 22px;
+  border-radius: 2px;
+}
+.plate-plan-dialog .pp-settings :is(.pp-paste-names, .pp-reset-names):hover {
+  background: var(--ff-active);
+}
+.plate-plan-dialog .pp-rows input.pp-name[readonly] {
+  color: var(--ff-blue);
+  background: var(--ff-chrome);
+}
+.plate-plan-dialog .pp-origin .pp-owner {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ff-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media screen {
+  .ff-studio[data-theme=dark] dialog.ff-preferences.plate-plan-dialog {
+    color:var(--ff-ink);
+    color-scheme:dark;
+    & :is(input:not([type=checkbox]),textarea,select,.pp-picker,.pp-remove,button.pp-close) {
+      color:var(--ff-ink); background:var(--ff-paper); border-color:var(--ff-edge);
+    }
+    & :is(th,input[readonly],select:disabled) { background:var(--ff-head) }
+    & tr:nth-child(even) { background:var(--ff-chrome) }
+    & :is(.pp-picker,.pp-remove,button.pp-close):hover { background:var(--ff-active) }
+    & :is(.pp-rows b,.pp-paste-names,.pp-reset-names) { color:var(--ff-accent) }
+    & [role=alert] { color:var(--ff-danger) }
+  }
+}
+.ff-studio dialog.plate-plan-dialog .pp-rows td {color: var(--ff-ink)}
+.ff-studio dialog.plate-plan-dialog .pp-rows tr:hover td {background: var(--ff-active)}
+.ff-studio dialog.plate-plan-dialog.pp-rename .pp-rows td[data-changed=true] {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+}
+.ff-studio dialog.plate-plan-dialog.pp-rename .pp-settings span {color: var(--ff-muted)}

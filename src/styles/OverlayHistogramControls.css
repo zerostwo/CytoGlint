@@ -1,0 +1,17 @@
+.plot-menu .plot-menu-overlay-histogram {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.plot-menu .plot-menu-overlay-histogram :is(select, button) {
+  flex: 1 0 auto;
+  width: auto;
+  height: var(--ff-row);
+  padding-inline: 3px;
+  white-space: nowrap;
+}
+.plot-menu .plot-menu-overlay-histogram button:enabled[aria-pressed="true"] {
+  color: #005e59;
+  background: #d8f2ea;
+  border-color: #88bcb3;
+}

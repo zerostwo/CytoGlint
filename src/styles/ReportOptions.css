@@ -1,0 +1,198 @@
+@media screen {
+  .ff-report .report-options.report-actions {
+    display: block;
+    min-width: 0;
+    max-height: min(40dvh, 300px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-inline: -9px;
+    padding: 0;
+    background: #f5f9fc;
+    border-bottom: 1px solid var(--ff-border);
+    color: var(--ff-text);
+    font: 12px/1.38 var(--ff-font);
+  }
+
+  .report-options :is(.ro-toolbar, .ro-pages, .ro-defaults, .ro-bulk, .ro-fields) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .report-options .ro-toolbar {
+    padding-inline: 6px;
+    min-height: 28px;
+    background: var(--ff-header);
+    border-bottom: 1px solid var(--ff-border);
+  }
+  .report-options .ro-defaults,
+  .report-options .ro-bulk {
+    margin-inline-start: auto;
+  }
+  :is(.ff-report, .report-preferences) .report-options :is(.ro-toolbar, .ro-bulk) button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 24px;
+    min-height: var(--ff-row);
+    padding: 2px 5px;
+    border: 1px solid transparent;
+    border-radius: var(--ff-radius);
+    background: transparent;
+    color: var(--ff-text);
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  :is(.ff-report, .report-preferences) .report-options :is(.ro-toolbar, .ro-bulk) button:enabled:hover {
+    background: var(--ff-hover);
+    color: #095887;
+    border-color: #b4cfe1;
+  }
+  :is(.ff-report, .report-preferences) .report-options .ro-pages button {
+    padding-inline: 7px;
+    min-height: 28px;
+    border: none;
+    border-radius: 0;
+  }
+  :is(.ff-report, .report-preferences) .report-options .ro-pages button[aria-pressed="true"] {
+    background: #d7e9f7;
+    color: #034f80;
+    box-shadow: inset 0 -2px #1679b6;
+    font-weight: 600;
+  }
+  :is(.ff-report, .report-preferences) .report-options .ro-bulk button[aria-pressed="true"] {
+    background: #d8f0eb;
+    border-color: #92c9c1;
+    color: #00655c;
+  }
+  :is(.ff-report, .report-preferences) .report-options .ro-pages button:disabled,
+  .report-options :is(.ro-fields, .sr-rules) label:has(:disabled) {
+    cursor: default;
+    opacity: 0.55;
+  }
+  :is(.ff-report, .report-preferences) .report-options .sr-rules.report-actions,
+  .report-options .ro-appearance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 13px;
+    padding: 4px 8px;
+    margin: 0;
+    border-bottom: 0;
+  }
+  .report-options :is(.ro-fields, .sr-rules) label {
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 22px;
+  }
+  .report-options :is(.ro-fields, .sr-rules) input {
+    margin: 0;
+  }
+  .report-options .ro-fields {
+    width: 100%;
+    gap: 3px 14px;
+  }
+  .report-options .ro-fields b {
+    color: #395970;
+    min-width: 6em;
+    font-weight: 600;
+  }
+  .report-options .ro-manual-hint {
+    color: var(--ff-muted, #466074);
+    font-size: 11px;
+  }
+  :is(.ff-report, .report-preferences) .report-options .sr-rules :is(input:not([type="checkbox"]), select) {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: var(--ff-row);
+    height: var(--ff-row);
+    color: var(--ff-text);
+    background-color: white;
+    border: 1px solid var(--ff-border);
+    border-radius: var(--ff-radius);
+    padding-inline: 4px;
+    font: inherit;
+  }
+  .report-options .sr-rules section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    width: 100%;
+  }
+  :is(.ff-report, .report-preferences) .report-options .sr-rules section label {
+    min-width: 0;
+    flex: 1 1 235px;
+  }
+  :is(.ff-report, .report-preferences) .report-options .sr-rules section input {
+    flex: 1;
+  }
+  .report-options .ro-selection {
+    min-width: 0;
+  }
+
+  @media (max-width: 860px) {
+    .report-options .ro-defaults span {
+      display: none;
+    }
+    :is(.ff-report, .report-preferences) .report-options .ro-toolbar button {
+      padding-inline: 4px;
+    }
+    .report-options .ro-fields {
+      gap: 3px 10px;
+    }
+    .report-options .ro-fields b {
+      min-width: 0;
+    }
+  }
+  @media (max-width: 500px) {
+    .report-options .ro-bulk {
+      margin: 0;
+    }
+    .report-options .ro-toolbar {
+      padding-inline: 3px;
+    }
+  }
+}
+
+@media screen {
+  .report-options .ro-audit {display:inline-flex;align-items:center;gap:5px}
+  .report-options .sr-rules .ro-audit-columns {
+    color:var(--ff-text);background:white;border:1px solid var(--ff-border);
+    border-radius:var(--ff-radius);font:inherit;min-height:var(--ff-row);padding:1px 5px
+  }
+  .report-options .sr-rules .ro-audit-columns:enabled:hover {background:var(--ff-hover)}
+}
+
+@media screen {
+  /* These report dialogs live outside the workbench theme. Keep paper white. */
+  body:has(.ff-studio[data-theme=dark]) dialog.sample-report[open] .report-options.report-actions {
+    --ff-text: var(--re-ink, #edf2f9);
+    --ff-border: var(--re-line, #495260);
+    --ff-muted: #b4c3d7;
+    --ff-header: var(--re-head, #303741);
+    --ff-hover: var(--re-action, #24466a);
+    --rs-paper: #22272e;
+    --rs-note: #ffcf9d;
+    --rs-link: var(--re-link, #97c8ff);
+    color-scheme: dark;
+    background: var(--re-chrome, #282e36);
+    color: var(--ff-text);
+    & :is(.rs-search,.rs-rows,.sr-rules .ro-audit-columns) {
+      background: var(--rs-paper);
+      color: var(--ff-text);
+    }
+    & :is(.ro-fields b,.rs-search input) {color: var(--ff-text);}
+    & .rs-note span {color: var(--rs-note);}
+    & :is(.ro-toolbar,.rs-tabs,.ro-bulk) button:is([aria-pressed=true],:enabled:hover,:enabled:focus-visible) {
+      border-color: var(--rs-link);
+      background: var(--ff-hover);
+      color: var(--rs-link);
+    }
+  }
+  body:has(.ff-studio[data-theme=dark]) dialog.scope-report[open] .sr-status.report-actions {
+    background: #453929;
+    color: #ffcf9d;
+    border-color: var(--re-line, #495260);
+  }
+}

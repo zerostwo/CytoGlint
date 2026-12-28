@@ -1,0 +1,62 @@
+.tree-command-dialog.delete-sample-plots {
+  width: min(480px, 95vw);
+  max-height: 92dvh;
+}
+.delete-sample-plots > section { padding: 8px 10px 3px; }
+.delete-sample-plots .deletion-source {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.delete-sample-plots .deletion-source span,
+.delete-sample-plots small { font: inherit; font-size: 11px; color: var(--ff-muted, #4f6b82); }
+.delete-sample-plots .deletion-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 6px 0;
+  border: 1px solid var(--ff-hair, #c1d0de);
+}
+.deletion-lists > div + div { border-left: 1px solid var(--ff-hair, #c1d0de); }
+.deletion-lists strong { display: block; padding: 3px 6px; background: var(--ff-head, #eff4f8); }
+.delete-sample-plots .deletion-lists ul { padding: 0; margin: 0; max-height: min(44dvh, 275px); }
+.deletion-lists li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-top: 1px solid var(--ff-hair, #e6edf4);
+  overflow-wrap: anywhere;
+}
+.deletion-lists li > span { margin-right: auto; }
+.deletion-lists li svg { flex-shrink: 0; }
+.deletion-lists li small { max-width: 48%; text-align: right; }
+.delete-sample-plots footer button[data-confirm-delete-plots] { background: #af302d; color: white; border-color: #9d2825; }
+.delete-sample-plots footer button[data-confirm-delete-plots]:enabled:hover { background: #982622; }
+
+/* Single-plot impact review belongs to the workbench, alongside the tree's
+   delete-all dialog. Scope to the review, since other dialogs share .modal. */
+.workbench.ff-studio .modal.plot-delete-dialog[aria-labelledby="plot-delete-title"] {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  width: min(520px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  & :is(.modal-heading, .modal-footer) {
+    background: var(--ff-head);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+  & > :is(h3, p, ul), & .modal-heading h2 { color: var(--ff-ink); }
+  & .modal-footer button:not(.danger) {
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+    background: var(--ff-paper);
+  }
+  & .modal-footer button:not(.danger):hover { background: var(--ff-active); }
+  & .modal-footer button.danger { background: #af302d; border-color: #9d2825; color: white; }
+  & .modal-footer button.danger:enabled:hover { background: #982622; }
+}

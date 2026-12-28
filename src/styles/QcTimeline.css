@@ -1,0 +1,66 @@
+.ff-smart .qc-trend {
+  min-width: 0;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-smart .qc-trend-tools, .ff-smart .qc-trend-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  margin-block: 3px;
+  font-size: 11px;
+  color: #3e5870;
+}
+.ff-smart .qc-trend-tools select {
+  max-width: min(47%, 250px);
+  flex: 1 1 100px;
+  min-width: 84px;
+  height: var(--ff-row);
+  font: inherit;
+}
+.ff-smart .qc-trend-key { margin-left:auto; }
+.ff-smart .qc-trend-key::before {
+  content: "";
+  display:inline-block;
+  width:8px;
+  height:8px;
+  margin-right:4px;
+  background:#bd500a;
+}
+.ff-smart .qc-trend .smart-timeline { margin:0; }
+.ff-smart .qc-trend .smart-timeline:not([data-metric=flags]) { height:58px; }
+.ff-smart .qc-track {
+  background:white;
+  position:relative;
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  cursor:crosshair;
+}
+.ff-smart .qc-track:focus-visible { outline:2px solid var(--ff-action); }
+.ff-smart .qc-track i {
+  position:absolute;
+  top:0;
+  bottom:0;
+  min-width:2px;
+  box-sizing:border-box;
+  background:#15355021;
+  border-inline:1px solid #153550;
+}
+.ff-smart .qc-trend-details > span:last-of-type {
+  min-width: 60px;
+  flex:1;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ff-smart .qc-trend .button { display:inline-flex; gap:4px; align-items:center; font-size:11px; }
+.ff-smart .qc-trend .button[aria-pressed=true] { background:#d9eeee;color:#075c58; }
+.ff-smart .qc-trend .smart-table { overflow:auto; position:relative; }
+.ff-smart .qc-trend tbody tr {cursor:pointer;}
+.ff-smart .qc-trend tbody tr:is(:hover,[aria-current=true]) td { background:#d9eeee; }
+.ff-smart .qc-trend td button { font:inherit; border:0; cursor:pointer; background:transparent; color:#135b88; padding:0; }
+.ff-smart .qc-trend td:nth-child(3) { overflow-wrap:anywhere; }
+.ff-smart .qc-trend td:nth-child(2) { text-align:right; }
+.ff-smart .qc-trend .qc-trend-tools .button:first-child { margin-right:auto; }

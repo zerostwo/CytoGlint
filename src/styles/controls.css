@@ -1,0 +1,509 @@
+/* Compact command surfaces and secondary windows use the same metrics. */
+:root {
+  --ff-font: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC",sans-serif;
+  --ff-text: #203b51;
+  --ff-border: #bdcddb;
+  --ff-header: #ebf2f7;
+  --ff-hover: #dcecf8;
+  --ff-action: #007c75;
+  --ff-row: 23px;
+  --ff-radius: 2px;
+}
+[data-density=comfortable] {--ff-row: 29px}
+:where(.workbench,.ff-library,dialog,.plot-menu,.plot-axis-menu) :is(button,summary,input,select,a):focus-visible {
+  outline: 2px solid #1682b8; outline-offset:-2px;
+}
+:where(.workbench,dialog,.plot-menu,.plot-axis-menu) :is(select, input[type=checkbox], input[type=radio], progress) {accent-color:var(--ff-action)}
+:where(.workbench,.ff-library,dialog,.plot-menu,.plot-axis-menu) :is(button,summary,select):not(:disabled) {cursor:pointer}
+:where(.workbench,.ff-library,dialog) :is(button,select,input):disabled {cursor:default}
+.workbench .workspace-commands, .hosted .workbench-ribbon {background:var(--ff-header)}
+.hosted .workbench-titlebar > * {flex-shrink:0}
+.hosted .workbench-titlebar .ff-tabs button {font-size:12px}
+.hosted .workbench-titlebar .workbench-brand strong {padding-right:9px}
+.hosted .ff-tools {padding:0 5px; border-left:1px solid var(--ff-border)}
+.hosted .workbench-ribbon .button, .hosted .ff-tools button,
+.hosted .plot-editing-toolbar .button, .hosted .workbench-ribbon .icon-button {
+  min-height:var(--ff-row); border-radius:var(--ff-radius); white-space:nowrap;
+}
+.hosted .workbench-ribbon .button:not(.applied):not(:hover) {background:transparent}
+.hosted .workbench-ribbon .button:disabled, .hosted .ff-tools button:disabled {opacity:.5}
+.hosted .workbench-ribbon .ribbon-group:last-child {border:0}
+.hosted .plots-grid {background:#cfdae4}
+.hosted .workbench-body .plot-tile {border-radius:1px}
+.hosted .experiment-panel {background:#fbfcfe; overscroll-behavior:contain}
+.hosted .experiment-panel .dock-heading {
+  flex:none; display:flex; align-items:center; gap:4px; height:calc(var(--ff-row) + 3px);
+}
+.hosted .experiment-panel .dock-heading strong {flex:1; font-size:12px}
+.hosted .experiment-panel .dock-heading small {color:#526b80; font-size:11px}
+.hosted .experiment-panel .dock-heading button {
+  padding:2px 3px; display:flex; gap:4px; align-items:center; background:none;
+  color:inherit; font-size:12px; font-family:inherit; border:0; border-radius:2px;
+}
+.hosted .experiment-panel .dock-heading button:enabled:hover {background:white}
+.hosted .experiment-panel .dock-heading button:disabled {opacity:.4}
+.hosted .experiment-panel .experiment-tree {overscroll-behavior:contain; padding:3px 4px}
+.hosted .experiment-panel .experiment-tree :is(.experiment-plot,.experiment-gate,.experiment-models button,.experiment-sample>summary) {
+  padding-block:2px; min-height:calc(var(--ff-row) - 2px); border-radius:2px;
+}
+.hosted .experiment-panel .experiment-tree small {font-size:10.5px;color:#516c80}
+.hosted .experiment-panel .experiment-plot>span {font-weight:500}
+.hosted .experiment-panel .experiment-gate {color:#294e69}
+.hosted .experiment-panel .tree-organize {font-size:11.5px}
+.manager-search {
+  flex:none; display:flex; align-items:center; margin:5px 6px 1px; gap:5px;
+  height:var(--ff-row); padding:0 6px; color:#546c81; background:#fff;
+  border:1px solid var(--ff-border); border-radius:2px;
+}
+.manager-search:focus-within {border-color:var(--ff-action)}
+.manager-search input {border:0; outline:none; flex:1; min-width:0; font:inherit; background:none}
+.source-acquisitions {flex:none; border-top:1px solid var(--ff-border)}
+.source-acquisitions summary {background:var(--ff-header); padding:4px 7px;font-weight:600}
+.source-acquisitions summary svg {vertical-align:middle; margin-inline:3px 6px}
+.source-acquisitions > div {max-height:24vh; overflow:auto; padding:4px; overscroll-behavior:contain}
+.source-acquisitions > div > b {margin-inline:6px}
+.source-acquisitions button {
+  width:100%; display:flex; align-items:center; padding:3px 6px; gap:6px;
+  border:none; background:none; color:var(--ff-text); font:inherit;
+}
+.source-acquisitions button:enabled:hover {background:var(--ff-hover)}
+.source-acquisitions span {flex:none; font-size:11px; color:#496279}
+/* Keep loading in the worksheet or Files flex column, below the sample path.
+   Reserve room for the first plot header and the actual gate manager dock. */
+.analysis-workspace > .ff-transfer + .workspace-toolbar {order:-1}
+.analysis-workspace > .ff-transfer {
+  max-height:calc(100% - 2 * var(--ff-bar) - var(--transfer-dock,0px) - 8px);
+}
+.workbench[data-dock=compact] .analysis-workspace:has(> .gate-manager) > .ff-transfer {--transfer-dock:var(--ff-bar)}
+.workbench[data-dock=expanded] .analysis-workspace:has(> .gate-manager) > .ff-transfer {--transfer-dock:clamp(132px,19vh,238px)}
+.analysis-workspace > .ff-transfer ~ .plots-grid > .workspace-empty:not(:has(button,select)) {visibility:hidden}
+.ff-library .ff-main > .ff-transfer {max-height:50dvh}
+.ff-library .ff-main > .ff-transfer, .analysis-workspace > .ff-transfer {
+  flex:none; min-width:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  container:transfer / inline-size;
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto auto;
+  align-items:center; row-gap:2px; padding:5px 10px;
+  font:12px/1.35 var(--ff-font); font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+/* More specific than the floating toast and file popover defaults in v8. */
+.ff-library-host .ff-library .ff-main > .ff-transfer[data-stage],
+.workbench.hosted.ff-studio .analysis-workspace > .ff-transfer[data-stage] {
+  color:var(--ff-ink); background:var(--ff-chrome); border:0; border-bottom:1px solid var(--ff-hair);
+  border-radius:0; box-shadow:none;
+}
+.ff-transfer canvas {
+  grid-area:1 / 1 / 3 / 2; width:36px; height:auto; margin-right:8px;
+  color:var(--ff-accent); background:var(--ff-paper); border:1px solid var(--ff-divider);
+}
+.ff-transfer > strong, .ff-transfer-meta span + span, .ff-transfer-note span + span {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.ff-transfer > strong {grid-area:2 / 2; font-weight:600}
+.ff-transfer > button {grid-area:1 / 5 / 3 / 6; margin-left:10px; white-space:nowrap}
+.ff-library .ff-main .ff-transfer > button {
+  color:var(--ff-ink); background:var(--ff-paper); border-color:var(--ff-hair);
+  min-height:var(--ff-row); padding:3px 8px; border-radius:3px;
+}
+.ff-transfer > button:focus-visible {outline:2px solid var(--ff-focus); outline-offset:1px}
+.ff-transfer > button:disabled {opacity:.65}
+.ff-transfer-meta, .ff-transfer-note {
+  display:flex; align-items:center; min-width:0; gap:4px; color:var(--ff-muted);
+}
+.ff-transfer-meta {grid-area:2 / 3; margin-left:10px; max-width:27cqi}
+.ff-transfer-meta span:first-child {flex:none}
+.ff-transfer-meta span + span::before {content:"·"; margin-right:4px}
+.ff-transfer-note {grid-area:2 / 4; margin-left:12px; font-size:11.5px}
+.ff-transfer-note svg {flex:none; color:var(--ff-accent)}
+.ff-transfer-note span:first-of-type {flex:none; color:var(--ff-accent); font-weight:500}
+.ff-transfer-note span + span {border-left:1px solid var(--ff-divider); padding-left:7px; margin-left:3px}
+.ff-transfer-meter {
+  grid-area:1 / 2 / 2 / 5; display:flex; flex-wrap:wrap; align-items:center;
+  gap:3px 10px; min-width:0;
+}
+.ff-transfer-meter [role=status] {
+  display:flex; align-items:center; gap:5px; color:var(--ff-accent); font-weight:600;
+}
+.ff-transfer-meter [role=status] svg {flex:none}
+.ff-transfer[data-stage=cancelling] [role=status] {color:var(--ff-muted)}
+.ff-transfer-amount {order:1; margin-left:auto; color:var(--ff-muted)}
+.ff-transfer-amount b {display:inline-block; min-width:4.5ch; text-align:right; color:var(--ff-accent)}
+.ff-transfer progress {
+  flex:1 0 100px; min-width:0; appearance:none; border:none; height:5px; overflow:hidden;
+  border-radius:2px; background:var(--ff-desk); accent-color:var(--ff-blue);
+}
+.ff-transfer progress::-webkit-progress-bar {background:transparent}
+.ff-transfer progress::-webkit-progress-value {background:var(--ff-blue)}
+.ff-transfer progress::-moz-progress-bar {background:var(--ff-blue)}
+.ff-transfer progress:indeterminate {
+  background:repeating-linear-gradient(115deg,var(--ff-active) 0 5px,var(--ff-hair) 5px 7px);
+}
+@container worksheet (width < 420px) {
+  .analysis-workspace > .ff-transfer {padding-inline:6px}
+}
+@container transfer (width < 740px) {
+  .ff-transfer canvas {grid-row:1 / 4; width:48px}
+  .ff-transfer-meta {grid-column:3 / 5; max-width:38cqi}
+  .ff-transfer-note {grid-area:3 / 2 / 4 / 5; margin:0}
+  .ff-transfer > button {grid-row:1 / 4}
+}
+@container transfer (width < 550px) {
+  .ff-transfer-meter {grid-area:1 / 1 / 2 / -1}
+  .ff-transfer canvas {grid-row:2 / 4; width:34px}
+  .ff-transfer > strong {grid-column:2 / 5}
+  .ff-transfer-meta {grid-area:3 / 2 / 4 / 5; margin:0; max-width:none}
+  .ff-transfer-note {grid-area:4 / 2 / 5 / -1}
+  .ff-transfer > button {grid-row:2 / 4}
+}
+@container transfer (width < 400px) {
+  .ff-transfer progress {order:2; flex-basis:100%}
+  .ff-transfer-meter {column-gap:5px}
+}
+@container transfer (width < 300px) {
+  .ff-transfer canvas {grid-row:3 / 5; margin-right:5px}
+  .ff-transfer > strong {grid-column-start:1}
+  .ff-transfer > button {grid-row:2; margin-left:5px}
+  .ff-transfer-meta {grid-column-end:-1}
+  .ff-transfer-note {flex-wrap:wrap; gap:1px 4px}
+  .ff-transfer-note span + span {border:0; margin:0; padding:0}
+}
+@container transfer (width < 210px) {
+  .ff-transfer-meta {display:grid; gap:1px}
+  .ff-transfer-meta span + span::before {content:none}
+  .ff-transfer-amount {margin-left:0; flex:auto; display:flex; justify-content:space-between}
+}
+@media (pointer:coarse) {
+  :is(.ff-library .ff-main,.analysis-workspace) .ff-transfer > button {min-height:34px}
+}
+@media (max-height:475px) {
+  .workbench[data-dock=expanded] .analysis-workspace > .ff-transfer {
+    padding-block:3px; row-gap:1px; font-size:11px; line-height:1.3;
+    & > button {padding:2px 5px}
+  }
+  @container transfer (width >= 430px) {
+    .ff-transfer canvas {grid-row:1 / 3; width:32px}
+    .ff-transfer-meter {grid-column:2 / 5; column-gap:5px}
+    .ff-transfer > strong {grid-column:2}
+    .ff-transfer-meta {grid-area:2 / 3; margin-left:6px}
+    .ff-transfer-meta span + span {display:none}
+    .ff-transfer-note {grid-area:2 / 4; margin-left:6px; max-width:30cqi}
+    .ff-transfer > button {grid-row:1 / 3}
+  }
+}
+
+/* Plot format and ranges dock beside the worksheet. The gate toolbar stays in place. */
+.hosted .workbench-body > .plot-inspector:not([hidden]) {
+  flex:0 0 272px; margin:0; padding:0 7px 6px; gap:5px; background:#f8fafc;
+  max-height:none; min-height:0; border:0; border-right:1px solid var(--ff-border);
+  overflow:auto; overscroll-behavior:contain; font:12px/1.35 var(--ff-font);
+}
+.hosted .plot-inspector > header {
+  position:sticky; top:0; z-index:3; flex:none; gap:5px; margin:0 -7px 2px;
+  padding:1px 6px; background:#e2ebf4; border-bottom:1px solid var(--ff-border);
+  height:calc(var(--ff-row) + 3px); min-height:0;
+}
+.hosted .plot-inspector > header strong {flex:1}
+.hosted .plot-inspector > header .icon-button {width:20px; height:20px}
+.hosted .plot-inspector .property-row {display:grid; gap:4px}
+.hosted .plot-inspector .property-row > label {display:flex; justify-content:space-between; color:var(--ff-text); font:inherit}
+.hosted .plot-inspector .property-row :is(input:not([type=checkbox]),select) {width:52%; min-width:0}
+.hosted .plot-inspector :is(.property-axes,.spectrum-active-controls) {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:5px; margin:0;
+}
+.hosted .plot-inspector .axis-group {
+  display:grid; grid-template-columns:18px minmax(0,1fr) 78px; min-width:0; align-items:center;
+  gap:4px; padding:5px 0 0; border-top:1px solid #d6e0e9;
+}
+.hosted .plot-inspector .axis-badge {padding:1px; color:#175981; font-size:12px; text-align:center}
+.hosted .plot-inspector .axis-group select {width:100%; min-width:0; max-width:none}
+.hosted .plot-inspector .axis-group > :is(label,details,small) {grid-column:1/-1; font-size:11.5px; color:#395970}
+.hosted .plot-inspector .transform-param {justify-content:space-between; flex-wrap:wrap}
+.hosted .plot-inspector .transform-fields {
+  position:static; width:100%; box-shadow:none; border-radius:2px; margin-top:4px;
+  padding:4px; gap:4px; grid-template-columns:1fr 1fr;
+}
+.hosted .plot-inspector .transform-fields label {flex-direction:row; align-items:center; gap:4px}
+.hosted .plot-inspector .transform-fields .ff-number input {width:96px}
+.hosted .plot-inspector .plot-axis-ranges {border-top:1px solid var(--ff-border); padding:4px 0 0}
+.hosted .plot-inspector .plot-axis-ranges summary {font-weight:600}
+.hosted .plot-inspector .plot-axis-ranges fieldset {min-width:0; padding:0}
+.hosted .plot-inspector .axis-range-row {
+  display:grid; grid-template-columns:16px 1fr auto; gap:4px; padding:5px 0;
+  border-top:1px solid #dee6ec; margin:0;
+}
+.hosted .plot-inspector .axis-range-row > label:not(:first-of-type) {grid-column:1/-1; justify-content:space-between}
+.hosted .plot-inspector .axis-range-row > label .ff-number input {width:140px}
+.hosted .plot-inspector .axis-range-row > span {grid-area:1/3; font-size:10px}
+.hosted .plot-inspector .axis-sync-preference {padding:2px 0}
+.hosted .plot-inspector .muted {font-size:11px; color:#4b657b; margin:4px 0}
+@media (max-width:1100px) {
+  .workbench.hosted .workbench-ribbon .new-plot-kinds > button.button {font-size:0; gap:0; min-width:26px}
+}
+@media (max-width:999px) {
+  .hosted .workbench-body > .plot-inspector:not([hidden]) {
+    position:absolute; z-index:14; inset:0 auto 0 0; width:min(272px,92vw);
+    box-shadow:4px 0 16px #12334922;
+  }
+}
+
+/* Keep commands, field edges, selected options and footer actions consistent
+   across native dialogs, nested editors and the portalled plot menus. */
+.modal-backdrop {background:#152d4545; backdrop-filter:none; padding:10px}
+.workbench .modal, dialog.unsaved-draft-close, .batch-analysis, .plot-axis-menu, .plot-menu {
+  font:12px/1.38 var(--ff-font); color:var(--ff-text); background:#fff;
+  border:1px solid #a1b7ca; border-radius:3px; box-shadow:0 8px 28px #10264038;
+  max-width:calc(100vw - 16px); overscroll-behavior:contain;
+}
+.workbench .modal:not(.bivariate-modal), dialog.unsaved-draft-close, dialog.batch-analysis {
+  padding:0 10px 8px; max-height:calc(100dvh - 36px);
+}
+.workbench .modal:not(.bivariate-modal) > .modal-heading,
+dialog.batch-analysis > header, dialog.unsaved-draft-close > header,
+.workbench .bivariate-header {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  flex:none; padding:4px 8px; background:var(--ff-header);
+  border-bottom:1px solid var(--ff-border); min-height:30px;
+  margin:0 -10px 7px;
+}
+.workbench .modal > .modal-heading {position:sticky; top:0; z-index:4}
+.workbench .bivariate-header {margin:0}
+.workbench .modal .modal-heading-actions {gap:4px}
+.workbench .modal .eyebrow {display:none}
+.workbench .modal h2, dialog.unsaved-draft-close h2, .batch-analysis > header b {
+  font-size:13px; line-height:1.35; font-weight:650; color:#193852; margin:0;
+}
+.workbench .modal h3 {font-size:12px; font-weight:600; margin:6px 0 4px}
+.workbench .modal :is(p,ul), .batch-analysis p, .ff-preferences > div p {margin-block:4px; line-height:1.4}
+.workbench .modal .muted, .workbench .modal .matrix-caption, .workbench .modal small {
+  color:#51697e; font-size:11.5px; line-height:1.35;
+}
+.workbench .modal :is(.analysis-caution,.alert,.inline-error) {padding:5px 7px; border-radius:2px; margin:5px 0}
+.workbench .modal .modal-footer, .workbench .bivariate-footer, dialog.unsaved-draft-close footer {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:5px;
+  background:#f5f8fa; margin:7px -10px -8px; padding:5px 9px;
+  border-top:1px solid var(--ff-border);
+}
+.workbench .modal:not(.bivariate-modal) > .modal-footer {position:sticky; bottom:-8px; z-index:3; flex:none}
+.workbench .bivariate-footer {margin:0}
+.workbench .modal .icon-button, .workbench .bivariate-header > button {
+  display:inline-flex; align-items:center; justify-content:center; height:21px; width:21px;
+  padding:2px; color:#36536b; background:transparent; border:none; border-radius:2px;
+}
+.workbench .modal .icon-button:enabled:hover {background:#d4e4f2}
+.workbench .modal .button, .workbench .plot-inspector .button,
+.workbench .gate-manager .button, .ff-transfer > button, dialog.unsaved-draft-close button,
+.batch-analysis button, .plot-menu button, .ncf-export, .workbench .event-export button.button {
+  font:500 12px/1.3 var(--ff-font); min-height:var(--ff-row); padding:3px 8px;
+  border:1px solid var(--ff-border); background:#f7fafc; color:#244964;
+  border-radius:var(--ff-radius); box-shadow:none; gap:4px;
+}
+.workbench .modal .button:is(.primary,.applied,[aria-pressed=true]), .workbench .plot-inspector .button.primary,
+.workbench .gate-manager .button.primary, dialog.unsaved-draft-close .button.primary, .ncf-export:first-of-type,
+.workbench .event-export button.button.primary {background:var(--ff-action); color:white; border-color:var(--ff-action)}
+.workbench .modal .button:is(.destructive,.danger) {color:#99291d; border-color:#e6bdb5}
+.workbench .modal .button:enabled:hover, .workbench .plot-inspector .button:enabled:hover,
+.ff-transfer > button:enabled:hover, .batch-analysis button:enabled:hover, .plot-menu button:enabled:hover,
+dialog.unsaved-draft-close button:enabled:hover, .ncf-export:hover {background:var(--ff-hover); color:#15446b; border-color:#96bad6}
+.workbench .modal .button.primary:enabled:hover {color:#fff; background:#006960; border-color:#006960}
+:is(.workbench .modal,.workbench .plot-inspector,dialog.unsaved-draft-close,.plot-menu,.event-export,.batch-analysis,.plot-axis-menu) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden])) {
+  font:12px/1.25 var(--ff-font); padding:2px 5px; min-height:var(--ff-row); max-width:100%;
+  border:1px solid var(--ff-border); color:var(--ff-text); background:#fff;
+  border-radius:var(--ff-radius); font-variant-numeric:tabular-nums;
+}
+:is(.workbench .modal,.workbench .plot-inspector,.batch-analysis,.plot-axis-menu) :is(select,input):disabled {
+  background:#f2f5f8; color:#62778c;
+}
+:is(.workbench .modal,.workbench .plot-inspector,.batch-analysis,.ff-preferences) input[type=checkbox] {
+  width:13px; height:13px; flex:none; margin:0; vertical-align:middle; accent-color:var(--ff-action);
+}
+:is(.workbench .modal,.workbench .plot-inspector,.batch-analysis,.ff-preferences) label:has(> input[type=checkbox]) {
+  display:inline-flex; align-items:center; gap:5px;
+}
+.workbench .modal :is(.form-field,.spectrum-settings-row,.analysis-settings,.analysis-params) {
+  margin-block:6px; gap:6px; font-size:12px;
+}
+.workbench .modal :is(.analysis-settings,.analysis-params) label {gap:3px; font-size:11.5px; color:#3a596d}
+.workbench .modal .analysis-run {padding:5px 0}
+.workbench .modal .analysis-empty {min-height:56px; padding:8px}
+.workbench .modal :is(.main-compensation-preview-controls,.main-compensation-modes,.specimen-saved,.reference-control,
+  .reference-inputs,.specimen-member,.bivariate-toolbar,.bivariate-content) {
+  background:#f5f8fb; border-radius:2px; padding:5px 7px; gap:5px; margin:4px 0;
+}
+.workbench .modal :is(.reference-controls,.specimen-form>section) {gap:6px; margin-block:5px; padding-block:5px}
+.workbench .modal .main-compensation-modes:empty {display:none}
+.workbench .modal.compensation-modal:not(.spectral-settings-dialog):has(.matrix-table-scroll) {width:min(926px,96vw)}
+.workbench .modal .auto-comp-inputs {
+  min-width:0; padding:6px 8px; border:1px solid var(--ff-border); border-radius:2px; margin:6px 0;
+}
+.workbench .modal .auto-comp-grid :is(td,th) {padding:4px; vertical-align:top; white-space:normal}
+.workbench .modal .auto-comp-grid select {display:block; min-width:125px; width:100%; max-width:230px}
+.workbench .modal .auto-comp-grid .control-gate-open {
+  display:flex; margin-top:3px; max-width:100%; justify-content:center; white-space:normal;
+}
+.workbench .modal .channel-checks {gap:3px 5px; margin:5px 0}
+.workbench .modal .channel-checks label {
+  min-width:72px; border:1px solid #d9e3ec; border-radius:2px; padding:3px 5px; font-size:11.5px;
+}
+.workbench .modal .channel-checks label:has(:checked) {background:#e4f2f1; border-color:#b9d9d6; color:#075d57}
+.workbench .modal .matrix-caption {margin:4px 0}
+.workbench .modal .matrix-table-scroll {max-height:min(46vh,540px); border:1px solid var(--ff-border); border-radius:2px}
+.workbench .modal .matrix-table {width:100%; font-variant-numeric:tabular-nums}
+.workbench .modal .matrix-table :is(td,th) {padding:2px 4px; font-size:11.5px; color:#36526a}
+.workbench .modal .matrix-table th {background:var(--ff-header); font-weight:600}
+.workbench .modal .matrix-table thead th {position:sticky; top:0; z-index:2; padding-block:4px}
+.workbench .modal .matrix-table tbody th {position:sticky; left:0; z-index:1}
+.workbench .modal .matrix-table td input {width:78px; min-height:22px; font-size:11.5px}
+.workbench .modal .matrix-table td > span:not(.ff-number) {color:#587184; font-size:10px}
+.workbench .modal .matrix-clipboard-tools {margin-top:4px}
+.workbench .modal .matrix-clipboard-tools p {margin:3px 0}
+.plot-menu > strong, .plot-axis-menu > header {
+  display:flex; align-items:center; background:var(--ff-header); margin:-6px -6px 1px; padding:4px 7px;
+  min-height:27px; border-bottom:1px solid var(--ff-border);
+}
+.plot-menu > div {gap:4px}
+.plot-menu [role=toolbar] button {display:grid; place-items:center; padding:3px}
+.plot-menu select {width:60%}
+.plot-axis-menu header button {padding:1px 3px}
+.plot-axis-menu .scale-choices {grid-template-columns:repeat(4, minmax(0,1fr))}
+.plot-axis-menu .scale-choices button {padding-inline:3px}
+.plot-axis-menu .axis-search {padding:0 4px; margin-top:5px}
+.plot-axis-menu .axis-search input[type=search] {border:0; outline:none}
+.plot-axis-menu footer > div {gap:3px}
+.plot-axis-menu footer > div button {background:#f3f7fa; min-height:var(--ff-row); padding:3px 6px}
+.plot-axis-menu footer > div button:enabled:hover {background:var(--ff-hover)}
+.batch-analysis section:empty {display:none}
+.batch-analysis header+strong {font-size:12px}
+.batch-analysis article :is(td,th) {font-size:11.5px; padding:3px 6px}
+.hosted .gate-manager table td {color:#36546b; font-variant-numeric:tabular-nums}
+.hosted .gate-manager[data-kind=gates] table :is(td,th):nth-child(-n+3) {text-align:left}
+.hosted .gate-manager[data-kind=gates] table tbody td {padding-block:1px}
+.hosted .gate-manager table .icon-button {width:20px; height:20px; color:#42647d}
+.hosted .gate-manager .event-export .export-trigger {background:var(--ff-action); color:white; border-color:var(--ff-action)}
+.hosted .gate-manager .event-export .export-trigger:hover {background:#00675e}
+.hosted .gate-manager .event-export .export-options {
+  padding:7px; gap:5px; font-size:12px; border-radius:3px; border-color:var(--ff-border);
+}
+.hosted .gate-manager .export-options select {height:var(--ff-row); font-size:12px}
+.hosted .gate-manager .dock-heading select {border:1px solid var(--ff-border); border-radius:2px; font-size:11.5px; height:var(--ff-row); color:var(--ff-text); background:white}
+.hosted .workbench-status .tile-scale button {font-variant-numeric:tabular-nums}
+.workbench .experiment-panel .sample-navigator button,
+.workbench .experiment-panel .plate-heading button {font:inherit; background:transparent; border-color:transparent; color:var(--ff-text)}
+.workbench .experiment-panel .plate-heading .plate-toggle {font-weight:600}
+.workbench .experiment-panel .plate-heading select {min-width:0}
+.workbench .experiment-panel .plate-heading button:enabled:hover {background:#fff}
+.hosted .gate-manager[data-kind=gates] table thead th:nth-child(n+4) {text-align:right}
+.hosted .gate-manager[data-kind=gates] table thead th:last-child {width:84px}
+.hosted .analysis-workspace {container-name:worksheet; container-type:inline-size}
+.hosted .workbench-titlebar .ncf-origin span {min-width:0; overflow:hidden; text-overflow:ellipsis; max-width:min(22vw,260px)}
+.hosted .workbench-titlebar .ncf-origin {flex-shrink:1; min-width:0}
+.hosted .workbench-titlebar .ncf-origin strong {flex:none}
+.workbench.hosted[data-tab=files] .workbench-ribbon .group-files {min-width:0;max-width:100%}
+.workbench.hosted[data-tab=files] .group-files > div {min-width:0;flex-wrap:wrap}
+@container worksheet (width < 1400px) {
+  .hosted .plot-editing-toolbar .quick-population .child-plot,
+  .hosted .plot-editing-toolbar .button[data-partition] {font-size:0;gap:0;min-width:24px;justify-content:center}
+}
+@container worksheet (width < 1110px) {
+  .hosted .plot-editing-toolbar .button:not([aria-expanded]),
+  .hosted .plot-editing-toolbar .quick-population .child-plot {
+    font-size:0; gap:0; min-width:26px; justify-content:center;
+  }
+  .hosted .gate-manager .scope-sample {display:none}
+  .hosted .gate-manager .scope-summary {min-width:0; overflow:hidden; text-overflow:ellipsis}
+}
+@container worksheet (width < 860px) {
+  .hosted .gate-manager .scope-summary small {display:none}
+  .hosted .gate-manager .dock-actions :is(.stats-download,.export-trigger) {
+    font-size:0; gap:1px; padding-inline:4px;
+  }
+  .hosted .gate-manager .dock-heading {flex-wrap:wrap}
+}
+@container worksheet (width < 665px) {
+  .hosted .gate-manager .scope-summary {display:none}
+  .hosted .gate-manager .dock-actions {flex-wrap:wrap}
+  .hosted .plot-editing-toolbar {flex-wrap:wrap}
+}
+@media (max-width:1279px) {
+  .workbench.hosted .ff-tools button:not([aria-controls]) {
+    font-size:0; gap:0; min-width:26px; justify-content:center;
+  }
+  .workbench.hosted[data-tab=signal] .group-signal > div {flex-wrap:wrap; gap:1px}
+  .workbench.hosted .workbench-ribbon {flex:1; min-width:0}
+  .workbench.hosted .ff-tools {padding-right:4px}
+}
+@media (max-width:999px) {
+  .workbench.hosted .workbench-titlebar .workbench-file-actions > button:not(.ff-settings) {
+    font-size:0; gap:0; min-width:26px; justify-content:center;
+  }
+  .workbench.hosted .workbench-titlebar .workbench-file-actions > button:not(.ff-settings) svg {display:block}
+  .workbench.hosted .workbench-titlebar .workbench-brand strong {font-size:12px}
+  .workbench.hosted .workbench-titlebar .workbench-brand {gap:0}
+  .workbench.hosted .workbench-titlebar .workbench-brand svg {width:17px}
+  .workbench.hosted .workbench-brand .ff-back:has(svg),.workbench.hosted .ff-tools > button[aria-controls] {font-size:0; gap:0}
+  .workbench.hosted .workbench-titlebar .ncf-origin {padding:0}
+  .workbench.hosted .workbench-titlebar .ncf-origin strong {font-size:11px}
+}
+@media (max-width:800px) {
+  .workbench.hosted .workbench-titlebar {height:auto; min-height:30px; flex-wrap:wrap; gap:0 4px}
+  .workbench.hosted .workbench-titlebar .ff-tabs {order:2; height:25px; width:100%; margin:0; overflow:auto}
+  .workbench.hosted .workbench-titlebar .ff-tabs button {flex:1}
+}
+@media (max-width:600px) {
+  .workbench.hosted .workspace-commands {flex-wrap:wrap}
+  .workbench.hosted .workbench-ribbon {flex-basis:100%}
+  .workbench.hosted .ff-tools {width:100%; border-top:1px solid var(--ff-border); justify-content:end}
+  .workbench.hosted .workbench-titlebar .ncf-origin {order:3; flex-basis:100%; justify-content:center; padding:2px}
+  .workbench.hosted .workbench-titlebar .ncf-origin span {display:block; max-width:35vw}
+}
+
+@media screen {
+  dialog:is(.ff-report,.ff-preferences,.ncf-detail,.batch-analysis,.unsaved-draft-close,.ff-meta)::backdrop {
+    background:#152d4545; backdrop-filter:none;
+  }
+  dialog:is(.ff-report,.ncf-detail) {
+    color:var(--ff-text); border-radius:3px; border:1px solid #a1b7ca;
+    box-shadow:0 8px 28px #10264038; font:12px/1.38 var(--ff-font);
+  }
+  .ff-report .report-actions {gap:5px; flex-wrap:wrap; padding:5px 0}
+  .ff-report header.report-actions {
+    background:var(--ff-header); padding:4px 9px; margin:0 -20px;
+    border-bottom:1px solid var(--ff-border); z-index:1;
+  }
+  .ff-report header strong {font-size:13px}
+  .ff-report :is(button,a,select) {
+    color:var(--ff-text); border:1px solid var(--ff-border); border-radius:var(--ff-radius);
+    min-height:var(--ff-row); padding:2px 7px;
+  }
+  .ff-report :is(button,a):hover, .ncf-detail > header button:hover, .ff-preferences > header button:hover {
+    background:var(--ff-hover);
+  }
+}
+
+.hosted .plot-editing-toolbar .quick-population select { width: 102px; }
+.hosted .plot-editing-toolbar .gate-quick-select select { width: 82px; }
+.hosted .plot-editing-toolbar .gate-quick-group { display: inline-flex; align-items: center; }
+.workbench.hosted .quick-population .button.child-plot,
+.workbench.hosted .quick-population .button.gate-quick-more {
+  height: var(--ff-row); padding: 0 3px; gap: 0; min-width: 20px;
+  background: #def3ee; color: #046b61; border-radius: 2px 0 0 2px;
+}
+.workbench.hosted .quick-population .button.gate-quick-more {
+  border-left: 1px solid #b2d9d1; border-radius: 0 2px 2px 0;
+}
+.workbench.hosted .quick-population .button:is(.child-plot,.gate-quick-more):enabled:is(:hover,[aria-expanded=true]) {
+  background: #bce4dc; color: #004f48;
+}
+@container worksheet (width < 1440px) {
+  .workbench.hosted .plot-editing-toolbar .button:not([aria-expanded]) {
+    font-size: 0; gap: 0; min-width: 26px; justify-content: center;
+  }
+}
+@container worksheet (width < 870px) {
+  .hosted .plot-editing-toolbar .quick-population label > span { display:none; }
+  .hosted .plot-editing-toolbar .quick-population select { width: 74px; }
+}
+
+.workbench.hosted .ff-tools .toggle-bars {margin-left:4px;position:relative}
+.workbench.hosted .ff-tools .toggle-bars::before {
+  content:""; position:absolute; top:3px; bottom:3px; left:-4px; border-left:1px solid var(--ff-border);
+}
+.workbench.hosted .ff-tools .adjust-coefficient {justify-content:center;min-width:24px;padding-inline:4px}

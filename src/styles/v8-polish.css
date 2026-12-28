@@ -1,0 +1,231 @@
+/* Keep the older reusable controls on the studio palette without changing dialogs or reports. */
+.workbench.hosted.ff-studio :is(#experiment-manager,.workspace-commands,.gate-manager,.plot-inspector,.workbench-status) {
+  --ff-text:var(--ff-ink);
+  --ff-border:var(--ff-hair);
+  --ff-action:var(--ff-blue);
+  --ff-header:var(--ff-chrome);
+  --ff-hover:var(--ff-active);
+  --sea:var(--ff-blue);
+  color-scheme:light;
+}
+.ff-studio[data-theme=dark].workbench.hosted :is(#experiment-manager,.workspace-commands,.gate-manager,.plot-inspector,.workbench-status) {
+  color-scheme:dark;
+}
+.workbench.hosted.ff-studio :is(#experiment-manager,.workspace-commands,.gate-manager,.plot-inspector,.workbench-status) input:is([type=checkbox],[type=range],[type=radio]) {
+  accent-color:var(--ff-blue);
+}
+
+/* In the compact tree, keep empty setup actions with the other sample tools.
+   A configured specimen, a saved matrix or a pending review stays visible. */
+.ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ .experiment-tree
+  .experiment-specimen:not(:has(> .sample-processing)) > .experiment-models:has(> button[aria-label]:only-child):not(.tree-matrix),
+.ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ .experiment-tree :is(.experiment-root,summary) > [data-comp-status=none] {
+  display:none;
+}
+.ff-studio #experiment-manager .experiment-tree .active-sample > summary::before {content:none}
+.ff-studio #experiment-manager .experiment-tree .experiment-group > .experiment-group {border-color:var(--side-rule)}
+.ff-studio #experiment-manager .experiment-tree [data-tree-specimen-no] {color:var(--ff-muted); font-weight:500}
+.ff-studio #experiment-manager .experiment-tree :is(.sample-expander,.analysis-node .icon-button) {color:inherit; background:none}
+.ff-studio #experiment-manager .experiment-tree :is(.experiment-plot,.experiment-models button,.analysis-node,.sample-processing) {
+  font-size:inherit; min-height:var(--side-row);
+}
+.ff-studio #experiment-manager .experiment-tree :is(.experiment-models button,.tree-blank-row button,.analysis-node,[data-tree-cytometer],[data-tree-report],[data-tree-scope]) {
+  color:var(--ff-muted); background:none;
+}
+.ff-studio #experiment-manager .experiment-tree :is(.experiment-plot,.experiment-models button,.tree-blank-row button,.analysis-node,[data-tree-cytometer],[data-tree-report],[data-tree-scope]):hover {
+  color:var(--ff-ink); background:var(--side-hover);
+}
+.ff-studio #experiment-manager .experiment-tree :is(.experiment-plot.active,.tree-matrix [data-comp-selected],[data-tree-cytometer][aria-pressed=true],[data-tree-report][aria-pressed=true],[data-tree-scope][aria-pressed=true]) {
+  box-shadow:inset 2px 0 var(--ff-blue); color:var(--ff-blue); background:var(--ff-active) !important;
+}
+.ff-studio #experiment-manager .experiment-tree .tree-matrix > button[data-matrix-state=filled] {color:var(--ff-blue)}
+
+.ff-studio #experiment-manager .experiment-tree .experiment-root.tree-selected:has(~ .experiment-group .active-sample) {
+  background:var(--ff-chrome) !important; color:var(--ff-ink);
+}
+.ff-studio #experiment-manager .manager-search input::placeholder {color:var(--ff-muted)}
+.ff-studio #experiment-manager .tree-views nav button:is([aria-expanded=true],:enabled:hover) {
+  color:var(--ff-blue); background:var(--ff-active);
+}
+
+/* Use the same action colors before a sample is loaded as in the studio. */
+.workbench.hosted.ff-studio[data-sheet=true] .plots-grid:has(> .workspace-empty:only-child) {
+  grid-template-columns:minmax(0,1fr);
+}
+.workbench.hosted.ff-studio .workspace-empty {color:var(--ff-ink)}
+.workbench.hosted.ff-studio .workspace-empty select {text-overflow:ellipsis; padding-right:20px}
+.workbench.hosted.ff-studio .workspace-empty > svg {color:var(--ff-muted)}
+.workbench.hosted.ff-studio .workspace-empty :is(.button.compact,select) {
+  color:var(--ff-ink); background:var(--ff-paper); border-color:var(--ff-edge);
+}
+/* Import switches from primary to secondary when a blank is added.
+   Cross-fading both text and background loses contrast in the light theme. */
+.workbench.hosted.ff-studio .workspace-empty .button.compact {transition:none}
+.workbench.hosted.ff-studio .workspace-empty .button.compact:enabled:hover {
+  color:var(--ff-accent); background:var(--ff-active);
+}
+.workbench.hosted.ff-studio .workspace-empty .button.compact:is(.empty-sample-slot button,[data-start-import]) {
+  background:var(--ff-fill); border-color:var(--ff-fill); color:white;
+}
+.workbench.hosted.ff-studio .workspace-empty .button.compact:is(.empty-sample-slot button,[data-start-import]):enabled:hover {
+  background:var(--ff-fill-hover); color:white;
+}
+.workbench.hosted.ff-studio[data-theme=dark] .workspace-empty select {color-scheme:dark}
+
+/* Contextual command strips, plot properties and the status line. */
+.workbench.hosted.ff-studio :is(.workspace-commands:not([hidden]),.workbench-ribbon,.studio-close,.workbench-status) {
+  background:var(--ff-chrome); border-color:var(--ff-hair); color:var(--ff-ink);
+}
+.workbench.hosted.ff-studio .workspace-commands :is(.command-strip,.cr-unit,.ribbon-group) {
+  color:var(--ff-ink); border-color:var(--ff-hair);
+}
+.workbench.hosted.ff-studio .workspace-commands :is(select,.gr-name,.gr-choose,.vr-zoom) {
+  color:var(--ff-ink); border-color:var(--ff-hair); background:var(--ff-paper);
+}
+.workbench.hosted.ff-studio .workspace-commands button:is([aria-pressed=true],[aria-expanded=true],:enabled:hover) {
+  background:var(--ff-active) !important; border-color:var(--ff-hair); color:var(--ff-blue);
+}
+.workbench.hosted.ff-studio .plot-inspector :is(.axis-badge,.axis-group,.axis-range-row,.plot-axis-ranges) {
+  border-color:var(--ff-hair);
+}
+.workbench.hosted.ff-studio .plot-inspector .axis-badge {
+  background:var(--ff-active); color:var(--ff-blue);
+}
+.workbench.hosted.ff-studio .plot-inspector :is(.transform-param,.muted,.axis-sync-preference),
+.workbench.hosted.ff-studio .workbench-status,
+.workbench.hosted.ff-studio .workbench-status .tile-scale button {color:var(--ff-muted)}
+.workbench.hosted.ff-studio .workbench-status .ready-dot {background:var(--ff-blue)}
+.workbench.hosted.ff-studio .workbench-status .tile-scale button:enabled:hover {color:var(--ff-blue)}
+
+.workbench.hosted.ff-studio .workbench-status .quick-reading {color:var(--ff-ink)}
+.workbench.hosted.ff-studio .plots-grid .plot-titlebar .icon-button[aria-expanded=true] {
+  color:var(--ff-blue); background:var(--ff-paper);
+}
+
+/* Expanded gate and statistics docks retain the plot colors on swatches. */
+.workbench.hosted.ff-studio .workbench-body .gate-manager,
+.workbench.hosted.ff-studio .gate-manager :is(.manager-table-scroll,table) {
+  background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-hair);
+}
+.workbench.hosted.ff-studio .gate-manager :is(.gm-tools,table thead th,.dock-actions .button) {
+  background:var(--ff-chrome); color:var(--ff-ink); border-color:var(--ff-hair);
+}
+.workbench.hosted.ff-studio .gate-manager .gm-tools > i {border-color:var(--ff-hair)}
+.workbench.hosted.ff-studio .gate-manager :is(.scope-summary,.gm-tools > small,.gm-color > span,.muted,.stat-dye,table .icon-button) {color:var(--ff-muted)}
+.workbench.hosted.ff-studio .gate-manager :is(.scope-summary strong,.table-link) {color:var(--ff-ink)}
+.workbench.hosted.ff-studio .gate-manager .gm-table thead th {box-shadow:0 1px 0 var(--ff-hair)}
+.workbench.hosted.ff-studio .gate-manager table td {color:inherit; border-color:var(--ff-hair)}
+.workbench.hosted.ff-studio .gate-manager :is(.gm-table:not([data-view=precedence]),.statistics-table) tbody tr:not(.selected,:hover) td:first-child {background-color:var(--ff-paper)}
+.workbench.hosted.ff-studio .gate-manager table tbody tr:not(.selected):hover {background:var(--ff-chrome)}
+.workbench.hosted.ff-studio .gate-manager table tbody tr.selected {background:var(--ff-active)}
+.workbench.hosted.ff-studio .gate-manager .statistics-table tbody tr:is(.selected,:hover) td:first-child {background:inherit}
+.workbench.hosted.ff-studio .gate-manager table thead th button:hover {color:var(--ff-blue); background:var(--ff-active)}
+.workbench.hosted.ff-studio .gate-manager .gm-table tr.selected:not([data-drop]) td:first-child {box-shadow:inset 2px 0 var(--ff-blue)}
+.workbench.hosted.ff-studio .gate-manager :is(.gm-tools,.dock-actions,.dock-heading) button:is([aria-pressed=true],[aria-expanded=true],:enabled:hover),
+.workbench.hosted.ff-studio .gate-manager :is(.gm-fold,table .icon-button):enabled:hover,
+.workbench.hosted.ff-studio:not([data-dock=compact]) .gate-manager .dock-heading > button.active {
+  background:var(--ff-active); color:var(--ff-blue); border-color:var(--ff-hair);
+}
+.workbench.hosted.ff-studio:not([data-dock=compact]) .gate-manager .dock-heading > button.active {
+  box-shadow:inset 0 -2px var(--ff-blue);
+}
+
+/* Menus mount directly on body, outside the studio's inherited variables. */
+body:has(.workbench.ff-studio) > .gm-menu:has(.studio-items,.ff-file-items,.ff-document-list) {
+  --ff-paper:#fff; --ff-ink:#162231; --ff-muted:#546478; --ff-hair:#bec8d5; --ff-blue:#077af4; --ff-active:#dfedff;
+  background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-hair);
+  font-family:var(--ff-font); box-shadow:0 4px 14px #10182024;
+}
+body:has(.workbench.ff-studio[data-theme=dark]) > .gm-menu:has(.studio-items,.ff-file-items,.ff-document-list) {
+  --ff-paper:#282e36; --ff-ink:#edf2f9; --ff-muted:#a9bbcf; --ff-hair:#495260; --ff-blue:#61acff; --ff-active:#24466a;
+}
+body:has(.workbench.ff-studio) > .gm-menu :is(.studio-items,.ff-file-items) {
+  & hr {border-color:var(--ff-hair)}
+  & :is(strong,kbd,svg) {color:var(--ff-muted); opacity:1}
+  & button[aria-checked=true] svg, &.ff-document-list > button:first-child {color:var(--ff-blue)}
+  & button:enabled:is(:hover,:focus-visible) {color:var(--ff-ink); background:var(--ff-active)}
+}
+
+.workbench.hosted.ff-studio .plot-toast,
+.workbench.hosted.ff-studio .analysis-workspace > .ff-transfer {
+  background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-hair);
+  box-shadow:0 3px 14px #0002; border-radius:5px;
+}
+.workbench.hosted.ff-studio .analysis-workspace > .ff-transfer {
+  --ff-border:var(--ff-hair); --ff-action:var(--ff-blue); --ff-text:var(--ff-ink);
+}
+.workbench.hosted.ff-studio button.plot-toast:hover {background:var(--ff-active)}
+
+/* Keep the parent denominator attached to the rate, away from the total. */
+.workbench .scope-summary :is(.scope-rate,.scope-total) {
+  font-variant-numeric:tabular-nums;
+  margin-inline-start:10px;
+}
+.workbench .scope-summary .scope-total {
+  padding-inline-start:10px;
+  border-inline-start:1px solid var(--ff-edge);
+}
+@media(max-width:1200px) {
+  .workbench.hosted.ff-studio[data-dock=expanded] .gate-manager .dock-heading {
+    flex-wrap:wrap;
+  }
+  .workbench.hosted.ff-studio[data-dock=expanded] .gate-manager .scope-summary:has(.scope-rate) {
+    display:flex;
+    flex:1 1 100%;
+    order:1;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:2px 9px;
+    margin:2px 4px;
+    font-size:11px;
+    line-height:1.35;
+  }
+  .workbench.hosted.ff-studio[data-dock=expanded] .scope-summary:has(.scope-rate) > :is(strong,.scope-rate,.scope-total) {
+    margin:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+}
+/* Allow for the extra summary line and the wrapped English actions.
+   The sticky table header must leave room to select a row. */
+@media(max-width:1200px) {
+  .workbench.hosted.ff-studio[data-dock=expanded] {
+    --ff-expanded-height:clamp(184px, 24vh, 238px);
+  }
+  /* Cap the dock only during a transfer on short screens. Both the dock
+     and the loading strip must use the same reservation. Restore the room
+     for wrapped actions and the extra summary line when the transfer ends. */
+  @media (max-height:416px) {
+    .workbench.hosted.ff-studio[data-dock=expanded] .analysis-workspace:has(> .ff-transfer) {
+      --ff-expanded-height:clamp(132px, 100dvh - 232px, 184px);
+    }
+  }
+  .workbench.hosted.ff-studio[data-dock=expanded] .gate-manager {
+    height:var(--ff-expanded-height);
+  }
+  .workbench.hosted.ff-studio[data-dock=expanded] .analysis-workspace > .ff-transfer {
+    --transfer-dock:var(--ff-expanded-height);
+  }
+  .workbench.hosted.ff-studio[data-dock=expanded] .gate-manager .scope-summary:has(.scope-rate) {
+    max-height:3em;
+    overflow-y:auto;
+    white-space:normal;
+  }
+}
+@media(min-width:1201px) {
+  .workbench.hosted.ff-studio[data-dock=expanded] .gate-manager .scope-summary:has(.scope-rate) {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:2px 8px;
+    line-height:1.25;
+    padding-block:2px;
+    max-height:4.5em;
+    white-space:normal;
+    overflow-y:auto;
+    overflow-wrap:anywhere;
+  }
+  .workbench.hosted.ff-studio[data-dock=expanded] .scope-summary:has(.scope-rate) > :is(strong,.scope-rate,.scope-total) {
+    margin:0;
+  }
+}

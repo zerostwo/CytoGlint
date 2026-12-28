@@ -1,0 +1,63 @@
+dialog.ff-confirmation {
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border: 1px solid var(--ff-hair);
+  border-radius: 8px;
+  box-shadow: var(--ff-popup-shadow);
+  width: min(410px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+dialog.ff-confirmation::backdrop { background: rgb(10 28 49 / .33); }
+dialog.ff-confirmation > h2 {
+  margin: 0;
+  padding: 14px 18px 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.2px;
+  color: var(--ff-ink);
+}
+dialog.ff-confirmation > p {
+  margin: 8px 18px 18px;
+  white-space: pre-wrap;
+  color: var(--ff-ink);
+  user-select: text;
+}
+dialog.ff-confirmation > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 12px 16px;
+  background: var(--ff-chrome);
+  border-top: 1px solid var(--ff-divider);
+}
+dialog.ff-confirmation button {
+  font: inherit;
+  font-weight: 550;
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  border: 1px solid var(--ff-edge);
+  border-radius: 5px;
+  padding: 6px 14px;
+  min-width: min(82px, 100%);
+  min-height: 34px;
+  max-width: 100%;
+  white-space: normal;
+  cursor: pointer;
+}
+dialog.ff-confirmation button:hover { background: var(--ff-active); }
+dialog.ff-confirmation button[data-ff-accept] { background: var(--ff-fill); color: white; border-color: transparent; }
+dialog.ff-confirmation button[data-ff-accept]:hover { background: var(--ff-fill-hover); }
+dialog.ff-confirmation[data-destructive] button[data-ff-accept] { background: #b43226; }
+dialog.ff-confirmation[data-destructive] button[data-ff-accept]:hover { background: #98291e; }
+dialog.ff-confirmation button:focus-visible { outline: 2px solid var(--ff-focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+  dialog.ff-confirmation button[data-ff-accept] { border-color: ButtonText; }
+}

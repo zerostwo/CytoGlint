@@ -1,0 +1,91 @@
+.gm-menu:has(> .studio-items) {
+  grid-template-columns: minmax(0, 1fr);
+  scroll-padding-block: 28px 4px;
+}
+.gm-menu .studio-items .studio-page-next {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--ff-muted);
+}
+.gm-menu .studio-items .studio-page-next small {
+  font-size: 11px;
+  max-width: min(92px, 25vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gm-menu .studio-items .studio-page-next svg {
+  flex: none;
+}
+.gm-menu .studio-items > button[data-studio-back] {
+  position: sticky;
+  top: -3px;
+  z-index: 1;
+  color: var(--ff-ink);
+  background: var(--ff-head);
+  font-weight: 600;
+  border-bottom: 1px solid var(--ff-hair);
+  margin-bottom: 2px;
+}
+.gm-menu .studio-items > button:focus-visible {
+  outline: 1px solid var(--ff-blue);
+  outline-offset: -1px;
+}
+.gm-menu .studio-items[data-studio-current] > button kbd {
+  margin-inline-start: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.gm-menu .studio-items[data-studio-current] > button span:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gm-menu .studio-items[data-studio-current] > button:has(kbd:not(:empty)) kbd {
+  max-width: 32vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-height: 480px) {
+  .gm-menu:has(> .studio-items) .studio-items > button {
+    min-height: 23px;
+    padding-block: 2px;
+  }
+}
+.gm-menu .studio-items .pr-name {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 260px;
+}
+.gm-menu .studio-items .pr-name input {
+  flex: 1;
+  min-width: 0;
+  height: 25px;
+  font: inherit;
+  padding: 0 5px;
+  background: var(--ff-field,transparent);
+  color: inherit;
+  border: 1px solid var(--ff-hair);
+  border-radius: 2px;
+}
+.gm-menu .studio-items .pr-name input:focus {
+  outline: 1px solid var(--ff-blue);
+}
+.gm-menu .studio-items .pr-name input[aria-invalid=true] {
+  outline-color: var(--ff-danger,#b84939);
+}
+.gm-menu .studio-items .pr-name button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+}

@@ -1,0 +1,17 @@
+/* In edit mode only the active page is visible. Keep the other pages in
+   layout for image decoding and overflow checks without changing scroll. */
+@media screen {
+  .report-stage[data-pdf-render][data-preview="false"] > .report-paper[data-current="false"] {
+    display:block !important;
+    position:absolute;
+    left:-16000px;
+    top:0;
+    pointer-events:none;
+  }
+  .sample-report .report-pdf-error {
+    color:#a13616;
+    font-size:12px;
+    max-width:28em;
+    white-space:normal;
+  }
+}

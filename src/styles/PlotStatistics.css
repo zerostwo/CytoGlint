@@ -1,0 +1,529 @@
+/* Statistics occupy additional grid space. The plot canvas retains its own
+   square tile size so expanding a table never changes axes or gate geometry. */
+.plots-grid > .plot-tile:has(> .ps-grid) {
+  position: relative;
+}
+/* Each layout adds this to its own normal height, including compact multi-row,
+   zoom and fixed-size sheets. Never reimplement the tile sizing rules here. */
+.plot-tile:has(> .ps-grid.expanded) {
+  --ps-height: 68px;
+}
+.plot-tile:has(> .ps-grid.expanded tbody tr:nth-child(2)) {
+  --ps-height: 87px;
+}
+.plot-tile:has(> .ps-grid.expanded tbody tr:nth-child(3)) {
+  --ps-height: 106px;
+}
+.plot-tile:has(> .ps-grid.expanded tbody tr:nth-child(4)) {
+  --ps-height: 155px;
+}
+.plot-tile:has(> .ps-grid.expanded tbody tr:nth-child(6)) {
+  --ps-height: 200px;
+}
+.ps-grid {
+  min-width: 0;
+  flex: none;
+  color: var(--ff-text, #223f57);
+  font: 11px/1.3 var(--ff-font, Arial, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.ps-grid.expanded {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  height: var(--ps-height, 160px);
+  border-top: 1px solid var(--ff-border, #b3c5d2);
+  box-sizing: border-box;
+}
+.ps-grid.ps-overlay.expanded {
+  height: auto;
+  max-height: 236px;
+  border: 1px solid #b3c5d2;
+}
+.ps-grid:not(.expanded) {
+  height: 0;
+}
+.workbench .plots-grid > .plot-tile > .plot-tile-footer:has(+ .ps-grid:not(.expanded)) {
+  padding-inline-end: 24px;
+}
+.plots-grid .plot-tile-footer > span {
+  white-space: nowrap;
+}
+.plots-grid .plot-tile-footer > span:first-child {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ps-grid .ps-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 21px;
+  padding: 0 23px 0 5px;
+  border-bottom: 1px solid #c9d8e4;
+  background: #edf3f8;
+}
+.ps-grid .ps-actions span {
+  flex: 1;
+  min-width: 0;
+  color: #44667d;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ps-grid .ps-actions button,
+.ps-grid button.ps-toggle,
+.ff-report .ps-grid button.ps-toggle,
+.ff-report .ps-grid .ps-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 18px;
+  min-width: 17px;
+  gap: 2px;
+  color: #245470;
+  font: inherit;
+  cursor: pointer;
+  padding: 1px 3px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+}
+.ps-grid button.ps-toggle,
+.ff-report .ps-grid button.ps-toggle {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  z-index: 4;
+  padding: 0;
+  border-color: #bcd0df;
+  background: #e9f2f8;
+}
+.ps-grid.expanded button.ps-toggle,
+.ff-report .ps-grid.expanded button.ps-toggle {
+  bottom: auto;
+  top: 1px;
+}
+.ps-grid button:enabled:hover,
+.ps-grid button.ps-toggle:enabled:hover,
+.ff-report .ps-grid button:enabled:hover {
+  background: #d6e9f6;
+  border-color: #8cb6cc;
+}
+.ps-grid button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.ps-grid .ps-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  outline-offset: -2px;
+  scroll-padding-top: 20px;
+  container-type: inline-size;
+}
+.ps-grid .ps-scroll:focus-visible {
+  outline: 1px solid #118475;
+}
+.ps-grid .ps-scroll table,
+.ff-report .ps-grid .ps-scroll table {
+  margin: 0;
+  width: max-content;
+  min-width: 100%;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  user-select: none;
+}
+.ps-grid .ps-scroll :is(th, td),
+.ff-report .ps-grid .ps-scroll :is(th, td) {
+  font: inherit;
+  font-size: 11px;
+  color: #233f57;
+  line-height: 17px;
+  text-align: right;
+  white-space: nowrap;
+  height: 19px;
+  padding: 0 5px;
+  border: none;
+  border-right: 1px solid #dfebf2;
+  border-bottom: 1px solid #dfebf2;
+  background: white;
+  touch-action: none;
+  cursor: cell;
+}
+.ps-grid .ps-scroll :is(th:first-child, td[data-field="gate"], td[data-field="sample"]) {
+  text-align: left;
+}
+.ps-grid .ps-scroll :is(th:first-child, td:first-child) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.ps-grid .ps-scroll th,
+.ff-report .ps-grid .ps-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-weight: 600;
+  color: #284b68;
+  background: #f1f6fa;
+  cursor: context-menu;
+}
+.ps-grid .ps-scroll th:first-child {
+  z-index: 3;
+}
+.ps-grid .ps-scroll td[aria-selected="true"],
+.ff-report .ps-grid .ps-scroll td[aria-selected="true"] {
+  background: #cce5fa;
+  color: #123f63;
+  border-color: #a8cee9;
+}
+.ps-grid td i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+}
+.ps-grid td sup {
+  font-size: 8px;
+  color: #11776a;
+}
+dialog.ps-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(428px, calc(100vw - 10px));
+  max-height: calc(100vh - 10px);
+  padding: 0;
+  color: var(--ff-text, #213e55);
+  font: 12px/1.35 var(--ff-font, Arial, sans-serif);
+  background: white;
+  border: 1px solid var(--ff-border, #abbfcf);
+  border-radius: 3px;
+  box-shadow: 0 4px 16px #18355730;
+}
+dialog.ps-menu::backdrop {
+  background: transparent;
+}
+dialog.ps-menu[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: auto;
+}
+dialog.ps-menu :is(header, footer, .ps-rank, .ps-copy-choice) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+}
+dialog.ps-menu :is(header, footer) {
+  justify-content: space-between;
+  background: #edf3f8;
+  border-bottom: 1px solid #c9d8e4;
+}
+dialog.ps-menu footer {
+  border: 0;
+  border-top: 1px solid #c9d8e4;
+}
+dialog.ps-menu :is(button, input[type="number"]) {
+  border: 1px solid #b5c9da;
+  color: #214662;
+  font: inherit;
+  background: #f9fbfd;
+  border-radius: 2px;
+  min-height: 22px;
+  padding: 1px 6px;
+}
+dialog.ps-menu button {
+  cursor: pointer;
+}
+dialog.ps-menu button:hover {
+  background: #dcecf8;
+}
+dialog.ps-menu footer button:last-child {
+  color: white;
+  background: var(--ff-action, #007c72);
+}
+dialog.ps-menu button:disabled {
+  opacity: 0.5;
+}
+dialog.ps-menu header button {
+  border: none;
+  padding: 0 3px;
+  background: none;
+  display: flex;
+  align-items: center;
+}
+dialog.ps-menu input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--ff-action, #007c72);
+}
+dialog.ps-menu label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+dialog.ps-menu .ps-measures {
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0,1fr));
+  gap:3px 6px;
+  padding:1px 7px;
+}
+dialog.ps-menu .ps-channel-names {
+  display:flex;
+  padding:2px 7px;
+  border-top:1px solid #cedde8;
+  color:#305670;
+  gap:8px;
+}
+dialog.ps-menu .ps-channel-names label {
+  flex: 1;
+  min-width: 0;
+  min-height: 18px;
+}
+dialog.ps-menu .ps-channel-names b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+dialog.ps-menu .ps-channel-names input:not(:checked) + b {color: #647686}
+dialog.ps-menu footer button[aria-pressed="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #d5eeeb;
+  border-color: #5caba2;
+  color: #005d57;
+}
+dialog.ps-menu .ps-choices {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  overflow:auto;
+  max-height:min(242px,46dvh);
+  scrollbar-width:thin;
+  min-height:78px;
+  border-block:1px solid #cedde8;
+}
+dialog.ps-menu .ps-choices section + section {border-left:1px solid #cedde8}
+dialog.ps-menu .ps-axis-choice {
+  display:grid;
+  grid-auto-flow:column;
+  grid-template-columns:minmax(0,1fr);
+  grid-auto-columns:32px;
+  padding:0 4px;
+  line-height:19px;
+  font-variant-numeric:tabular-nums;
+}
+dialog.ps-menu .ps-axis-choice label {justify-content:center}
+dialog.ps-menu .ps-axis-choice:first-child {
+  position:sticky;
+  top:0;
+  z-index:1;
+  color:#244e69;
+  background:#e7eff6;
+}
+dialog.ps-menu .ps-axis-choice strong {padding-left:3px}
+dialog.ps-menu .ps-axis-choice button {
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  background:none;
+  min-height:19px;
+  padding:0 3px;
+  border:none;
+}
+dialog.ps-menu .ps-axis-choice .ps-metric {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  text-align: left;
+}
+dialog.ps-menu .ps-metric span {overflow: hidden; text-overflow: ellipsis}
+dialog.ps-menu .ps-metric svg {flex: none; color: var(--ff-blue, #00766d); stroke-width: 3}
+dialog.ps-menu .ps-metric[aria-pressed=false] svg {visibility: hidden}
+dialog.ps-menu .ps-axis-choice:first-child button[aria-pressed] {font-weight:600}
+dialog.ps-menu .ps-axis-choice:first-child button[aria-pressed=mixed] {color:#00655e; border-bottom:2px solid #42a79f}
+dialog.ps-menu .ps-axis-choice:first-child button[aria-pressed=true] {color:white;background:#00766d}
+dialog.ps-menu .ps-axis-choice:not(:first-child):hover {background:#edf6fc}
+dialog.ps-menu .ps-axis-choice button:hover {box-shadow:inset 0 0 0 1px #6fa09d}
+dialog.ps-menu .ps-copy-choice {padding-block:1px}
+dialog.ps-menu .ps-copy-now {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 0 6px 3px;
+  border-bottom: 1px solid #cedde8;
+}
+dialog.ps-menu .ps-copy-now [role="status"] {line-height: 22px}
+dialog.ps-menu .ps-copy-now strong b {display: none}
+dialog.ps-menu .ps-copy-now strong {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+dialog.ps-menu .ps-copy-now button:disabled {cursor: default}
+dialog.ps-menu .ps-copy-now kbd {
+  font: inherit;
+  font-size: 10px;
+  margin-left: 4px;
+  color: var(--ff-muted, #526478);
+}
+@media(max-width: 463px) {
+  dialog.ps-menu .ps-copy-now kbd {display: none}
+}
+@media screen {
+  /* Leave room beside the pinned label even for imported, unbroken names. */
+  .ps-grid .ps-scroll :is(th:first-child, td:first-child, td[data-field="sample"], td[data-field="gate"]) {
+    max-width: min(180px, 38cqi);
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+@media (max-width: 390px) {
+  dialog.ps-menu .ps-copy-now strong span {display: none}
+  dialog.ps-menu .ps-copy-now strong b {display: inline}
+  dialog.ps-menu .ps-copy-now {font-size: 11px}
+  dialog.ps-menu .ps-copy-now button {padding-inline: 3px}
+}
+dialog.ps-menu footer {flex-wrap:wrap}
+@media(max-width:410px) {
+  dialog.ps-menu footer {font-size: 11px; gap: 2px; padding-inline: 4px}
+  dialog.ps-menu .ps-axis-choice {grid-auto-columns:24px;padding:0 2px;font-size:11px}
+  dialog.ps-menu .ps-measures {grid-template-columns:repeat(2,minmax(0,1fr))}
+  dialog.ps-menu :is(.ps-rank,footer) button {padding-inline:4px}
+}
+@media(max-width:319px) {
+  dialog.ps-menu .ps-choices {display:block}
+  dialog.ps-menu .ps-rank {flex-wrap:wrap}
+}
+dialog.ps-menu .ps-rank label {
+  flex: 1;
+}
+dialog.ps-menu .ps-rank input {
+  width: 74px;
+  min-width: 0;
+}
+dialog.ps-menu small {
+  padding: 0 7px;
+  color: #546e80;
+  font-size: 11px;
+}
+@media print {
+  .ps-grid button,
+  .ps-grid:not(.expanded) {
+    display: none !important;
+  }
+  .ps-grid.ps-overlay.expanded,
+  .ps-grid .ps-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .ps-grid .ps-scroll table {
+    width: 100%;
+    font-size: 9px;
+  }
+}
+
+.ps-grid .ps-range {
+  background: #d5eeeb;
+  color: #005d57;
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  margin-right: 3px;
+}
+.ps-grid .ps-scroll th[data-c] {cursor: s-resize}
+.ps-grid .ps-scroll th[data-c]:hover {background:#e0edf8}
+.ps-grid .ps-scroll th[aria-selected="true"] {background:#c2e2e2; color:#004e49}
+.ps-grid .ps-scroll td[data-end] {box-shadow:inset 0 0 0 1.5px #007c75}
+
+/* Keep the workbench palette local to the interactive table and its modal. */
+@media screen {
+  .ff-studio .plots-grid .ps-grid.expanded,
+  .ff-studio .plots-grid .ps-grid .ps-scroll :is(td, th),
+  .ff-studio dialog.ps-menu,
+  .ff-studio .plots-grid dialog.ps-manual,
+  .ff-studio .plots-grid dialog.ps-manual :is(textarea, button) {
+    background: var(--ff-paper);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+  .ff-studio .plots-grid .ps-grid .ps-actions,
+  .ff-studio .plots-grid .ps-grid .ps-scroll th,
+  .ff-studio dialog.ps-menu :is(header, footer, .ps-axis-choice:first-child) {
+    background: var(--ff-head);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+  .ff-studio .plots-grid .ps-grid .ps-actions span,
+  .ff-studio dialog.ps-menu small,
+  .ff-studio dialog.ps-menu .ps-channel-names input:not(:checked) + b {color: var(--ff-muted)}
+  .ff-studio .plots-grid .ps-grid .ps-actions button,
+  .ff-studio dialog.ps-menu .ps-channel-names {color: var(--ff-ink)}
+  .ff-studio .plots-grid .ps-grid.expanded button.ps-toggle,
+  .ff-studio dialog.ps-menu :is(button, input:not([type=checkbox])) {
+    background: var(--ff-chrome);
+    border-color: var(--ff-hair);
+    color: var(--ff-ink);
+  }
+  .ff-studio dialog.ps-menu :is(.ps-copy-now,.ps-channel-names,.ps-choices,.ps-choices section) {border-color: var(--ff-hair)}
+  .ff-studio dialog.ps-menu :is(.ps-axis-choice, header) button {background: none}
+  .ff-studio dialog.ps-menu :is(input, button):focus-visible {outline-color: var(--ff-blue)}
+  .ff-studio dialog.ps-menu input[type=checkbox] {accent-color: var(--ff-blue)}
+  .ff-studio .plots-grid .ps-grid .ps-scroll :is(th[data-c]:hover, [aria-selected=true]),
+  .ff-studio .plots-grid .ps-grid :is(button:enabled:hover, .ps-range),
+  .ff-studio dialog.ps-menu :is(button:enabled:hover, .ps-axis-choice:not(:first-child):hover, footer button[aria-pressed=true]) {
+    color: var(--ff-ink);
+    background: var(--ff-active);
+    border-color: var(--ff-hair);
+  }
+  .ff-studio .plots-grid .ps-grid .ps-scroll td[data-end] {box-shadow: inset 0 0 0 1.5px var(--ff-blue)}
+  .ff-studio .plots-grid .ps-grid .ps-scroll:focus-visible {outline-color: var(--ff-blue)}
+  .ff-studio .plots-grid .ps-grid td sup {color: var(--ff-blue)}
+  .ff-studio dialog.ps-menu .ps-axis-choice:first-child button[aria-pressed=mixed] {color: var(--ff-ink);border-color: var(--ff-blue)}
+  .ff-studio dialog.ps-menu .ps-axis-choice button:hover {box-shadow: inset 0 0 0 1px var(--ff-blue)}
+  .ff-studio dialog.ps-menu .ps-axis-choice:first-child button[aria-pressed=true],
+  .ff-studio dialog.ps-menu footer button:last-child {background: var(--ff-blue);color: var(--ff-paper)}
+  .ff-studio[data-theme=dark] dialog.ps-menu {color-scheme: dark}
+}
+
+/* Shorten just the name. A foreign gate and a local projection can share the
+   same name and the suffix is the only visible distinction. */
+.ps-grid .ps-gate-label {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.ps-grid .ps-gate-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-grid .ps-gate-label > :is(strong, sup) {
+  flex: none;
+  white-space: pre;
+}
+.ps-grid .ps-gate-label > strong, dialog.ps-menu .ps-channel-names strong {
+  color: var(--ff-blue, #006964);
+  font-size: 12px;
+}
+dialog.ps-menu .ps-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 6px;
+}
+dialog.ps-menu .ps-result button {flex: none}

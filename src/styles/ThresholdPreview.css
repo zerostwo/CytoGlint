@@ -1,0 +1,34 @@
+dialog.ff-threshold {
+  width:min(474px,96vw); max-width:96vw; max-height:96dvh; padding:0;
+  background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-hair);
+  border-radius:4px; box-shadow:0 10px 44px #06142233; font:12px/1.35 Arial,sans-serif;
+  overflow:auto; font-variant-numeric:tabular-nums;
+}
+.ff-threshold::backdrop {background:#13253740}
+.ff-threshold :is(header,.th-controls,.th-values>div,footer) {
+  display:flex; align-items:center; gap:5px; padding:3px 7px;
+}
+.ff-threshold header {background:var(--ff-head);border-bottom:1px solid var(--ff-hair)}
+.ff-threshold strong {white-space:nowrap}
+.ff-threshold :is(header,.th-controls)>span {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ff-muted)}
+.ff-threshold button {
+  height:23px; min-width:24px; display:inline-flex; align-items:center; justify-content:center;
+  color:inherit; background:none; border:1px solid transparent; gap:4px; padding:0 5px;
+  font:inherit; border-radius:3px; cursor:pointer;
+}
+.ff-threshold button[aria-pressed=true],.ff-threshold button:enabled:hover {background:var(--ff-active);color:var(--ff-blue)}
+.ff-threshold button:disabled {opacity:.45;cursor:default}
+.ff-threshold .th-plot {height:clamp(195px,min(96vw - 16px,94dvh - 142px),456px);width:100%}
+.ff-threshold .plot-canvas-host {width:100%;height:100%;min-width:0;min-height:0}
+.ff-threshold .th-surface {position:absolute;cursor:crosshair;touch-action:none;user-select:none;z-index:2}
+.ff-threshold .th-surface:focus-visible {outline:1px dashed var(--ff-blue);outline-offset:1px}
+.ff-threshold .th-surface span {
+  position:absolute;inset:auto auto 0 0;width:100%;height:100%;pointer-events:none;
+  background:#49556144;box-shadow:inset -1px 1px #4c5968;
+}
+.ff-threshold [data-shade=cursor] span {background:#8495a72e;box-shadow:inset -1px 1px #768ca4}
+.ff-threshold .th-values {border-block:1px solid var(--ff-hair)}
+.ff-threshold .th-values i {width:9px;height:9px;background:#5a6879;flex:none}
+.ff-threshold .th-values div+div i {background:#afbdcb}
+.ff-threshold .th-values :is(output,span) {margin-left:auto;text-align:right}
+.ff-threshold footer {background:var(--ff-chrome);color:var(--ff-muted);font-size:11px}

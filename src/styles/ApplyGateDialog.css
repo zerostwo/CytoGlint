@@ -1,0 +1,147 @@
+.workbench .apply-gate-dialog.modal {
+  width: min(530px, 96vw);
+  max-height: 94dvh;
+  overflow: auto;
+}
+.apply-gate-dialog::backdrop {
+  background: #152d4545;
+}
+.apply-gate-dialog .apply-gate-source,
+.apply-gate-dialog .apply-gate-tools {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.apply-gate-dialog .apply-gate-source {
+  justify-content: space-between;
+  gap: 12px;
+}
+.apply-gate-source strong,
+.apply-gate-source span,
+.apply-gate-plots td,
+.apply-gate-plots label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.apply-gate-source strong {
+  color: var(--ff-action);
+  max-width: 58%;
+  flex: none;
+}
+.apply-gate-source span,
+.apply-gate-tools span {
+  font-size: 11.5px;
+  color: var(--ff-muted);
+}
+.apply-gate-tools span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.apply-gate-dialog .apply-gate-tools {
+  flex-wrap: wrap;
+}
+.apply-gate-plots {
+  max-height: min(320px, 51vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ff-border);
+}
+.apply-gate-plots table {
+  width: 100%;
+  table-layout: fixed;
+}
+.workbench .apply-gate-plots :is(td, th) {
+  text-align: left;
+  color: var(--ff-text);
+  font-size: 12px;
+  height: var(--ff-row);
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--ff-hair);
+}
+.workbench .apply-gate-plots th {
+  position: sticky;
+  top: 0;
+  background: var(--ff-header);
+  font-weight: 600;
+}
+.workbench .apply-gate-plots th:first-child { width: 41%; }
+.workbench .apply-gate-plots th:last-child { width: 33%; }
+.apply-gate-plots small {
+  display: block;
+  color: var(--ff-muted);
+  font-size: 11px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apply-gate-plots label {
+  width: 100%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.apply-gate-plots label input { flex: none; }
+@media (max-width: 500px) {
+  .workbench .apply-gate-dialog .apply-gate-tools .button { padding-inline: 4px; }
+  .workbench .apply-gate-plots :is(td, th) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 3px;
+  }
+  .workbench .apply-gate-plots label span { min-width: 0; }
+  .workbench .apply-gate-plots td small { white-space: normal; }
+}
+.apply-gate-plots tr[data-disabled="true"] td {
+  color: var(--ff-muted);
+  background: var(--ff-chrome);
+}
+.apply-gate-plots tr[data-selected="true"] td {
+  background: var(--ff-active);
+}
+.apply-gate-plots tr[data-disabled="true"] label {
+  cursor: default;
+}
+
+/* Modal and table inherit the same palette as the plot and gate ribbons. */
+.workbench.ff-studio dialog.modal.apply-gate-dialog {
+  --ff-header: var(--ff-head);
+  --ff-action: var(--ff-blue);
+  --ff-border: var(--ff-hair);
+  --ff-text: var(--ff-ink);
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+  accent-color: var(--ff-blue);
+}
+.workbench.ff-studio[data-theme=dark] .apply-gate-dialog { color-scheme: dark; }
+.workbench.ff-studio .apply-gate-dialog :is(.modal-heading,.modal-footer) {
+  background: var(--ff-head);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.workbench.ff-studio .apply-gate-dialog :is(h2,.icon-button) { color: var(--ff-ink); }
+.workbench.ff-studio .apply-gate-dialog :is(.muted,td small) { color: var(--ff-muted); }
+.workbench.ff-studio .apply-gate-dialog .button {
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.workbench.ff-studio .apply-gate-dialog tr[data-selected="false"][data-disabled="false"]:hover td {
+  background: var(--ff-chrome);
+}
+.workbench.ff-studio .apply-gate-dialog .button:enabled:hover {
+  color: var(--ff-ink);
+  background: var(--ff-active);
+  border-color: var(--ff-blue);
+}
+.workbench.ff-studio .apply-gate-dialog .button.primary {
+  background: #0765c7;
+  color: white;
+  border-color: #0765c7;
+}
+.workbench.ff-studio .apply-gate-dialog .button.primary:enabled:hover {
+  color: var(--ff-ink);
+}

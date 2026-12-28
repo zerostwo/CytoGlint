@@ -1,0 +1,144 @@
+/* Match the workbench surface without recolouring data, legends or user palettes. */
+.workbench.ff-studio :is(.modal.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.logical-gate-dialog,dialog.pg-window),
+body:has(.ff-studio) > :is(dialog.bi-parameter-menu,dialog.event-window) {
+  --ff-header:var(--ff-head);
+  --ff-action:var(--ff-blue);
+  --ff-hover:var(--ff-active);
+  --ff-border:var(--ff-hair);
+  --ff-text:var(--ff-ink);
+  --plot-action:#0765c7;
+  --plot-warning:#884408;
+  --plot-warning-bg:#fff5e5;
+  color:var(--ff-ink);
+  background:var(--ff-paper);
+  border-color:var(--ff-hair);
+  font-variant-numeric:tabular-nums;
+  accent-color:var(--ff-blue);
+}
+.workbench.ff-studio[data-theme=dark] :is(.modal.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.logical-gate-dialog,dialog.pg-window),
+body:has(.ff-studio[data-theme=dark]) > :is(dialog.bi-parameter-menu,dialog.event-window) {
+  color-scheme:dark;
+  --plot-warning:#ffc781;
+  --plot-warning-bg:#443424;
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  :is(.modal-heading,.bivariate-header,header,.bivariate-toolbar,footer,.modal-footer,.pg-controls) {
+  background:var(--ff-head); color:var(--ff-ink); border-color:var(--ff-hair);
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.logical-gate-dialog,dialog.pg-window)
+  :is(h2,.modal-heading span,.fit-settings label,.fit-source label,.fit-settings header,.pg-align,.logical-gate-name,.logical-gate-color,form label) {
+  color:var(--ff-ink);
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  :is(input:not([type=range],[type=color],[type=checkbox],[type=radio]),select,.ff-number),
+body:has(.ff-studio) > dialog.bi-parameter-menu .bi-parameter-search input {
+  background-color:var(--ff-paper);color:var(--ff-ink);border-color:var(--ff-hair);
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  input::placeholder {color:var(--ff-muted)}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  input:is([type=checkbox],[type=range],[type=radio]),
+body:has(.ff-studio) > dialog.bi-parameter-menu input {accent-color:var(--ff-blue)}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  :is(button.button,button.icon-button,footer button,header button,form button,.pg-controls button,.bivariate-selection-count:is(button)),
+body:has(.ff-studio) > dialog.bi-parameter-menu footer button {
+  border-color:var(--ff-hair);border-radius:3px;background:var(--ff-chrome);color:var(--ff-ink);
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  :is(.icon-button,header button[aria-label],.modal-heading .icon-button) {background:transparent;color:inherit;border-color:transparent}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  button:is(:hover:enabled,[aria-checked=true],[aria-pressed=true],[aria-expanded=true]),
+body:has(.ff-studio) > dialog.bi-parameter-menu :is(label:focus-within,label:hover,button:enabled:hover) {
+  color:var(--ff-blue);background:var(--ff-active);border-color:var(--ff-blue);
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  footer :is(button.primary,button.pg-apply,button[type=submit]),body:has(.ff-studio) > dialog.bi-parameter-menu footer button.primary {
+  background:var(--plot-action);border-color:var(--plot-action);color:white;
+}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  :is(.bi-overlay-status,.pg-legend small,.pg-empty[role=alert],.fit-caution,.fit-alert) {color:var(--plot-warning)}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  :is([aria-invalid=true],button:focus-visible,input:focus-visible) {outline-offset:0}
+.workbench.ff-studio :is(.bi-grid-window.bivariate-modal,dialog.ff-fit,dialog.pg-window,dialog.logical-gate-dialog)
+  input[aria-invalid=true] {border-color:#d76054}
+.workbench.ff-studio dialog.logical-gate-dialog :is(.logical-gate-preview,details,form) {
+  color:var(--ff-ink);background:var(--ff-paper);border-color:var(--ff-hair)
+}
+.workbench.ff-studio dialog.logical-gate-dialog :is(.logical-gate-preview strong,summary) {color:var(--ff-blue)}
+.workbench.ff-studio .modal.bi-grid-window.bivariate-modal :is(.bivariate-content,.bivariate-toolbar,.bivariate-options,.bi-grid-controls,.bivariate-parameters,fieldset,.bivariate-footer) {
+  color:var(--ff-ink);background:var(--ff-chrome);border-color:var(--ff-hair);
+}
+.workbench.ff-studio .modal.bi-grid-window.bivariate-modal :is(.bivariate-content,.bivariate-options) {background:var(--ff-paper)}
+.workbench.ff-studio .modal.bi-grid-window.bivariate-modal :is(.bivariate-preview-status,.bivariate-hint,.bivariate-panel header small,.bi-help-text,.bi-choices,.bivariate-zoom,.bivariate-selection-count:not(button)) {
+  color:var(--ff-muted);border-color:var(--ff-hair);
+}
+.workbench.ff-studio .bi-grid-window.bivariate-modal .bivariate-panel:not(.selected) {border-color:var(--ff-hair)}
+.workbench.ff-studio .bi-grid-window.bivariate-modal .bivariate-panel:not(.selected) :is(header,.bivariate-panel-selection),
+body:has(.ff-studio) > dialog.bi-parameter-menu :is(.bi-parameter-all,footer) {
+  background:var(--ff-head);color:var(--ff-ink);border-color:var(--ff-hair);
+}
+.workbench.ff-studio .bi-grid-window.bivariate-modal .bivariate-panel.selected :is(header,.bivariate-panel-selection) {
+  background:var(--ff-active);color:var(--ff-ink);
+}
+.workbench.ff-studio .bi-grid-window.bivariate-modal .bivariate-options {gap:3px 7px}
+.workbench.ff-studio .bi-grid-window.bivariate-modal .bivariate-toolbar {padding:3px 7px}
+.workbench.ff-studio .bi-grid-window.bivariate-modal .bi-help-text {background:var(--ff-chrome)}
+body:has(.ff-studio) > dialog.bi-parameter-menu small {color:var(--ff-muted)}
+.workbench.ff-studio dialog.pg-window :is(.pg-legend,.pg-editable,.pg-align,.pg-summary,.pg-empty),
+.workbench.ff-studio .modal.ff-fit :is(.fit-drag-help,.fit-status,.fit-facts,.fit-settings header,.fit-menu) {
+  background:var(--ff-chrome);color:var(--ff-ink);border-color:var(--ff-hair)
+}
+.workbench.ff-studio dialog.pg-window :is(.pg-align label,.pg-align svg,.pg-scope,.pg-editable span,p:not([role=alert])),
+.workbench.ff-studio .modal.ff-fit :is(.fit-note,.fit-empty,.fit-details,.modal-footer>span) {color:var(--ff-muted)}
+.workbench.ff-studio dialog.pg-window :is(.pg-summary button,.pg-align button,.pg-legend strong,.pg-legend span) {
+  background:transparent;color:var(--ff-blue);border-color:var(--ff-hair)
+}
+.workbench.ff-studio .modal.ff-fit :is(.fit-settings,.fit-main,.fit-data,.fit-parameters),
+.workbench.ff-studio :is(.modal.ff-fit,dialog.pg-window) table :is(td,th) {
+  color:var(--ff-ink);border-color:var(--ff-hair);background:var(--ff-paper)
+}
+.workbench.ff-studio :is(.modal.ff-fit,dialog.pg-window) table th {background:var(--ff-head)}
+.workbench.ff-studio dialog.pg-window tbody tr:last-child :is(td,th) {background:var(--ff-active);color:var(--ff-blue)}
+.workbench.ff-studio .modal.ff-fit .fit-main p.fit-alert {
+  color:var(--plot-warning);background:var(--plot-warning-bg);border-color:var(--ff-hair)
+}
+.workbench.ff-studio .modal.ff-fit .fit-menu button {color:var(--ff-ink)}
+.workbench.ff-studio .modal.ff-fit .fit-menu button:enabled:hover {background:var(--ff-active)}
+.workbench.ff-studio .modal.ff-fit .fit-menu kbd {color:var(--ff-muted)}
+.workbench.ff-studio dialog.pg-window .pg-chart {background:white}
+@media(max-width:600px) {
+  .workbench.ff-studio .bi-grid-window.bivariate-modal .button.bi-toggle-options {display:inline-flex}
+  .workbench.ff-studio .bi-grid-window.bivariate-modal .bi-preview-options>.bi-toggle-options[aria-expanded=false] ~ :not(.bi-kind,.bi-quick-toggle,[data-manual]) {display:none}
+  .workbench.ff-studio .bi-grid-window.bivariate-modal .bivariate-footer-actions {gap:3px 6px}
+  .workbench.ff-studio .bi-grid-window.bivariate-modal :is(.bivariate-toolbar,.bi-grid-controls) {gap:3px 5px}
+}
+
+body:has(.ff-studio) > dialog.ff-preferences.event-window {
+  --rule:var(--ff-hair); --ink:var(--ff-ink);
+  --panel:var(--ff-paper); --surface:var(--ff-chrome);
+}
+body:has(.ff-studio) > dialog.event-window :is(header,footer) {background:var(--ff-head);border-color:var(--ff-hair)}
+body:has(.ff-studio) > dialog.event-window :is(section,label,header button,small,.event-grip strong) {color:var(--ff-ink)}
+body:has(.ff-studio) > dialog.event-window :is(section,select,input[type=number],.ff-number,footer .secondary) {
+  background-color:var(--ff-paper);color:var(--ff-ink)
+}
+body:has(.ff-studio) > dialog.event-window :is(input[type=checkbox],input[type=radio]) {accent-color:var(--ff-blue)}
+body:has(.ff-studio) > dialog.event-window header button:hover {background:var(--ff-active)}
+body:has(.ff-studio) > dialog.event-window footer button.primary {background:var(--plot-action);color:white}
+body:has(.ff-studio) > dialog.event-window output {color:var(--ff-blue)}
+body:has(.ff-studio) > dialog.event-window :is(output[data-invalid],[role=alert]) {color:var(--plot-warning)}
+.workbench.ff-studio .ff-fit .fit-field-grid :is(span,small) {color:var(--ff-muted)}
+
+/* Use the same copy prompt for cell selections and heat-map values. */
+.ff-studio .bt-dialog dialog.bt-manual {
+  box-sizing:border-box; width:min(540px,94vw); max-height:90dvh; padding:10px;
+  background:var(--ff-paper);color:var(--ff-ink);border:1px solid var(--ff-hair);
+  border-radius:3px; font:12px/1.4 var(--ff-font,Arial,sans-serif);
+}
+.ff-studio .bt-dialog dialog.bt-manual label {display:block;white-space:normal;overflow-wrap:anywhere;color:inherit}
+.ff-studio .bt-dialog dialog.bt-manual textarea {
+  width:100%; min-width:0; min-height:clamp(75px,28dvh,180px); margin:6px 0; padding:5px 7px;
+  border:1px solid var(--ff-hair); background:var(--ff-chrome);color:var(--ff-ink);border-radius:2px;
+  resize:vertical; box-sizing:border-box; white-space:pre; tab-size:8;
+}
+.ff-studio .bt-dialog dialog.bt-manual button {float:right;min-width:56px;background:var(--ff-chrome);color:var(--ff-ink);border-color:var(--ff-hair)}

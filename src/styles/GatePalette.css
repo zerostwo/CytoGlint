@@ -1,0 +1,191 @@
+dialog.ff-preferences.gate-format {
+  width: min(298px, 95vw);
+}
+dialog.ff-preferences.gate-format > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+}
+dialog.ff-preferences.gate-format > div .layout-reset {justify-self:start;}
+.gate-format > header strong,
+.gate-format .layout-reset {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.gate-format .gate-ink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+.gate-format .gate-ink > label {flex:1}
+.gate-format .gate-ink [data-gate-hex],
+.gm-menu .plot-gate-palette [data-gate-hex] {
+  height: 22px;
+  font: 12px ui-monospace, monospace;
+  border: 1px solid #afc2d4;
+  width: 78px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 2px;
+  color: #193950;
+}
+.gate-format .gate-ink input[aria-invalid=true] {border-color:#b33020}
+.gate-format .layout-reset { margin-top: 4px }
+.gate-format footer button:disabled {opacity:0.5; cursor:default}
+.gate-format .gate-presets,
+.gm-menu .gate-presets {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0,1fr));
+  gap: 4px;
+  padding: 8px 0 4px;
+}
+.gate-format .gate-presets button,
+.gm-menu .gate-presets button {
+  display: grid;
+  padding: 0;
+  width: 100%;
+  height: 21px;
+  color: white;
+  grid-template-columns: auto;
+  border: 1px solid #0002;
+  border-radius: 2px;
+  place-items: center;
+  cursor: pointer;
+}
+.gate-format .gate-presets button:hover,
+.gm-menu .gate-presets button:enabled:is(:hover,:focus-visible) {
+  color: white;
+  outline: 1px solid #1f475e;
+  outline-offset: 1px;
+}
+.gm-menu .plot-gate-palette {
+  width: min(250px, 83vw);
+  padding: 0 5px 6px;
+}
+.gm-menu .plot-gate-palette > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gm-menu .plot-gate-palette > div:last-child button {
+  display: flex;
+  border-color: #b9cbd8;
+  padding: 0 7px;
+}
+.gm-menu .plot-gate-palette > div:last-child button:first-of-type {margin-left:auto}
+.gm-menu .plot-gate-palette > div:last-child button[type=submit] {
+  color: white;
+  background: #00776e;
+  border-color: #00776e;
+}
+.gm-menu .plot-gate-palette input[type=color] {height:22px}
+.gm-menu .gm-mixed {background: repeating-linear-gradient(135deg,#f2f7fc 0 3px,#809db5 3px 6px)}
+.gm-menu .gm-priority {
+  display: flex;
+  align-items: center;
+  border-block: 1px solid #e3ebf0;
+  background: #f6f9fc;
+}
+.gm-menu .gm-priority button:first-child {flex:1;grid-template-columns:15px minmax(0,1fr)}
+.gm-menu .gm-priority button:not(:first-child) {
+  width: 21px;
+  padding: 0;
+  display: inline-flex;
+}
+
+dialog.ff-preferences.gate-format > div > label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 23px;
+}
+dialog.ff-preferences.gate-format > div > label > input[type=checkbox] {
+  flex: none;
+  order: -1;
+  margin: 0;
+  width: 14px;
+  height: 14px;
+}
+dialog.ff-preferences.gate-format > div > label:has(input:disabled) { color: #687c8c }
+dialog.ff-preferences.gate-format > div > label:first-of-type {margin-top: 3px}
+
+.gate-format .gate-caption {
+  min-width: 0;
+  border-block: 1px solid var(--rule);
+  margin: 3px 0;
+}
+.gate-format .gate-caption > div,
+.gate-format .gate-caption button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gate-format .gate-caption button,
+dialog.gate-format .gate-caption select {
+  height: 23px;
+  min-width: 0;
+  padding: 0 3px;
+  border-radius: 2px;
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #afc2d4;
+}
+.gate-format .gate-caption button {
+  justify-content: center;
+  width: 23px;
+  cursor: pointer;
+}
+.gate-format .gate-caption .gate-caption-toggle {
+  width: 100%;
+  height: 25px;
+  justify-content: flex-start;
+  padding-left: 0;
+  border: 0;
+  font-weight: 600;
+}
+.gate-format .gate-caption-toggle[aria-expanded=true] svg {transform: rotate(90deg)}
+.gate-format .gate-caption button:hover {background: #ebf2f7}
+.gate-format .gate-caption button[aria-pressed=true] {
+  color: white;
+  background: var(--sea);
+  border-color: var(--sea);
+}
+.gate-format .gate-caption-type select[name=font] {flex: 1}
+.gate-format .gate-caption-type select[name=size] {width: 78px}
+dialog.gate-format .gate-caption div > label {
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+  white-space: nowrap;
+}
+dialog.gate-format .gate-caption div > label select {max-width: none; flex: 1}
+dialog.ff-preferences.gate-format .gate-caption input[type=color] {width: 48px}
+.gate-format .gate-caption-preview {margin: 2px 0 5px}
+.gate-format .gate-caption-preview output {
+  min-width: 0;
+  flex: 1;
+  min-height: 22px;
+  line-height: 1.25;
+  padding: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.gate-format,.plot-gate-palette) [data-color-history] {
+  display:block;
+  font-size:12px;
+  font-weight:normal;
+  line-height:1.35;
+  color:var(--ff-ink,inherit);
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.plot-gate-palette .gate-presets button:focus-visible {
+  outline:2px solid var(--ff-focus,currentColor);
+  outline-offset:1px;
+}

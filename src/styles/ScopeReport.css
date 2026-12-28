@@ -1,0 +1,189 @@
+@media screen {
+  .scope-report .report-stage {
+    overflow-anchor: none;
+  }
+  .scope-report .report-titlebar b {
+    color: var(--ff-navy, #18394c);
+    font-size: 12px;
+  }
+  .scope-report .sr-commands {
+    display: inline-flex;
+    gap: 2px;
+    padding-inline: 4px;
+    border-inline: 1px solid var(--ff-border);
+    margin-inline: 2px;
+  }
+  .scope-report .report-titlebar .sr-navigation {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    max-width: 100%;
+  }
+  .scope-report .report-titlebar .sr-target {
+    width: clamp(124px, 14vw, 214px);
+    min-width: 65px;
+  }
+  .scope-report .sr-count {
+    font-size: 11px;
+    color: var(--ff-muted, #466074);
+    margin-inline: 3px auto;
+    white-space: nowrap;
+  }
+  dialog.scope-report .report-titlebar button.sr-save {
+    background: var(--ff-accent, #00796f);
+    color: white;
+    border-color: transparent;
+  }
+  dialog.scope-report .report-titlebar button.sr-save:enabled:hover {
+    background: #00635b;
+  }
+  dialog.scope-report .report-titlebar .report-tabs button[aria-pressed="true"] {
+    background: #d7e9f7;
+    color: #034f80;
+    box-shadow: inset 0 -2px #1679b6;
+  }
+  .scope-report .report-actions.sr-rules,
+  .scope-report .sr-status.report-actions {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+    margin: 0 -9px;
+    padding: 4px 8px;
+    background: #f5f9fc;
+    border-bottom: 1px solid var(--ff-border);
+    font-size: 12px;
+  }
+  .scope-report .sr-rules label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .scope-report .sr-rules input {
+    margin: 0;
+  }
+  .scope-report .sr-rules input:not([type="checkbox"]),
+  .scope-report .sr-rules select {
+    min-width: 0;
+    height: 23px;
+    border: 1px solid var(--ff-border);
+    border-radius: 2px;
+    padding-inline: 4px;
+    font: inherit;
+  }
+  .scope-report .sr-rules section {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+  }
+  .scope-report .sr-rules section :is(label, input) {
+    min-width: 0;
+    flex: 1;
+  }
+  .scope-report .sr-status.report-actions {
+    color: #7c5000;
+    background: #fff7e5;
+  }
+  .scope-preview [role="alert"] {
+    color: #9f321a;
+  }
+  .scope-preview .rt-content p {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+}
+
+@media screen {
+  dialog.ff-preferences.report-transfer.scope-preview {
+    width: min(490px, 96vw);
+    font-size: 12px;
+  }
+  .scope-preview .rt-scroll { max-height: 54dvh; }
+  .scope-preview .sr-destination {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #e7eff7;
+    color: #193b53;
+    padding: 4px 7px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .scope-preview .sr-destination strong,
+  .scope-preview .sr-map label span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scope-preview .sr-destination span { font-size: 11px; color: #466074; }
+  .scope-preview .sr-map { padding: 4px 7px; }
+  .scope-preview .sr-map-actions { display: flex; gap: 4px; align-items: center; padding-bottom: 3px; }
+  .scope-preview .sr-map-actions span { color: #466074; margin-right: auto; font-size: 11px; }
+  .scope-preview .sr-map label select { scroll-margin-block: 30px; }
+  .scope-preview .sr-map-actions button {
+    background: #f6f9fc;
+    color: #174665;
+    font: inherit;
+    height: 23px;
+    border: 1px solid #bfcfdd;
+    border-radius: 2px;
+    padding: 1px 6px;
+    cursor: pointer;
+  }
+  .scope-preview .sr-map-actions button:hover { background: #e2eef7; }
+  dialog.scope-preview .sr-map label {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1.2fr);
+  }
+  dialog.scope-preview .sr-map label select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  dialog.scope-preview .sr-map select[aria-invalid=true] {
+    border-color: #c97755;
+    background: #fff4ed;
+  }
+  .scope-preview .rt-scroll [role=alert] {
+    margin: 0;
+    padding: 3px 7px 6px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  dialog.scope-preview footer {gap: 5px;}
+  dialog.scope-preview footer .sr-cancel { color: #174665; background: white; border: 1px solid #bfcfdd; }
+  dialog.scope-preview footer .sr-cancel:hover { background: #e2eef7; }
+}
+
+@media screen {
+  .scope-preview .sr-map [data-result-kind] { padding: 1px 0 1px 12px; }
+  .scope-preview .sr-map [data-result-kind] small {
+    display: block;
+    font-size: 10px;
+    color: #45647a;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  dialog.scope-preview .sr-map [data-result-kind] select { font-size: 12px; }
+}
+
+@media screen {
+  dialog.scope-preview .sr-embed {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+    font-size: 12px;
+    color: #24465c;
+    cursor: pointer;
+  }
+  dialog.scope-preview .sr-embed input { width: 14px; height: 14px; margin: 0; accent-color: #007c73; }
+  dialog.scope-preview .sr-embed small { margin-left: auto; font-size: 11px; color: #50697b; }
+}

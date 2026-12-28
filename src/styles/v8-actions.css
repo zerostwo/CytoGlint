@@ -1,0 +1,316 @@
+@media screen {
+  /* Portal menus must inherit the workspace palette even outside .ff-studio. */
+  :is(.gm-menu,.tree-context,.pm-context,.pm-row-menu,.kg-menu,.bt-heat-menu,.plot-output-menu,
+      .plot-share-menu,.native-library-context-menu,.spectrum-emission-menu,.report-context,
+      .sample-ribbon-choices,dialog.ps-menu) {
+    --ff-text:var(--ff-ink);
+    --ff-header:var(--ff-head);
+    --ff-border:var(--ff-hair);
+    --ff-hover:var(--ff-active);
+    --ff-action:var(--ff-fill);
+    font-family:var(--ff-font);
+    background:var(--ff-paper);
+    color:var(--ff-ink);
+    border:1px solid var(--ff-hair);
+    border-radius:5px;
+    box-shadow:var(--ff-popup-shadow);
+    max-height:calc(100dvh - 10px);
+    overscroll-behavior:contain;
+  }
+  .gm-menu .studio-items { min-width:min(220px,86vw) }
+  .tree-context { min-width:min(218px,94vw); max-width:calc(100vw - 10px) }
+  .tree-context-title,.gm-menu .ff-document-list > button:first-child,
+  dialog.ps-menu :is(header,footer,.ps-channel-names,.ps-axis-choice:first-child) {
+    color:var(--ff-ink); background:var(--ff-head); border-color:var(--ff-hair);
+  }
+  .gm-menu strong, .gm-menu .studio-items kbd,.tree-context kbd,
+  .gm-menu .ff-file-items kbd,.gm-menu .gm-copy-hint {
+    color:var(--ff-muted); opacity:1;
+  }
+  .gm-menu :is(hr,.studio-items hr), .tree-context hr { border-color:var(--ff-divider) }
+  .gm-menu button > span:first-child, .gm-menu .ff-file-items svg { color:var(--ff-accent) }
+  .gm-menu :is(.studio-items,.ff-file-items) > button,
+  .tree-context button:not([data-plot-action="delete-all"],[data-blank-action^="remove"]),
+  dialog.ps-menu :is(button,input[type=number]), .pm-row-menu button, .pm-context button,
+  .native-library-context-menu button, .kg-menu button {
+    background:var(--ff-paper); color:var(--ff-ink);
+  }
+  .gm-menu .studio-items > button[aria-checked=true],.gm-menu .gm-rank-checks button[aria-checked=true],
+  .gm-menu button:enabled:is(:hover,:focus-visible), .gm-menu .studio-items > button:enabled:is(:hover,:focus-visible),
+  .tree-context button:enabled:is(:hover,:focus-visible), dialog.ps-menu button:enabled:hover,
+  :is(.pm-row-menu,.pm-context,.kg-menu,.native-library-context-menu,.spectrum-emission-menu,.plot-share-menu) button:enabled:hover,
+  :is(.ff-report,.paper-live) .report-context button:enabled:is(:hover,:focus-visible),
+  .sample-ribbon-choices [role=option][aria-selected=true] {
+    background:var(--ff-active); color:var(--ff-accent);
+  }
+  .gm-menu .studio-items > button[aria-checked=true] { font-weight:600 }
+  .tree-context button:is([data-plot-action="delete-all"],[data-blank-action^="remove"]) {
+    color:var(--ff-danger); background:var(--ff-paper);
+  }
+  .tree-context button:is([data-plot-action="delete-all"],[data-blank-action^="remove"]):enabled:is(:hover,:focus-visible) {
+    color:var(--ff-danger); background:var(--ff-danger-bg);
+  }
+  dialog.ps-menu :is(button,input[type=number]) { border-color:var(--ff-hair) }
+  dialog.ps-menu .ps-axis-choice button[aria-pressed=mixed] { color:var(--ff-accent); border-bottom-color:var(--ff-blue) }
+  dialog.ps-menu .ps-axis-choice button:hover { box-shadow:inset 0 0 0 1px var(--ff-focus) }
+  :is(dialog.ps-menu,.gm-menu) input, dialog.ps-menu input[type=checkbox] { accent-color:var(--ff-fill) }
+  dialog.ps-menu .ps-axis-choice button[aria-pressed=true],dialog.ps-menu footer button:last-child {
+    background:var(--ff-fill); color:white;
+  }
+
+  /* Primary operations, distinct from pressed toggles and completed results. */
+  .workbench .modal .button.primary:not(.danger,.destructive),
+  .workbench .event-export button.button.primary,
+  .workbench .gate-manager .button.primary,
+  dialog:is(.project-signatures,.immune-batch,.well-dialog) :is(.button.primary,.well-refit),
+  dialog.tree-command-dialog footer :is(button[type=submit],.copy-open,.matrix-import-confirm,.mt-stage,
+    [data-blank-action=dropNew],[data-specimen-action=dropNew],button.primary):enabled,
+  dialog.ff-preferences :is(.qr-primary,.fa-query,.fa-close,.sd-tools .sd-save,.ff-analysis-controls button.primary):enabled,
+  .audit-columns button[type=submit],.ff-gate-filter button[type=submit],.template-shelf footer button.ts-primary:enabled,
+  .ff-report .ff-overlay button.overlay-ok, .sample-report .report-titlebar button.report-print,
+  dialog.scope-report .report-titlebar button.sr-save,.ff-report .report-options .rs-review button.rs-accept,
+  .report-link-dialog button.rl-apply:enabled,.paper-live > header button.paper-done,
+  dialog.batch-reports .br-download,dialog.plate-overview footer button,.ncf-detail .ncf-export {
+    color:#fff;
+    background:var(--ff-fill);
+    border-color:var(--ff-fill);
+    &:enabled:hover { color:#fff; background:var(--ff-fill-hover); border-color:var(--ff-fill-hover) }
+  }
+  dialog.ff-preferences:not([data-preferences]) footer button:not(.secondary,.danger,.destructive):enabled:hover {
+    background:var(--ff-fill-hover); color:white;
+  }
+  /* Reversible selections stay pale, with readable text and a separate focus outline. */
+  .workbench .modal .button[aria-pressed=true]:not(.primary,.danger,.destructive,.applied),
+  .workbench .modal .channel-checks label:has(:checked),
+  .workbench .modal .ff-smart .qc-trend .button[aria-pressed=true],
+  .workbench .modal.ff-fit .fit-peak-info button:is(:hover,:focus-visible),
+  .workbench .cy-panel button[aria-pressed=true], .fit-view-tools button[aria-pressed=true],
+  dialog.ff-preferences .settings-tabs button[aria-pressed=true],
+  dialog.ff-format-dialog > header button[aria-pressed=true],
+  dialog.ff-preferences .format-editor :is(button.fo-switch[aria-expanded=true],[data-selected=true],.fo-select[aria-pressed=true]),
+  .experiment-copy .copy-matrix[aria-pressed=true],.event-files .ef-editable:has(:checked),
+  dialog.fcs-import button.fi-action.fi-preferred,dialog.fcs-import[data-drag] :is(.fi-drop,.fi-source),
+  .pg-window .pg-editable:has(:checked), .audit-log .al-tabs button[aria-pressed=true],
+  .sample-details aside label:has(input:checked), .sample-details table tr[data-local=true] th,
+  dialog.qc-reports .qr-list button[aria-selected=true],dialog.batch-reports button[aria-pressed=true],
+  .sample-report :is(.report-titlebar,.editor-tools) button:is([aria-pressed=true],[aria-expanded=true]),
+  .ff-report .ff-overlay button:is([aria-pressed=true],.overlay-toggle[aria-expanded=true],.overlay-apply),
+  .ff-report .gm-menu .overlay-presets button[aria-checked=true],
+  .ff-report :is(.report-band-tools,.report-sources,.report-options .ro-bulk) button[aria-pressed=true],
+  .ff-report .edit-selection .report-picked-count,.ff-report .editor-tools .rt-paste:enabled,
+  .paper-live > [role=toolbar] button[aria-pressed=true] {
+    background:var(--ff-active);
+    color:var(--ff-accent);
+    border-color:color-mix(in srgb,var(--ff-blue) 55%,var(--ff-hair));
+  }
+  dialog:is(.ff-preferences,.tree-command-dialog,.batch-analysis,.pm-work,.ff-report,.plate-overview,.pg-window)
+    :is(input[type=checkbox],input[type=radio],input[type=range],progress),
+  .workbench .modal :is(input[type=checkbox],input[type=radio],input[type=range]) {
+    accent-color:var(--ff-fill);
+  }
+  .ff-report.workspace-overlay-dialog > header.report-actions { margin-inline:-10px }
+  .ff-report :is(.editor-tools,.report-actions,.report-titlebar) { border-color:var(--ff-hair) }
+  .ff-report .report-context .report-choice,.ff-report .report-actions button.overlay-apply,
+  .fit-nodes button svg, .pg-window .pg-summary button,.sample-name-editor button,
+  .batch-reports .br-row button.br-only,.event-window output,.apply-gate-source strong,
+  .experiment-copy .copy-summary b,.ncf-matrix-heading span,.ff-smart .smart-summary b,
+  .workspace-layer-tools button, .ff-format-dialog .format-picker .only-matches {
+    color:var(--ff-accent);
+  }
+  dialog.paper-plot-editor, .paper-live > header, .report-band[data-editing=true] .report-band-item input[data-band-editor],
+  .kg-scroll .kg-cell textarea,.kg-cell:where([data-edge]:not([data-edge=""]))::after {
+    border-color:var(--ff-focus);
+  }
+  .paper-live > header { background:var(--ff-head); color:var(--ff-ink) }
+  .report-editor[data-readonly=true] .paper-item[data-picked=true],
+  .report-stage[data-preview=false] .paper-item[data-picked=true],
+  .report-band[data-editing=true] .report-band-item:is(:hover,[data-picked=true]),
+  .workspace-legend:is(:focus-visible,[aria-expanded=true]) { outline-color:var(--ff-focus) }
+  .report-band-item .report-band-grip,.report-grip { background:var(--ff-fill) }
+  .ff-report .report-band-tools button[aria-pressed=true] { box-shadow:inset 0 -2px var(--ff-focus) }
+  .ff-report .ff-overlay .overlay-gates .overlay-remove-gate {
+    background:var(--ff-danger-bg); color:var(--ff-danger); border-color:currentColor;
+  }
+
+  /* Row highlights only. Never tint a heat-map value, plate group, or gate color. */
+  .apply-gate-plots tr[data-selected=true] td,.ac-gate-review .ac-gate-list tr[data-selected=true] td,
+  .control-plan-review .cpr-body tr[data-selected=true] td,.named-gate-dialog tr[data-selected=true] td,
+  .batch-reports .br-row[data-current=true], .fit-manager tbody tr[aria-selected=true],
+  :is(.keyword-picker,.gate-archive) tbody tr:has(input:checked) td,
+  .qcb-picker tbody [aria-current=true] :is(th,td),dialog.qc-reports tr[aria-current=true],
+  .ff-absolute tr[data-scope=source],.immune-batch tr[aria-selected=true],
+  dialog.plate-overview td div[data-active=true],
+  .workbench .modal.ac-setup .auto-comp-grid tr:focus-within th,
+  .workbench .modal.ac-setup .ac-spill .matrix-table th[data-active],
+  .workbench .compensation-modal .matrix-table td[data-spillover-active],
+  .workbench .bi-grid-window .matrix-table td[data-spillover-active] {
+    color:var(--ff-accent); background:var(--ff-active);
+  }
+  :is(.immune-batch tr[aria-selected=true],dialog.plate-overview td div[data-active=true],
+      .template-shelf .ts-list [aria-pressed=true],.tree-views div button[aria-pressed=true]) {
+    box-shadow:inset 3px 0 var(--ff-blue);
+  }
+  :is(.event-files tbody,.plate-plan-dialog,.plate-template-dialog,.plot-export tbody) tr:hover,
+  .merge-workspace .mw-rows tr:has(input:enabled):hover,.workspace-layer-tools button:hover {
+    background:var(--ff-active);
+  }
+  .workbench .modal.ac-setup .ac-spill .matrix-table td[data-end] { box-shadow:inset 0 0 0 2px var(--ff-focus) }
+  .workbench .compensation-modal .ordinary-matrix-tabs .button[aria-pressed=true] { border-bottom-color:var(--ff-focus) }
+  :is(.compensation-modal,.bi-grid-window) .ordinary-slider output { color:var(--ff-accent) }
+  .workbench button.ib-resume,.ncf-summary .ncf-link,.workbench .experiment-tree .tree-matrix [data-comp-selected],
+  .experiment-panel :is([data-tree-cytometer],[data-tree-report],[data-tree-scope])[aria-pressed=true] {
+    background:var(--ff-active); color:var(--ff-accent); border-color:var(--ff-hair);
+  }
+  .tree-views nav button[data-drop], .experiment-tree button[data-report-drop=ready]:enabled {
+    outline-color:var(--ff-focus); background:var(--ff-active); color:var(--ff-accent);
+  }
+  .experiment-tree button[data-report-drop=over]:enabled { background:var(--ff-fill); color:white }
+  .ncf-tree .ncf-group-label[data-well-drop=true] { background:var(--ff-active); box-shadow:inset 3px 0 var(--ff-blue) }
+  .ncf-detail > nav button[aria-pressed=true] { color:var(--ff-accent); border-color:var(--ff-focus) }
+  .bt-dialog .bt-drop-guide,.gate-drop-hint:is([data-mode=table],[data-mode=heat],[data-mode=apply]) {
+    color:var(--ff-accent); background:var(--ff-active); border-color:var(--ff-focus);
+  }
+  .bt-dialog .bt-heat [data-dropping=true] > .bt-heat-drop,
+  .bt-heat [data-heat-panel][data-gate-drop] > .bt-heat-drop { stroke:var(--ff-focus); fill:var(--ff-active) }
+  .bt-heat-plate :is([data-dropping=true],[data-heat-panel][data-gate-drop]) polygon[data-well] { stroke:var(--ff-focus) }
+  .hm-window[data-active=true] .hm-caption { background:var(--ff-active); color:var(--ff-ink) }
+  .workbench.hosted.ff-studio .studio-quick button:is([aria-pressed=true],[aria-expanded=true]),
+  .ff-studio .studio-library .fe-tree button:is([aria-current=true],[aria-selected=true]),
+  .ff-studio .studio-current, .ff-studio #experiment-manager .experiment-tree .active-sample > summary,
+  .ff-studio .plots-grid .plot-tile.active .plot-focus { color:var(--ff-accent) }
+}
+
+@media screen {
+  /* The table scrolls independently of report title, print and close controls. */
+  .sample-report .report-statistics-scroll {
+    max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain;
+    scrollbar-width:thin;
+  }
+  .sample-report .report-statistics-scroll:focus-visible { outline:2px solid var(--ff-focus); outline-offset:-2px }
+  .ff-report .ff-overlay .overlay-layer input[type=range] { accent-color:var(--ff-fill) }
+  .ff-report .report-titlebar .report-close { flex:none }
+  dialog.ff-preferences .format-editor .format-objects button.fo-select[aria-pressed=true] { color:var(--ff-accent) }
+  .ff-preferences .format-editor :is(.format-objects [data-selected=true],button.fo-switch[aria-expanded=true],.fo-cross button[aria-pressed=true]) {
+    background:var(--ff-active); box-shadow:inset 2px 0 var(--ff-focus);
+  }
+  .workbench .compensation-modal .matrix-table td[data-spillover-active],
+  .bi-grid-window .bivariate-matrix td[data-spillover-active] {
+    box-shadow:inset 0 0 0 1px var(--ff-focus);
+  }
+  .ff-studio #experiment-manager .pm-grid button.well-head { border-color:transparent }
+  .ff-studio #experiment-manager .pm-grid button.well-head:enabled:hover {
+    background:var(--ff-active); color:var(--ff-accent);
+  }
+  .ff-studio #experiment-manager .experiment-tree :is(.ncf-current > .ncf-tube,.tree-selected),
+  .ff-studio #experiment-manager .pm-panel .well-summary button,
+  .ff-studio .studio-parameter > button:enabled:hover,
+  .ff-threshold button:is([aria-pressed=true],:enabled:hover) { color:var(--ff-accent) }
+  .ff-studio :is(.studio-left,#experiment-manager) { --side-size:clamp(11.5px,.84vw,13px) }
+  .ff-studio .workbench-titlebar, .ff-studio .studio-strip { overscroll-behavior-inline:contain }
+  .ff-studio .studio-strip:focus-within { scroll-padding-inline:6px }
+  .workbench .batch-analysis button:enabled:hover,dialog.batch-analysis button:enabled:hover {
+    background:var(--ff-active); color:var(--ff-accent);
+  }
+  dialog.batch-analysis .bt-remove-range:enabled:hover {
+    background:var(--ff-danger-bg); color:var(--ff-danger);
+  }
+  @media(max-width:520px) {
+    .sample-report .report-titlebar > strong { flex-basis:100%; order:3; margin:0; padding:4px 0; border:0 }
+    .sample-report .report-titlebar .report-tabs { margin-right:auto }
+    .workbench .modal.ff-fit .modal-heading .fit-sample { flex:1; min-width:0; margin:0; padding-left:5px }
+    .workbench .modal.ff-fit .modal-heading { flex-wrap:nowrap }
+    .workbench .modal.ff-fit .modal-heading > button { flex:none }
+    .ff-studio .studio-table .studio-parameter { min-width:190px }
+  }
+
+  /* Analysis controls follow the selected mode. Charts keep the plot's own paper and series colors. */
+  .ff-studio[data-theme=dark] :is(.modal.ff-fit,dialog.pg-window,dialog.logical-gate-dialog) {
+    --ff-text:var(--ff-ink);
+    --ff-border:var(--ff-hair);
+    --ff-header:var(--ff-head);
+    color-scheme:dark;
+    color:var(--ff-ink);
+    background:var(--ff-paper);
+    & :is(.fit-source label,.fit-settings label,.fit-field-grid span,.fit-palette label,form label,
+      .logical-gate-name,.logical-gate-color,.pg-align label, .pg-scope,.pg-editable span) { color:var(--ff-ink) }
+    & :is(.fit-main,.fit-settings,.fit-parameters,.fit-menu,form,.logical-gate-preview,
+      :is(select,input:not([type=color],[type=range],[type=checkbox],[type=radio])),.ff-number) {
+      background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-hair);
+    }
+    & input::placeholder, & :is(.fit-details,.fit-note,.fit-empty,.fit-menu kbd) { color:var(--ff-muted) }
+    & :is(.fit-status,.fit-settings header,.fit-drag-help,.fit-facts,.pg-controls,.pg-legend,.pg-align,.pg-summary,
+      .pg-editable,.pg-empty,.pg-legend span,.pg-legend strong,.pg-summary button,.fit-menu button) {
+      background:var(--ff-chrome); color:var(--ff-ink); border-color:var(--ff-hair);
+    }
+    & table :is(th,td), & .fit-data :is(th,td) {
+      background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-hair);
+    }
+    & table th, & .fit-data th { background:var(--ff-head) }
+    & :is(.pg-chart,.fit-chart) { background:white; color-scheme:light }
+    & :is(.fit-caution,.fit-alert,.pg-empty[role=alert]) { color:#ffce85 }
+    & .fit-main p.fit-alert { background:#46331c; color:#ffce85 }
+    & :is(.fit-menu button:enabled:hover,.logical-gate-preview strong,.pg-align button) {
+      color:var(--ff-accent); background:var(--ff-active);
+    }
+  }
+
+  /* Use the deeper text blue on pale selections. Keep the brighter rail and swatches. */
+  .workbench.ff-studio #experiment-manager .experiment-tree :is(
+    .active-sample > summary span, .experiment-plot.active, .experiment-plot.active span,
+    .tree-matrix [data-comp-selected], [data-tree-cytometer][aria-pressed=true],
+    [data-tree-report][aria-pressed=true], [data-tree-scope][aria-pressed=true]),
+  .workbench.hosted.ff-studio[data-dock] .gate-manager .dock-heading > button.active:enabled,
+  .workbench.hosted.ff-studio:not([data-dock=compact]) .gate-manager .dock-heading > button.active:enabled {
+    color:var(--ff-accent);
+  }
+  .ff-studio #experiment-manager .experiment-tree .legacy-gates > summary { color:var(--ff-muted) }
+  dialog.tree-command-dialog.experiment-copy .copy-preview td,
+  dialog.ff-preferences:is(.channel-aliases,.lis-export) table :is(th,td) { color:var(--ff-ink) }
+  .workbench .modal .matrix-table td[data-spillover-active] > span:not(.ff-number),
+  .workbench .modal.population-dialog .pop-map label { color:var(--ff-muted) }
+  .workbench.ff-studio dialog.logical-gate-dialog[open] :is(.logical-gate-preview strong, summary) { color:var(--ff-accent) }
+
+  .workbench.ff-studio dialog.pg-window[open] :is(.pg-legend strong,.pg-legend span,tbody tr:last-child :is(th,td)) {
+    color:var(--ff-accent);
+  }
+  .workbench.ff-studio dialog.pg-window .pg-align:not(:has([aria-invalid=true])) .pg-align-caption { color:var(--ff-muted) }
+  dialog.ff-preferences.ff-absolute footer button.primary { color:white; background:var(--ff-fill) }
+  dialog.ff-preferences.ff-absolute footer button.primary:enabled:hover { background:var(--ff-fill-hover) }
+  body:has(.ff-studio[data-theme=dark]) {
+    & dialog.ff-report.sample-report[open] .report-quick-view { background:var(--ff-paper); color:var(--ff-ink) }
+    & dialog.ff-preferences.ff-absolute :is(select,input:not([type=checkbox],[type=radio])) {
+      background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-edge);
+    }
+    & :is(.bt-draft,.cp-channels,.ff-absolute) input::placeholder { color:var(--ff-muted); opacity:1 }
+  }
+
+  .workbench.hosted.ff-studio[data-theme=dark] .workbench-body .gate-manager .dock-heading
+  .scope-summary :is(strong,.updating,.gate-preview-label) { color:var(--ff-accent) }
+  .workbench.hosted.ff-studio[data-theme] .workbench-body .gate-manager .dock-heading .event-export .button.export-trigger,
+  dialog.tree-command-dialog:is(.control-plan,.control-plan-review) footer button:is([type=submit],.primary) {
+    color:white; background:var(--ff-fill); border-color:var(--ff-fill);
+    &:enabled:hover { background:var(--ff-fill-hover) }
+    &:disabled { background:var(--ff-head); color:var(--ff-muted); border-color:var(--ff-hair) }
+  }
+  body:has(.ff-studio[data-theme=dark]) dialog.workspace-overlay-dialog[open] .ff-overlay {
+    & .overlay-picker button[aria-keyshortcuts=Enter]:enabled, & button.overlay-apply:enabled {
+      color:var(--ff-accent); background:var(--ff-active); border-color:var(--ff-edge);
+    }
+    & button.overlay-ok { background:var(--ff-fill); color:white; border-color:var(--ff-fill) }
+    & button.overlay-ok:enabled:hover { background:var(--ff-fill-hover) }
+    & .gm-menu button > span:first-child { color:var(--ff-accent) }
+  }
+
+  /* No selection means no column action. A disabled command must not pick up
+     the hover fill, even with the pointer already over the newly opened table. */
+  dialog.batch-analysis.bt-dialog[open] .bt-grid-tools > button:disabled {
+    --ff-ink:var(--ff-muted);
+    --ff-chrome:var(--ff-head);
+    opacity:1;
+    color:var(--ff-muted);
+    background:var(--ff-head);
+    border:1px dashed var(--ff-edge);
+    cursor:not-allowed;
+    transition:none;
+  }
+}

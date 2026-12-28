@@ -1,0 +1,194 @@
+.workbench.hosted[data-tab="plot"] .workbench-ribbon {
+  position:relative;
+  container: current-plot / inline-size;
+  flex:1 1 0;
+  min-width:0;
+  overflow:visible;
+  flex-wrap:nowrap;
+}
+.workbench.hosted .workbench-ribbon .pr-strip {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:2px 6px;
+  padding:2px 4px;
+}
+.pr-strip :is(.pr-main,.pr-axis,.pr-range,.pr-name) {
+  display:flex;
+  align-items:center;
+  min-width:0;
+  position:relative;
+  gap:2px;
+  margin:0;
+}
+.pr-strip .pr-main {flex:1 1 360px;max-width:510px}
+.pr-strip .pr-axis {flex:1 1 350px;max-width:500px}
+.pr-strip .pr-axis b {font:600 11px Arial,sans-serif;color:#2c526c;margin-right:1px}
+.pr-strip .pr-range {flex:1 1 172px}
+.pr-strip .pr-name {flex:1 1 104px}
+.workbench.hosted .pr-strip :is(input,select,button) {
+  min-width:0;
+  height:23px;
+  font:inherit;
+  font-size:12px;
+  line-height:normal;
+  margin:0;
+  border-radius:var(--ff-radius);
+  padding:1px 4px;
+  border:1px solid #b6cddd;
+  color:var(--ff-text);
+  background-color:white;
+  text-overflow:ellipsis;
+}
+.workbench.hosted .pr-strip select,
+.workbench.hosted .plot-editing-toolbar .quick-population select {
+  appearance:none;
+  text-overflow:ellipsis;
+  padding-right:15px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpath fill='none' stroke='%233c5e78' stroke-width='1.4' d='M1 1l3.5 3.5L8 1'/%3E%3C/svg%3E") right 4px center / 9px 6px no-repeat;
+}
+.workbench.hosted .pr-strip :is(input,select):disabled {color:#6d8392;background-color:#f5f7f9}
+.workbench.hosted .pr-strip .pr-kind {flex:0 1 110px}
+.workbench.hosted .pr-strip .pr-population {flex:0 1 90px}
+.workbench.hosted .pr-strip .pr-scale {flex:0 1 69px}
+.workbench.hosted .pr-strip .pr-channel {flex:0.8 1 105px}
+.workbench.hosted .pr-strip input {width:100%}
+.workbench.hosted .pr-strip .pr-check {
+  display:inline-flex; flex:none; align-items:center;
+  gap:3px; padding:0 3px; height:23px;
+  color:#254a65; font:12px Arial,sans-serif;
+  white-space:nowrap; border-radius:var(--ff-radius); cursor:pointer;
+}
+.workbench.hosted .pr-strip .pr-check input {width:13px;height:13px;accent-color:var(--sea);cursor:inherit}
+.workbench.hosted .pr-strip .pr-check:has(:checked) {background:#dbeaf6;color:#005f9a}
+.workbench.hosted .pr-strip .pr-check:has(:disabled) {color:#6d8392;cursor:default}
+.workbench.hosted .pr-strip .ff-number {flex:1 1 0}
+.workbench.hosted .pr-strip .ff-number input {padding-inline:3px}
+.workbench.hosted .pr-strip .ff-number-display {inset-inline:4px}
+.workbench.hosted .pr-strip button {
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  background:transparent;
+  border:1px solid transparent;
+  color:#27536f;
+  width:21px;
+  padding:0;
+  cursor:pointer;
+}
+.workbench.hosted .pr-strip button:enabled:is(:hover,[aria-pressed=true]) {background:#dbeaf6;border-color:#bbd4e9;color:#005f9a}
+.workbench.hosted .pr-strip button:disabled {opacity:.4;cursor:default}
+.workbench.hosted .pr-strip [aria-invalid=true] {border-color:#ad4b33}
+.pr-strip .pr-warning {
+  position:absolute;
+  top:100%;
+  right:0;
+  width:max-content;
+  max-width:185px;
+  font-size:11px;
+  border:1px solid #dfb07c;
+  padding:3px 5px;
+  background:#fff5db;
+  color:#702409;
+  z-index:60;
+  pointer-events:none;
+}
+@container current-plot (min-width:760px) and (max-width:1320px) {
+  .workbench.hosted .workbench-ribbon .pr-strip {display:grid;grid-template-columns:minmax(305px,0.93fr) 1.07fr;}
+  .pr-strip .pr-main {grid-row:1}
+  .pr-strip .pr-tools {grid-column:1;grid-row:2}
+  .pr-strip .pr-axis {grid-column:2}
+}
+@container current-plot (max-width:759px) {
+  .pr-strip .pr-axis, .pr-strip .pr-main {flex-basis:100%;max-width:none}
+}
+@container current-plot (max-width:540px) {
+  .workbench.hosted .pr-strip :is(input,select) {font-size:11px}
+  .workbench.hosted .pr-strip .pr-check {font-size:11px;padding-inline:1px}
+  .pr-strip .pr-axis,.pr-strip .pr-main {flex-basis:100%}
+}
+@media(max-width:1599px){
+  .workbench.hosted[data-tab="plot"] .ff-tools button:not([aria-controls]) {font-size:0;gap:0;min-width:26px}
+}
+@media(max-width:1279px) {
+  .workbench.hosted[data-tab="plot"] .ff-tools button[aria-controls] {font-size:0;gap:0;min-width:26px}
+}
+@media(max-width:900px) {
+  .workbench.hosted[data-tab="plot"] .workspace-commands {flex-wrap:wrap}
+  .workbench.hosted[data-tab="plot"] .ff-tools {width:100%;justify-content:end;border-top:1px solid var(--ff-border)}
+  .workbench.hosted[data-tab="plot"] .workbench-ribbon {flex-basis:100%}
+}
+@media(max-width:430px) {
+  .workbench.hosted[data-tab="plot"] .workbench-ribbon {flex-wrap:wrap}
+  .workbench.hosted[data-tab="plot"] .pr-main {padding-left:55px}
+  .workbench.hosted[data-tab="plot"] .pr-strip .pr-kind {flex-basis:83px}
+  .workbench.hosted[data-tab="plot"] .pr-strip .pr-population {flex-basis:78px}
+  .workbench.hosted[data-tab="plot"] .pr-strip {flex:1 1 100%;padding-inline:0}
+  .workbench.hosted[data-tab="plot"] .group-edit {position:absolute;top:2px;left:5px;z-index:3}
+}
+
+/* The type-specific controls sit beside the two axis groups on desktops.
+   When the axes stack, keep these actions in the first column. */
+.pr-strip :is(.plot-kind-actions,.plot-menu-overlay-histogram) {
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px;
+  align-items:center;
+}
+.workbench.hosted .pr-strip :is(.plot-kind-actions,.plot-menu-overlay-histogram) button {
+  width:auto;
+  padding-inline:4px;
+  white-space:nowrap;
+}
+.workbench.hosted .pr-strip :is(.plot-kind-actions,.plot-menu-overlay-histogram) select {
+  width:auto;
+  max-width:100px;
+}
+@container current-plot (min-width:1321px) {
+  .workbench.hosted .workbench-ribbon .pr-strip:has(.pr-axis) {
+    display:grid;
+    grid-template-columns:minmax(405px,1.3fr) fit-content(290px) repeat(2,minmax(270px,1fr));
+  }
+}
+.pr-strip .pr-tools, .pr-strip .pr-shortcuts {
+  display:flex;
+  align-items:center;
+  gap:2px;
+}
+.pr-strip .pr-tools {min-width:0;flex-wrap:wrap;gap:2px 6px}
+.pr-strip .pr-shortcuts {flex:none}
+.workbench.hosted .pr-shortcuts .plot-copy-more {width:16px;margin-left:-2px}
+.workbench.hosted .pr-shortcuts .plot-copy-more[aria-expanded=true] {background:#dbeaf6;border-color:#bbd4e9;color:#005f9a}
+.pr-strip .pr-shortcuts:not(:last-child) {border-right:1px solid var(--ff-border);padding-right:6px}
+@media(max-width:430px) {
+  .workbench.hosted[data-tab="plot"] .pr-main:has(.recent-button) .pr-kind {flex-basis:72px}
+  .workbench.hosted[data-tab="plot"] .pr-main:has(.recent-button) .pr-population {flex-basis:69px}
+}
+@media(max-width:430px) {
+  .workbench.hosted[data-tab="plot"] .pr-main {padding-left:0;flex-wrap:wrap}
+  .workbench.hosted[data-tab="plot"] .pr-title-toggle {margin-left:55px}
+  .workbench.hosted[data-tab="plot"] .pr-strip .pr-name {flex:1 0 calc(100% - 195px)}
+}
+
+/* A fitted plot has no axis editors. Its display settings can share one row
+   with the plot name and output controls, and wrap independently when narrow. */
+.workbench.hosted .workbench-ribbon .pr-strip:has(.pr-fit-options) {
+  display:flex;
+  flex-wrap:wrap;
+}
+.pr-strip:has(.pr-fit-options) .pr-main {flex:1 1 285px;max-width:400px}
+.pr-strip .pr-fit-options {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:2px;
+  min-width:0;
+}
+@container current-plot (max-width:759px) {
+  .pr-strip:has(.pr-fit-options) .pr-main {flex-basis:100%;max-width:none}
+}
+
+@media(max-width:430px) {
+  .workbench.hosted[data-tab="plot"] .pr-strip:has(.pr-fit-options) .pr-name {flex:1 1 74px}
+}

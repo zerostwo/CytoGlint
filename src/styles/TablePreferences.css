@@ -1,0 +1,32 @@
+dialog.ff-preferences:has(> nav.settings-tabs [data-table-preferences]) { width: min(612px, 96vw) }
+.table-preferences {
+  display:flex; flex-direction:column; min-height:0;
+  overflow:auto;
+  padding: 5px 10px 9px;
+  font: 12px/1.4 var(--ff-font);
+}
+.table-preference-tools { display:flex; align-items:center; flex-wrap:wrap; gap:5px; color:#526c80; margin-bottom:5px }
+.table-preference-presets { display:flex; align-items:center; gap:5px; flex-wrap:wrap }
+.table-preference-presets span { display:inline-flex; cursor:help }
+.table-preference-list { overflow:auto; min-height:70px }
+.table-preference-tools output { font-variant-numeric:tabular-nums }
+.table-preferences button.layout-reset { margin:0 }
+.table-preferences table { width:100%; border-collapse:collapse; color:var(--ink); table-layout:fixed; font:inherit }
+.table-preferences th, .table-preferences td { border:1px solid var(--rule); padding:2px 6px; text-align:left; white-space:normal; overflow-wrap:anywhere; color:var(--ink); font:inherit }
+.table-preferences thead th { position:sticky; top:0; z-index:1; background:#ebf2f7; font-weight:600 }
+.table-preferences thead th:first-child { width:32% }
+.table-preferences tbody th { font-weight:400 }
+.table-preferences :is(td,th):last-child { width:72px; text-align:center }
+.table-preferences :is(input[type=text],input[type=search]) {
+  width:100%; min-width:0; height:23px; border:1px solid #b7ccdb;
+  border-radius:2px; background:white; color:var(--ink); font:inherit; padding:1px 4px;
+}
+.table-preferences input[type=checkbox] { vertical-align:middle; accent-color:var(--sea) }
+.table-preferences p[role=alert] { position:sticky; bottom:0; background:#fff2ee; color:#a2332b; padding:4px 6px; margin:4px 0 }
+.table-preferences input[type=search] { flex:1 1 155px; width:auto; height:25px; padding-inline:6px }
+.table-preferences td[colspan] { padding-block:8px; color:#526c80 }
+@media (max-width:510px) {
+  .table-preference-presets { flex-basis:100%; justify-content:space-between }
+  .table-preferences :is(td,th) { padding-inline:3px }
+  .table-preferences :is(td,th):last-child { width:60px }
+}

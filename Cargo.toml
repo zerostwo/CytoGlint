@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/flow-core", "crates/flow-project"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.33"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

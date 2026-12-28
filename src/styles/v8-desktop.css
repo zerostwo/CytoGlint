@@ -1,0 +1,189 @@
+/* The standalone browser and desktop app share a command ribbon with text
+   labels and a docked tree. Keep the native command set and plot geometry. */
+@media screen {
+  .workbench:not(.hosted) {
+    min-width: 0;
+    height: 100dvh;
+    color: var(--ff-ink);
+    background: var(--ff-desk);
+    font: 12px/1.35 var(--ff-font);
+    --sea: var(--ff-fill);
+    --ff-action: var(--ff-fill);
+    --ff-text: var(--ff-ink);
+    --ff-border: var(--ff-hair);
+    --rule: var(--ff-hair);
+    --ink: var(--ff-ink);
+
+    & .workbench-titlebar {
+      height: auto;
+      min-height: var(--ff-bar);
+      gap: 8px;
+      padding: 1px 7px;
+      color: var(--ff-ink);
+      background: var(--ff-paper);
+      border-color: var(--ff-hair);
+      overflow-x: auto;
+    }
+    & :is(.workbench-brand,.workbench-file-actions) { gap: 4px; flex: none; white-space: nowrap; }
+    & .workbench-brand > svg { color: var(--ff-blue); }
+    & .workbench-brand strong { font-size: 14px; letter-spacing: -.22px; }
+    & .workbench-brand > span { color: var(--ff-muted); margin-left: 5px; padding-left: 9px; border-color: var(--ff-hair); }
+    & .workbench-ribbon {
+      flex: none;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      padding: 3px;
+      background: var(--ff-chrome);
+      border-color: var(--ff-hair);
+      overflow: auto;
+      max-height: 30dvh;
+      scrollbar-width: thin;
+    }
+    & .ribbon-group {
+      padding: 0 6px;
+      border-color: var(--ff-divider);
+      gap: 1px;
+      flex: 0 0 auto;
+    }
+    & .ribbon-group > div { flex-wrap: wrap; gap: 1px 2px; }
+    & .ribbon-group > small { margin-top: auto; font-size: 11px; color: var(--ff-muted); }
+    & .ribbon-group label { white-space: nowrap; color: var(--ff-muted); font-size: 12px; }
+    & .ribbon-group :is(button,select) { flex: none; }
+    & :is(.group-edit,.group-files) > div { flex-direction: column; align-items: stretch; }
+    & .group-files > div:has(> :nth-child(4)) { display: grid; grid-template-rows: repeat(3,auto); grid-auto-flow: column; }
+    & :is(.group-plots,.group-signal,.group-analysis) { flex: 1 0 310px; }
+    & .group-signal { flex-basis: 375px; }
+    & .group-layout > div { flex: none; width: 104px; justify-content: center; }
+    & .group-layout select { width: 45px; }
+    & .ribbon-group .new-plot-family { width: auto; }
+    & :is(.workbench-ribbon,.plot-inspector,.dock-heading) select,
+    & .plot-inspector input:not([type=checkbox],[type=radio]),
+    & .plot-editing-toolbar input {
+      background: var(--ff-paper);
+      color: var(--ff-ink);
+      font: inherit;
+      min-height: var(--ff-row);
+      border: 1px solid var(--ff-edge);
+      border-radius: 3px;
+      padding: 1px 4px;
+    }
+    & :is(.workbench-file-actions,.workbench-ribbon,.plot-editing-toolbar,.dock-heading,.tree-tools) :is(.button.compact,.ff-settings,.icon-button),
+    & .workbench-brand .ff-back,
+    & .gate-manager .dock-heading > button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: max(24px,var(--ff-row));
+      padding: 2px 6px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      box-shadow: none;
+      color: var(--ff-ink);
+      background: transparent;
+      font: 12px/1.3 var(--ff-font);
+      white-space: nowrap;
+    }
+    & .workbench-file-actions > button.ff-settings[aria-haspopup] { gap: 5px; color: var(--ff-accent); }
+    & :is(.workbench-file-actions,.workbench-brand,.workbench-ribbon,.plot-editing-toolbar,.dock-heading,.tree-tools)
+      button:enabled:is(:hover,[aria-pressed=true],[aria-expanded=true],.applied,.active) {
+      color: var(--ff-accent);
+      background: var(--ff-active);
+      border-color: transparent;
+    }
+    & .plot-editing-toolbar .button:is([aria-pressed=true],[aria-expanded=true]),
+    & .gate-manager .dock-heading > button.active {
+      color: var(--ff-accent);
+      background: var(--ff-active);
+      box-shadow: inset 0 -2px var(--ff-blue);
+    }
+    & :is(.active-plot-properties,.dock-heading,.plot-titlebar,.workbench-status) {
+      border-color: var(--ff-hair);
+      padding: 2px 6px;
+      background: var(--ff-head);
+      color: var(--ff-ink);
+    }
+    & .active-plot-properties { background: var(--ff-paper); }
+    & .plot-editing-toolbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      gap: 2px;
+    }
+    & .plot-editing-toolbar > * { flex: none; }
+    & .plot-editing-toolbar > span { color: var(--ff-muted); }
+    & .plot-inspector :is(label,.axis-badge,.transform-advanced) { color: var(--ff-ink); font-size: 12px; }
+    & :is(.plot-inspector .muted,.experiment-tree .legacy-gates,.experiment-tree .experiment-group > summary > small) { color: var(--ff-muted); font-size: 11px; }
+    & .plot-inspector .axis-group { flex: 1 1 450px; min-width: 0; flex-wrap: wrap; }
+    & .plot-inspector .axis-group select { max-width: none; min-width: 0; }
+    & .plot-inspector .axis-group select:first-of-type { flex: 1 0 118px; }
+    & .plot-inspector .axis-group select:nth-of-type(2) { flex: 0 1 100px; }
+    & .plot-inspector .axis-badge { color: var(--ff-accent); background: var(--ff-active); flex: none; }
+    & .plot-inspector :is(.transform-param,.property-row label) { flex-wrap: wrap; }
+    & .plot-inspector .transform-param .ff-number input { width: 90px; }
+    & .plot-inspector .transform-advanced[open] { flex-basis: 100%; }
+    & .plot-inspector .transform-fields {
+      display: flex;
+      flex-wrap: wrap;
+      width: auto;
+      padding: 4px 0;
+      position: static;
+      box-shadow: none;
+      border: 0;
+    }
+    & .plot-inspector .transform-fields label { flex-direction: row; align-items: center; }
+    & .plot-inspector .plot-axis-ranges fieldset { min-width: 0; }
+    & .plots-grid { background: var(--ff-desk); }
+    & .plot-tile { border-color: var(--ff-hair); border-radius: 2px; box-shadow: none; }
+    & .plot-tile.active { border-color: var(--ff-blue); box-shadow: 0 0 0 1px var(--ff-blue); }
+    & .plot-tile.active .plot-titlebar { background: var(--ff-active); }
+    & .plot-tile.active .plot-focus-dot { background: var(--ff-blue); }
+    & .plot-focus { color: var(--ff-ink); }
+    & .plot-titlebar .icon-button:not(.destructive:hover) { color: var(--ff-muted); }
+    & :is(.plot-population,.plot-tile-footer,.plot-focus small,.workbench-status,.tree-hint,.dock-heading small,.sample-processing,.experiment-sample>summary small,.analysis-node,.experiment-plot small) {
+      color: var(--ff-muted);
+      font-size: 11px;
+    }
+    & .experiment-panel { background: var(--ff-paper); border-color: var(--ff-hair); }
+    & .experiment-group > summary { background: var(--ff-chrome); color: var(--ff-ink); }
+    & .experiment-tree :is(.active-sample > summary,.experiment-plot.active,.tree-selected) {
+      color: var(--ff-accent);
+      background: var(--ff-active);
+    }
+    & .workbench-status { gap: 14px; background: var(--ff-chrome); white-space: nowrap; overflow: auto; flex: none; }
+    & .dock-heading { gap: 3px; min-height: 29px; }
+    & .gate-manager .dock-heading { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    & .gate-manager .dock-heading > * { flex: none; white-space: nowrap; }
+    & .gate-manager .scope-summary { color: var(--ff-muted); font-size: 12px; }
+    & .gate-manager .gate-preview-label { color: var(--ff-accent); background: var(--ff-active); }
+    & .dock-actions { gap: 2px; }
+    & .event-export .export-options { display: flex; gap: 3px; }
+    & .gate-manager .manager-table-scroll th { background: var(--ff-chrome); color: var(--ff-ink); font-size: 12px; }
+    & .gate-manager .manager-table-scroll td { color: var(--ff-ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+    & .gate-manager .manager-table-scroll tr.selected { background: var(--ff-active); }
+  }
+  @media (max-width: 1330px) {
+    .workbench:not(.hosted) {
+      & .workbench-ribbon .button.compact { padding-inline: 4px; }
+      & :is(.group-plots,.group-analysis) { flex-basis: 265px; }
+      & .group-signal { flex-basis: 322px; }
+      & .group-layout > div { width: 98px; }
+      & .ribbon-group { padding-inline: 4px; }
+    }
+  }
+  @media (max-width: 810px) {
+    .workbench:not(.hosted) .workbench-body { flex-direction: column; overflow-y: auto; }
+    .workbench:not(.hosted) .analysis-workspace { flex: 1 0 max(370px,58dvh); }
+    .workbench:not(.hosted) .experiment-panel {
+      width: 100%;
+      height: clamp(174px,30dvh,270px);
+      border: 0;
+      border-top: 1px solid var(--ff-hair);
+    }
+  }
+  @media (max-width: 540px) {
+    .workbench:not(.hosted) .workbench-titlebar { flex-wrap: wrap; gap: 0; }
+    .workbench:not(.hosted) .workbench-file-actions { margin-left: auto; }
+    .workbench:not(.hosted) :is(.group-plots,.group-signal,.group-analysis) { flex-basis: min(330px,92vw); }
+  }
+}

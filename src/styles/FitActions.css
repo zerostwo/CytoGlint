@@ -1,0 +1,60 @@
+/* Keep confirmed changes together on the second row when space is limited. */
+.workbench .modal.ff-fit .modal-footer {
+  gap: 4px;
+}
+.workbench .modal.ff-fit .modal-footer > button {
+  flex: none;
+  white-space: nowrap;
+}
+.workbench .modal.ff-fit .modal-footer > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workbench .modal.ff-fit .modal-footer [data-fit-apply] {
+  margin-inline-start: 4px;
+}
+.workbench.ff-studio .modal.ff-fit .fit-settings :is(.fit-palette,[data-constraint],.fit-tail-sd) {
+  border-color: var(--ff-hair);
+}
+@media (max-width: 830px) {
+  .workbench .modal.ff-fit .modal-footer > span {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .workbench .modal.ff-fit .modal-footer > span:empty { display: none; }
+  .workbench .modal.ff-fit .modal-footer > button {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .workbench .modal.ff-fit .modal-footer [data-fit-apply] { margin-inline-start: auto; }
+}
+@media (max-width: 670px) {
+  .workbench .modal.ff-fit .modal-footer .fit-current {display:none;}
+  .workbench .modal.ff-fit:has([data-fit-apply]) .modal-footer {
+    display: grid;
+    grid-template-columns: max-content 1fr max-content max-content;
+  }
+  .workbench .modal.ff-fit .modal-footer > span {grid-column: 1 / -1;}
+  .workbench .modal.ff-fit .modal-footer > button {justify-content: center;}
+  .workbench .modal.ff-fit .modal-footer [data-fit-apply] {margin-inline-start: 0;}
+}
+@media (max-width: 365px) {
+  .workbench .modal.ff-fit .modal-footer > button {font-size:11px;padding-inline:2px;}
+  .workbench .modal.ff-fit .modal-footer > button svg {display:none;}
+}
+
+.ff-fit .fit-floating-ratio {
+  min-height: 23px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-fit .fit-floating-ratio span {
+  color: var(--ff-muted);
+}
+.ff-fit .fit-floating-ratio output {
+  text-align: right;
+  padding-inline-end: 6px;
+}
+.ff-fit .fit-main[aria-busy=true] + .fit-settings .fit-floating-ratio output {
+  visibility: hidden;
+}

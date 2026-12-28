@@ -1,0 +1,224 @@
+.tree-command-dialog.control-plan[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 96vw);
+  max-height: 94dvh;
+}
+.control-plan :is(header strong, label, .cp-options, .cp-fields, .cp-channels, .cp-rows td > div) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.control-plan section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 6px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.control-plan label, .control-plan legend {
+  white-space: nowrap;
+}
+.control-plan .cp-fields label {
+  flex: 1;
+}
+.control-plan :is(.cp-path, .cp-rows label span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.control-plan :is(.cp-path, legend, small, footer span) {
+  color: #48627a;
+  font-size: 11.5px;
+}
+.control-plan .cp-path {
+  max-width: 42%;
+}
+.control-plan .cp-source {
+  font-weight: 400;
+  margin: 0;
+}
+.control-plan .cp-fields input, .control-plan .cp-source select {
+  flex: 1;
+}
+.control-plan :is(input:not([type=radio],[type=checkbox]),select) {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 22px;
+  padding: 2px 5px;
+  border: 1px solid #b9cddd;
+  border-radius: 2px;
+  font: inherit;
+  color: inherit;
+  background: white;
+}
+.control-plan input:disabled {
+  background: #f2f6fa;
+  color: #617689;
+  border-color: transparent;
+}
+.control-plan input:is([type=radio],[type=checkbox]) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #00776c;
+}
+.control-plan .cp-options {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.control-plan fieldset {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  margin: 0;
+  padding: 2px 6px 4px;
+  border: 1px solid #c2d1de;
+}
+.control-plan .cp-channels button {
+  gap: 4px;
+  border-color: #b9cddd;
+  white-space: nowrap;
+}
+.control-plan .cp-rows {
+  border: 1px solid #c2d1de;
+  max-height: min(36dvh, 288px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.control-plan table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font: inherit;
+  color: inherit;
+}
+.control-plan .cp-rows :is(th,td) {
+  font-size: 12px;
+  color: #203f56;
+  padding: 1px 5px;
+  text-align: left;
+}
+.control-plan .cp-rows th {
+  background: #eaf0f6;
+  position: sticky;
+  top: 0;
+  padding-block: 3px;
+  font-weight: 600;
+}
+.control-plan .cp-rows td {
+  border-top: 1px solid #e7edf3;
+}
+.control-plan .cp-rows button {
+  padding-inline: 4px;
+}
+.control-plan .cp-rows label {
+  cursor: pointer;
+}
+.control-plan footer {
+  flex-wrap: wrap;
+}
+.control-plan footer span {
+  margin-right: auto;
+  flex: 1 1 130px;
+  overflow-wrap: anywhere;
+}
+.control-plan section p[role=alert] {
+  margin: 0;
+  color: #8a390b;
+  overflow-wrap: anywhere;
+}
+.control-plan .cp-rows [data-loaded] td { background: #f3f7fa; }
+.control-plan .cp-rows [data-loaded] small { color: #426782; white-space: nowrap; }
+.control-plan .cp-removal {
+  padding: 5px 8px;
+  border-left: 3px solid #bc7023;
+  color: #704019;
+  background: #fff6e5;
+}
+.control-plan .cp-removal div {
+  max-height: 14vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-left: 20px;
+}
+
+/* Both portals share studio tokens. Keep native controls in the correct
+   colour scheme even though the dialogs are siblings of the workbench. */
+.tree-command-dialog:is(.control-plan,.control-plan-review) {
+  --cp-note:#894416;
+  --cp-hint:#fff5df;
+  --ff-border:var(--ff-hair,#b9cddd);
+  --rule:var(--ff-hair,#b9cddd);
+  color:var(--ff-ink,#1e4158);
+  background:var(--ff-paper,white);
+  border-color:var(--ff-border);
+  font-variant-numeric:tabular-nums;
+}
+body:has(.ff-studio[data-theme=dark]) > :is(.control-plan,.control-plan-review) {
+  color-scheme:dark;
+  --cp-note:#ffc58e;
+  --cp-hint:#443526;
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) :is(header,footer) {
+  background:var(--ff-head,#eff4f8);
+  padding:3px 7px;
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) header strong {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) :is(button:not(.primary,[type=submit]),select,input:not([type=radio],[type=checkbox])) {
+  background:var(--ff-paper,white);color:inherit;border-color:var(--ff-border);
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) :is(button:not(.primary,[type=submit]),select,input):disabled {
+  background:var(--ff-chrome,#f2f6fa);color:var(--ff-muted,#617689);
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) button:not(.primary,[type=submit]):enabled:hover {
+  background:var(--ff-active,#dfedff);border-color:var(--ff-blue,#0876ce);
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) :is(input,select,button):focus-visible {
+  outline:2px solid var(--ff-blue,#0876ce);outline-offset:-2px;
+}
+.tree-command-dialog:is(.control-plan,.control-plan-review) :is(.cp-removal,[role=alert]) {
+  color:var(--cp-note);background:var(--cp-hint);
+}
+.tree-command-dialog.control-plan :is(.cp-path,legend,small,footer span,.cp-rows [data-loaded] small) {
+  color:var(--ff-muted,#48627a);
+}
+.tree-command-dialog.control-plan :is(.cp-rows,fieldset,.cp-rows td) {border-color:var(--ff-border)}
+.tree-command-dialog.control-plan .cp-rows :is(th,td) {color:inherit}
+.tree-command-dialog.control-plan .cp-rows th {background:var(--ff-head,#eaf0f6);z-index:1}
+.tree-command-dialog.control-plan .cp-rows tr:is([data-loaded],:hover) td {background:var(--ff-chrome,#f3f7fa)}
+.control-plan .cp-rows th[aria-hidden] {display:none}
+.control-plan .cp-rows label {gap:4px}
+.control-plan .cp-rows tr:has(input:checked) label {font-weight:600}
+.control-plan .cp-rows td input[type=text] {height:21px}
+.control-plan .cp-rows td button {min-height:21px}
+.control-plan .cp-channels {min-width:0}
+.control-plan .cp-options fieldset {flex-wrap:wrap}
+.control-plan .cp-fields label input {width:0}
+.control-plan .cp-rows input[type=checkbox] {scroll-margin-block-start:28px}
+@media (min-width:660px) {
+  .tree-command-dialog.control-plan[open]:has(.cp-rows[data-paired]) {width:min(688px,96vw)}
+  .control-plan .cp-rows[data-paired] :is(table,thead) {display:block}
+  .control-plan .cp-rows[data-paired] thead {position:sticky;top:0;z-index:1}
+  .control-plan .cp-rows[data-paired] :is(tbody,tbody tr) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+  }
+  .control-plan .cp-rows[data-paired] thead tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .control-plan .cp-rows[data-paired] :is(td,th,th[aria-hidden]) {display:flex;align-items:center;min-width:0}
+  .control-plan .cp-rows[data-paired] td > :is(label,div) {width:100%}
+  .control-plan .cp-rows[data-paired] :is(tr:nth-child(even) td:first-child,th:nth-child(3)) {border-left:1px solid var(--ff-border)}
+}
+@media(max-width:440px) {
+  .control-plan .cp-options {gap:3px 6px}
+  .control-plan .cp-options fieldset {gap:4px}
+  .control-plan .cp-fields {flex-wrap:wrap}
+  .control-plan .cp-fields label {flex:1 0 100%}
+  .control-plan .cp-fields .cp-path {max-width:100%}
+  .control-plan .cp-rows label {white-space:normal}
+  .control-plan .cp-rows th label {flex-wrap:wrap}
+}

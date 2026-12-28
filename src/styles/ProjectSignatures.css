@@ -1,0 +1,180 @@
+.workbench-file-actions > .ff-signature {
+  min-width: 24px;
+  justify-content: center;
+}
+.workbench.hosted .workbench-titlebar .workbench-file-actions > button.ff-signature svg {
+  display: block;
+}
+.workbench.hosted .workbench-titlebar .workbench-file-actions > button.ff-signature[data-signed="true"] {
+  color: #78e8dc;
+}
+.project-signatures {
+  width: min(680px, 96vw);
+  max-width: none;
+  max-height: 94vh;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  padding: 0;
+  background: white;
+  font: 12px/1.4 var(--ff-font);
+  color: var(--ff-text);
+  box-shadow: 0 9px 32px #172f482f;
+}
+.project-signatures::backdrop {
+  background: #10273c38;
+}
+.project-signatures :is(header, footer, .ps-filters, .ps-action) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 9px;
+}
+.project-signatures :is(header, footer, .ps-filters) {
+  background: var(--ff-header);
+}
+.project-signatures :is(footer, .ps-action) {
+  justify-content: flex-end;
+}
+.project-signatures header button {
+  margin-left: auto;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 3px;
+  display: flex;
+}
+.project-signatures header button:hover {
+  background: var(--ff-hover);
+}
+.project-signatures fieldset {
+  margin: 0;
+  padding: 9px 9px 1px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 5px 10px;
+  border: 0;
+}
+.project-signatures label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.project-signatures :is(select, input) {
+  min-width: 0;
+  flex: 1;
+  height: 25px;
+  border: 1px solid var(--ff-border);
+  padding: 2px 5px;
+  color: inherit;
+  font: inherit;
+  background: white;
+  border-radius: var(--ff-radius);
+}
+.project-signatures .ps-note {
+  grid-column: 1/-1;
+}
+.project-signatures .button {
+  font-size: 12px;
+  min-height: 24px;
+}
+.project-signatures p {
+  margin: 3px 9px;
+  color: #46617c;
+}
+.project-signatures p[role] {
+  margin-bottom: 8px;
+  color: #00776f;
+}
+.project-signatures p[role="alert"] {
+  color: #963510;
+}
+.project-signatures .button.primary {
+  background: #00796f;
+  border-color: #00796f;
+  color: white;
+}
+.project-signatures .button.primary:not(:disabled):hover {
+  background: #00655e;
+}
+.project-signatures .ps-list :is(td, th) {
+  font-size: 12px;
+  color: #203e56;
+}
+.project-signatures .ps-list tr[data-match="false"] td {
+  color: #4c6173;
+}
+@media (max-width: 550px) {
+  .project-signatures .ps-list table {
+    min-width: 0;
+  }
+  .project-signatures .ps-list :is(th, td) {
+    width: auto;
+    font-size: 11px;
+    padding: 4px;
+  }
+  .project-signatures .ps-list :is(th, td):nth-child(4) {
+    display: none;
+  }
+  .project-signatures .ps-list :is(th, td):last-child {
+    width: 31%;
+  }
+}
+.ps-list {
+  min-height: 84px;
+  max-height: 34vh;
+  overflow: auto;
+}
+.ps-list table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  min-width: 610px;
+  text-align: left;
+  font: inherit;
+}
+.ps-list :is(th, td) {
+  padding: 4px 7px;
+  border-bottom: 1px solid #d6dfea;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.ps-list th {
+  position: sticky;
+  top: 0;
+  background: #f2f6f9;
+}
+.ps-list th:first-child {
+  width: 148px;
+}
+.ps-list th:nth-child(2) {
+  width: 90px;
+}
+.ps-list th:last-child {
+  width: 153px;
+}
+.ps-list tr[data-match="false"] {
+  background: #ebeff3;
+  color: #52687a;
+}
+.ps-list summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ps-list code {
+  display: block;
+  user-select: all;
+  white-space: normal;
+}
+.ps-filters strong {
+  flex: 1;
+  white-space: nowrap;
+}
+@media (max-width: 550px) {
+  .project-signatures fieldset {
+    grid-template-columns: 1fr;
+  }
+  .project-signatures .ps-action {
+    flex-wrap: wrap;
+  }
+}

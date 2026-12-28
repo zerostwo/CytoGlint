@@ -1,0 +1,135 @@
+dialog.ff-preferences.file-audit {
+  width: min(948px, 96vw);
+  height: min(560px, 90dvh);
+  font-variant-numeric: tabular-nums;
+}
+dialog.ff-preferences.file-audit[open] {
+  display: flex;
+  flex-direction: column;
+}
+.file-audit > header span {
+  flex: 1;
+  min-width: 0;
+  color: #49657b;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.file-audit .fa-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid var(--rule);
+  background: #f6f9fb;
+  padding: 5px 8px;
+}
+.fa-controls label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 135px;
+}
+.fa-controls select {
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.fa-controls .fa-search {
+  flex: 2 1 146px;
+  min-width: 0;
+}
+.fa-controls :is(input,select,button),
+dialog.file-audit > footer button:not(.fa-close) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b9cbd9;
+  border-radius: 2px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--ink);
+  min-height: 24px;
+  background: white;
+  gap: 4px;
+}
+.fa-controls .fa-query {
+  background: var(--sea);
+  color: white;
+  border-color: var(--sea);
+}
+.file-audit button:enabled { cursor: pointer }
+.file-audit button:disabled { opacity: .5; cursor: default }
+.fa-controls .fa-query:hover, dialog.file-audit > footer .fa-close:hover { background: #005c54 }
+.fa-controls button:not(.fa-query):hover, dialog.file-audit > footer button:not(.fa-close):enabled:hover {
+  background: #e2f1fc;
+  color: #085687;
+}
+.file-audit .fa-scroll {
+  flex: 1;
+  overflow: auto;
+  min-height: 86px;
+  overscroll-behavior: contain;
+}
+.file-audit .fa-scroll table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  color: var(--ink);
+  font: inherit;
+}
+.file-audit .fa-scroll :is(th,td) {
+  border-bottom: 1px solid #e0e9ef;
+  padding: 4px 8px;
+  line-height: 16px;
+  font-size: 12px;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 86px;
+}
+.file-audit .fa-scroll :is(th,td)[data-column=comments] { min-width: 190px }
+.file-audit .fa-scroll :is(th,td)[data-column=action] { min-width: 148px }
+.file-audit .fa-scroll td[data-column=time] { white-space: nowrap }
+.file-audit .fa-scroll th {
+  position: sticky;
+  top: 0;
+  background: #eaf1f6;
+  border-bottom: 1px solid var(--rule);
+  padding: 0;
+}
+.file-audit th button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: #203e57;
+  white-space: nowrap;
+  background: transparent;
+  padding: 4px 8px;
+  border: 0;
+}
+.file-audit th[aria-sort] button, .file-audit th button:hover { color: #005990; background: #dcebf6 }
+.file-audit .fa-scroll tbody tr:hover { background: #f0f8fc }
+.file-audit .fa-scroll td.fa-empty { text-align: center; color: #526c80; padding: 28px 4px }
+dialog.file-audit > footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.file-audit .fa-count { margin-right: auto }
+.file-audit footer nav { display: inline-flex; gap: 6px; align-items: center }
+dialog.file-audit > footer nav button { padding-inline: 4px }
+@media (max-width: 595px) {
+  .file-audit .fa-controls { display: grid; grid-template-columns: 1fr auto auto auto }
+  .fa-controls label { grid-column: span 2 }
+  .file-audit .fa-count { min-width: 48% }
+  dialog.file-audit > footer nav button { min-width: 24px }
+}
+@media (max-width: 365px) {
+  .fa-controls .fa-search { grid-column: 1 / -1 }
+  .fa-controls .fa-query { grid-column: 2 }
+}

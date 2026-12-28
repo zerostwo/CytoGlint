@@ -1,0 +1,138 @@
+/* A fixed row for the active tab. Keep shortcuts on a second row when the
+   workspace is narrow, regardless of which tab happens to be selected. */
+.workbench.hosted[data-tab] .workspace-commands:not([hidden]):has(.ribbon-step) {
+  --command-height:28px;
+  --shortcut-height:26px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto auto;
+  grid-template-rows:var(--command-height);
+  overflow:visible;
+  align-items:center;
+}
+.workbench.hosted[data-density=comfortable] .workspace-commands:not([hidden]):has(.ribbon-step) {
+  --command-height:36px;
+  --shortcut-height:34px;
+}
+/* Container queries must see the entire lane. Measuring the scroller itself
+   makes narrow labels disappear and reappear when the arrows take space. */
+.ribbon-window {display:contents}
+.workbench.hosted .ribbon-window {
+  grid-column:1;
+  grid-row:1;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  height:100%;
+  min-width:0;
+  container-type:inline-size;
+  container-name:plot-ribbon current-plot analysis-strip sample-strip;
+}
+.workbench.hosted.focus-on .ribbon-window {display:none}
+.workbench.hosted[data-tab] .workspace-commands :is(.ff-tools,.workbench-ribbon) {
+  grid-row:1;
+  min-width:0;
+  height:100%;
+  min-height:0;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  overscroll-behavior-x:contain;
+  scroll-padding:6px;
+}
+.workbench.hosted[data-tab] .workspace-commands .ribbon-window > .workbench-ribbon {grid-column:2;container:none}
+.workbench.hosted[data-tab] .workspace-commands:has(.ribbon-step) > .ff-tools {
+  grid-column:3;
+  max-width:68vw;
+  height:100%;
+  justify-content:flex-start;
+  flex-wrap:nowrap;
+  padding-block:0;
+}
+.workbench.hosted[data-tab] .workspace-commands .ff-tools > * {flex-shrink:0}
+.workbench.hosted[data-tab] .workspace-commands .workbench-ribbon :is(.command-strip,.cr-unit,.ribbon-group > div,.pr-main,.pr-tools,.pr-fit-options,.pr-strip,.plot-kind-actions,.plot-menu-overlay-histogram) {
+  flex-wrap:nowrap;
+  flex:none;
+  min-width:max-content;
+}
+.workbench.hosted[data-tab] .workspace-commands .workbench-ribbon .sample-strip {max-width:none}
+.workbench.hosted[data-tab] .workspace-commands .workbench-ribbon .pr-strip {display:flex}
+.workbench.hosted[data-tab] .workspace-commands .workbench-ribbon .pr-strip :is(.pr-main,.pr-axis,.pr-range,.pr-name) {
+  flex:none;
+  min-width:0;
+}
+.workbench.hosted[data-tab] .workspace-commands .pr-main {width:460px;padding-left:0}
+.workbench.hosted[data-tab] .workspace-commands .pr-axis {width:370px}
+.workbench.hosted[data-tab] .workspace-commands .pr-axis .pr-range {width:166px}
+.workbench.hosted[data-tab] .workspace-commands .workbench-ribbon .pr-main .pr-name {flex:1;min-width:85px}
+.workbench.hosted[data-tab] .workspace-commands .workbench-ribbon .pr-main .pr-name:has(button) {min-width:116px}
+.workbench.hosted[data-tab] .workspace-commands .pr-main .pr-title-toggle {margin-left:0}
+.workbench.hosted[data-tab=plot] .workspace-commands .group-edit {position:static}
+.workbench.hosted .workspace-commands .ribbon-step {
+  grid-column:1;
+  grid-row:1;
+  align-self:stretch;
+  width:20px;
+  padding:0;
+  color:var(--ff-text);
+  background:var(--ff-header);
+  border:none;
+  border-inline:1px solid var(--ff-border);
+  cursor:pointer;
+}
+.workbench.hosted .ribbon-step[hidden] {display:none}
+.workbench.hosted .workspace-commands .ribbon-step:disabled {cursor:default;color:#a8b7c4}
+.workbench.hosted .workspace-commands .ribbon-step:enabled:hover {background:var(--ff-hover)}
+.workbench.hosted .ribbon-step svg {vertical-align:middle}
+.workbench.hosted .workspace-commands .ribbon-step[data-side=right] {grid-column:3}
+.workbench.hosted .workspace-commands .ribbon-step[data-lane=shortcuts] {grid-column:2}
+.workbench.hosted .workspace-commands .ribbon-step[data-lane=shortcuts][data-side=right] {grid-column:4}
+
+@media(max-width:1279px) {
+  .workbench.hosted[data-tab] .workspace-commands:not([hidden]):has(.ribbon-step) {
+    grid-template-rows:var(--command-height) var(--shortcut-height);
+    grid-template-columns:20px minmax(0,1fr) 20px;
+  }
+  .workbench.hosted[data-tab] .workspace-commands:has(.ribbon-step) > .ff-tools {
+    grid-column:2;
+    grid-row:2;
+    width:100%;
+    max-width:none;
+    border-top:1px solid var(--ff-border);
+  }
+  .workbench.hosted[data-tab] .workspace-commands .ribbon-window,
+  .workbench.hosted[data-tab] .workspace-commands:not(:has([data-lane=shortcuts]:not([hidden]))) > .ff-tools {
+    grid-column:1/-1;
+  }
+  .workbench.hosted .workspace-commands .ribbon-step[data-lane=shortcuts] {grid-column:1;grid-row:2}
+  .workbench.hosted .workspace-commands .ribbon-step[data-lane=shortcuts][data-side=right] {grid-column:3}
+  .workbench.hosted.focus-on .workspace-commands:not([hidden]):has(.ribbon-step) {grid-template-rows:0 var(--shortcut-height)}
+}
+.workbench.hosted[data-tab=plot] .quick-population .quick-parent,
+.workbench.hosted[data-tab=gates] .quick-population :is(.gate-quick-select,.gate-quick-group) {
+  visibility:hidden;
+  order:-1;
+}
+.ribbon-warning.pr-warning {
+  position:fixed;
+  max-width:min(240px,95vw);
+  border:1px solid #dfb07c;
+  padding:3px 5px;
+  background:#fff5db;
+  color:#702409;
+  font:11px/1.4 var(--ff-font,Arial,sans-serif);
+  z-index:60;
+  pointer-events:none;
+}
+
+/* At laptop widths fit the two axes together. Keep both limit fields
+   readable and let long channel names use their existing title. */
+@container current-plot (width < 1410px) {
+  .workbench.hosted[data-tab] .workspace-commands .pr-main {width:410px}
+  .workbench.hosted[data-tab] .workspace-commands .pr-axis {width:316px}
+  .workbench.hosted[data-tab] .workspace-commands .pr-axis .pr-range {width:156px}
+}
+@media(min-width:1280px) and (max-width:1780px) {
+  .workbench.hosted[data-tab=plot] .workspace-commands .ff-tools button[aria-controls=experiment-manager] {
+    font-size:0; gap:0; width:26px; min-width:26px; justify-content:center;
+  }
+}

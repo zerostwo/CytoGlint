@@ -1,0 +1,8 @@
+.bt-dialog .bt-tools button.bt-options {
+  width: 25px;
+  padding-inline: 0;
+  justify-content: center;
+}
+dialog.ff-preferences.ff-format-dialog.bt-options {
+  width: min(612px, 96vw);
+}

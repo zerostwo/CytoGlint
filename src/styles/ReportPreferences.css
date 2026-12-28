@@ -1,0 +1,78 @@
+.ff-preferences .report-preferences {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  min-height: 0;
+  font: 12px/1.35 var(--ff-font);
+  color: var(--ff-text);
+}
+.report-preferences .rp-target,
+.report-preferences .rp-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px 8px;
+}
+.report-preferences .rp-target strong {
+  margin-right: auto;
+  color: var(--sea);
+}
+.report-preferences .rp-actions {
+  border-top: 1px solid var(--ff-border);
+}
+.report-preferences .rp-reset { margin-left: auto; }
+.report-preferences button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--ff-row);
+  padding: 2px 7px;
+  font: inherit;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  color: var(--ff-text);
+  background: white;
+  cursor: pointer;
+}
+.report-preferences .rp-target button[aria-pressed="true"] {
+  background: #d8f0eb;
+  border-color: #92c9c1;
+  color: #00655c;
+  font-weight: 600;
+}
+.report-preferences button:enabled:hover { background: var(--ff-hover); }
+.report-preferences .report-options.report-actions { display: block; padding: 0; }
+.report-preferences .ro-toolbar { border-top: 1px solid var(--ff-border); }
+.report-preferences .report-options .sr-rules.report-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(144px,100%),1fr));
+  gap: 2px 6px;
+}
+.report-preferences .sr-rules :is(section,.file-table-options) { grid-column: 1/-1; }
+.ff-preferences .report-preferences .report-options label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-start;
+  font: inherit;
+  min-width: 0;
+  padding-block: 0;
+}
+.ff-preferences .report-preferences label input[type=checkbox] {
+  flex: none;
+  accent-color: var(--sea);
+  width: 13px;
+  height: 13px;
+}
+.ff-preferences .report-preferences .ro-fields b { width: 100%; }
+.report-preferences .ro-fields + .ro-fields {
+  border-top: 1px solid var(--ff-border);
+  padding-top: 4px;
+}
+.report-preferences .report-options .ro-bulk { margin-left: 0; }
+.ff-preferences .report-preferences .rs-search input[type=search] { max-width: 115px; }
+.ff-preferences .report-preferences .rs-rows label { padding-inline: 5px; }
+.ff-preferences .report-preferences .ro-selection .rs-rows { max-height: min(260px,32dvh); }
+.report-preferences [role=alert] { color: #a2332b; padding: 0 8px 6px; }

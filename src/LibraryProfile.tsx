@@ -1,0 +1,11 @@
+import { formatAxisTick } from "./axis-ticks";
+import { measurement } from "./NumericReadout";
+import {useI18n} from './i18n';
+import type {LibrarySpectrum} from './spectral-library-types';
+const colors=['#2563eb','#b45309','#7c3aed','#059669','#be123c','#0891b2'];
+export default function LibraryProfile({detectors,spectra,background,title}:{detectors:string[];spectra:LibrarySpectrum[];background?:number[];title?:string}){
+ const {t}=useI18n();const width=700,height=210,pad=38;
+ const values=spectra.flatMap(spectrum=>spectrum.values).filter(Number.isFinite),low=Math.min(0,...values),high=Math.max(1,...values);
+ const x=(index:number)=>pad+index*(width-pad*2)/Math.max(1,detectors.length-1),y=(value:number)=>height-pad-(value-low)/(high-low)*(height-pad*2);
+ return <section className="library-profile" aria-label={title??t('library.profile')}><h4>{title??t('library.profile')}</h4>{spectra.length>0&&<svg role="img" aria-label={t('library.profile')} viewBox={`0 0 ${width} ${height}`}><line x1={pad} y1={y(0)} x2={width-pad} y2={y(0)} stroke="#cbd5e1"/><text x="2" y="18" fontSize="11">{formatAxisTick(high, 3)}</text><text x="2" y={height-pad} fontSize="11">{formatAxisTick(low, 3)}</text>{spectra.map((spectrum,index)=><polyline key={spectrum.source.name} fill="none" stroke={colors[index%colors.length]} strokeWidth="2" points={spectrum.values.map((value,i)=>`${x(i)},${y(value)}`).join(' ')}/>)}{detectors.map((name,index)=><text key={name} x={x(index)} y={height-12} textAnchor="middle" fontSize="10">{name}</text>)}</svg>}<div className="library-legend">{spectra.map((spectrum,index)=><span key={spectrum.source.name} style={{color:colors[index%colors.length]}}>{spectrum.source.name}</span>)}</div><div className="matrix-table-scroll"><table className="specimen-table"><thead><tr><th>{t('specimen.detectors')}</th>{spectra.map(spectrum=><th key={spectrum.source.name}>{spectrum.source.name}</th>)}{background&&<th>{t('library.background')}</th>}</tr></thead><tbody>{detectors.map((name,index)=><tr key={name}><th>{name}</th>{spectra.map(spectrum=><td key={spectrum.source.name}>{measurement(spectrum.values[index])}</td>)}{background&&<td>{measurement(background[index])}</td>}</tr>)}</tbody></table></div></section>;
+}

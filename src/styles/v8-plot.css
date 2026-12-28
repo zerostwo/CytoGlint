@@ -1,0 +1,349 @@
+/* Shared palette only. The worksheet and compensation grid keep their own geometry. */
+.workbench.hosted.ff-studio {
+  --ff-rail-track: #dce3eb;
+  --ff-rail-thumb: #648aaa;
+  --ff-rail-active: #0765c7;
+}
+.workbench.hosted.ff-studio[data-theme=dark] {
+  --ff-rail-track: #455566;
+  --ff-rail-thumb: #8fb2d2;
+  --ff-rail-active: #24466a;
+}
+
+/* The worksheet owns the frame. Do not apply the compact controls to report
+   previews, compensation dialogs, thumbnails or the desktop client. */
+.workbench.hosted.ff-studio .plots-grid > .plot-tile {
+  --tile-paper: #fff;
+  background: var(--tile-paper);
+  color: var(--ff-ink);
+  border: 1px solid var(--ff-hair);
+  box-shadow: 0 1px 2px #17253615;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.workbench.hosted.ff-studio[data-theme=dark] .plots-grid > .plot-tile {
+  --tile-paper: #22272e;
+}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile.active {
+  border-color: var(--ff-blue);
+  outline: 1px solid var(--ff-blue);
+  outline-offset: 0;
+  box-shadow: none;
+}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile .plot-titlebar {
+  display: flex;
+  align-items: center;
+  container: plot-header / inline-size;
+  height: var(--ff-bar);
+  min-height: 0;
+  flex: 0 0 var(--ff-bar);
+  padding: 0 3px 0 5px;
+  gap: 2px;
+  background: var(--ff-chrome);
+  color: var(--ff-ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--ff-hair) 62%, var(--ff-paper));
+}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile.active .plot-titlebar {
+  background: var(--ff-active) !important;
+  color: var(--ff-blue);
+  border-color: color-mix(in srgb, var(--ff-blue) 20%, var(--ff-paper));
+}
+.workbench.hosted.ff-studio .plots-grid .plot-titlebar .plot-focus {
+  flex: 1 1 0;
+  min-width: 0;
+  font: 600 12.5px/18px var(--ff-font);
+  color: inherit;
+  padding: 0;
+  gap: 6px;
+}
+.ff-studio .plots-grid .plot-titlebar .plot-focus strong {
+  flex: 0 1 auto;
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ff-studio .plots-grid .plot-titlebar .plot-focus small { display: none; }
+@container plot-header (width < 210px) {
+  .workbench.hosted.ff-studio .plots-grid .plot-titlebar .plot-focus {
+    gap: 2px;
+    font-size: 11.5px;
+  }
+}
+.ff-studio .plots-grid .plot-titlebar .plot-focus .plot-glyph { flex: none; width: 15px; height: 15px; }
+.workbench.hosted.ff-studio .plots-grid .plot-titlebar :is(.icon-button, .plot-grip) {
+  color: var(--ff-muted);
+  height: 20px;
+  width: 19px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 3px;
+}
+.workbench.hosted.ff-studio .plots-grid .plot-titlebar .plot-grip { width: 12px; }
+.ff-studio .plots-grid .plot-titlebar .icon-button:enabled:hover,
+.ff-studio .plots-grid .plot-titlebar .plot-grip:hover {
+  color: var(--ff-blue);
+  background: var(--ff-paper);
+}
+.ff-studio .plots-grid .plot-titlebar .destructive:enabled:hover {
+  background: #e54c4c25;
+  color: #cc4242;
+}
+@media (hover: hover) {
+  .ff-studio .plots-grid .plot-titlebar:not(:hover,:focus-within)
+    :is(.plot-grip,.icon-button:not(.destructive,[aria-expanded=true])) { opacity: 0; }
+  .ff-studio .plots-grid > .plot-tile:not(:hover,:focus-within) > .ps-grid:not(.expanded) .ps-toggle {
+    opacity: 0;
+  }
+}
+.ff-studio .plots-grid > .plot-tile > .ps-grid:not(.expanded) .ps-toggle {
+  background: var(--ff-chrome);
+  border-color: var(--ff-hair);
+  color: var(--ff-muted);
+}
+.workbench.hosted.ff-studio .plots-grid .plot-tile .plot-population {
+  padding: 0 5px;
+  min-height: 0;
+  flex: 0 0 16px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 10.5px;
+  color: var(--ff-muted);
+  background: var(--tile-paper);
+  border: 0;
+}
+.ff-studio .plots-grid .plot-population strong { color: var(--ff-ink); }
+.ff-studio:not(.tile-zoom) .plots-grid .plot-tile .plot-tile-footer:not(:has(>span:nth-child(3))) { display: none; }
+.workbench.hosted.ff-studio .plots-grid .plot-tile .plot-tile-footer {
+  background: var(--ff-chrome);
+  color: var(--ff-muted);
+  border-color: var(--ff-hair);
+}
+.ff-studio .plots-grid .plot-tile :is(.plot-tile-canvas, .quick-plot-wrap, .quick-plot-content, .plot-canvas-host) {
+  background: var(--tile-paper);
+}
+.ff-studio .plots-grid .axis-controls .axis-caption strong { font-weight: 400; }
+.ff-studio .plots-grid .plot-axis .axis-caption :is(svg,small) { color: var(--ff-muted); }
+.ff-studio .plots-grid .plot-axis:is(:hover,:focus-visible) .axis-caption {
+  background: var(--ff-active);
+  color: var(--ff-blue);
+}
+@media (hover:hover) {
+  .ff-studio .plots-grid .plot-axis:not(:hover,:focus-visible,:active) :is(.axis-limit, .axis-caption small) { opacity: 0; }
+}
+
+/* Use the canvas background: a custom light fill can stay light even in
+   a dark workspace. Keep handles legible when the pointer leaves the rail. */
+.ff-studio .plots-grid .plot-frame[data-dark-canvas] {
+  & .plot-axis .axis-limit { color: #8ad8cd; }
+  & .axis-controls .axis-below-zero { color: #ffc567; }
+  & .axis-controls .axis-below-zero:is(:hover, :focus-visible, [data-active]) { color: #ffe7aa; }
+  & .axis-tip-value, & .axis-below-zero > span {
+    background: var(--ff-chrome);
+    color: var(--ff-ink);
+    border-color: var(--ff-hair);
+  }
+}
+.ff-studio[data-theme=dark] .plots-grid .plot-frame:not([data-dark-canvas]) .axis-caption {
+  background-color: transparent;
+}
+
+/* Retain the measured bounds and full input targets. The narrower visible
+   rails and thumbs are purely decorative. Step, drag and typing stay live. */
+.workbench.hosted.ff-studio .plots-grid .plot-tile .quick-dock > .quick-strip {
+  color: var(--ff-muted);
+  & .quick-slider .quick-slider-control { background: none; }
+  & .quick-readout, & button.quick-step[data-held]:enabled {
+    color: white;
+    background: var(--ff-rail-active);
+    box-shadow: inset 0 0 0 1px var(--ff-blue);
+  }
+  & .quick-step:enabled:hover, & .quick-step:focus-visible {
+    background: var(--ff-active);
+    color: var(--ff-blue);
+  }
+  & :is(.quick-step,.quick-track):focus-visible { outline-color: var(--ff-blue); }
+  & .quick-slider .quick-track { background: none; border: 0; }
+  & .quick-slider .quick-track-line { background: var(--ff-rail-track); border-radius: 2px; }
+  & .horizontal .quick-track-line { height: 3px; width: auto; inset: 3px -7px; }
+  & .vertical .quick-track-line { width: 3px; height: auto; inset: -7px 4px; }
+  & .quick-slider .quick-thumb {
+    border: 0;
+    background: var(--ff-rail-thumb);
+    border-radius: 2px;
+    box-shadow: none;
+  }
+  & .horizontal .quick-thumb { width: 15px; height: 6px; }
+  & .vertical .quick-thumb { width: 6px; height: 15px; }
+  & .quick-track:is(:hover,:focus-visible,.dragging) .quick-thumb { background: var(--ff-blue); }
+  & .quick-step, & .quick-history button, & .quick-preview-status:not(.pending,[data-warning=true]) { color: var(--ff-muted); }
+  & .quick-number { background: var(--ff-chrome); color: var(--ff-muted); }
+  & .quick-number > b { color: var(--ff-blue); }
+  & .quick-number .ff-number input:not([aria-invalid=true]) { color: var(--ff-ink); }
+  & .quick-number .ff-number input:enabled:is(:hover,:focus) { background: var(--ff-paper); }
+  /* Keep the endpoints discoverable before the pointer reaches the rail. */
+  & .quick-step:enabled:not([aria-disabled=true]) { opacity: 1; }
+  & .quick-preview-status button.quick-compare[aria-expanded=true] {
+    background: var(--ff-active);
+    color: var(--ff-ink);
+  }
+}
+
+/* Keep the population and count visible even when quick controls are off.
+   The 16px strip shares their row in QuickCompensation.css. Its measured
+   width reserves horizontal space, so the title, axes and canvas stay put. */
+.ff-studio .plots-grid .plot-tile .quick-strip .quick-confirm {
+  color: var(--ff-ink);
+}
+
+.ff-studio .plot-axis-menu.ff-axis-matrix {
+  width: 252px;
+  padding: 0;
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border: 1px solid var(--ff-hair);
+  border-radius: 6px;
+  box-shadow: 0 4px 18px #061a3330;
+  font: 11.5px/1.15 var(--ff-font);
+}
+.ff-studio .ff-axis-matrix > header {
+  margin: 0;
+  padding: 0 4px 0 9px;
+  height: 27px;
+  gap: 4px;
+  background: var(--ff-paper);
+  border-bottom: 1px solid var(--ff-hair);
+}
+.ff-studio .ff-axis-matrix > header b { color: var(--ff-ink); font-weight: 600; }
+.ff-studio .ff-axis-matrix > header strong {
+  min-width: 0;
+  color: var(--ff-blue);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ff-studio .ff-axis-matrix button {
+  padding: 0 4px;
+  height: 20px;
+  min-height: 0;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  border-radius: 3px;
+}
+.ff-studio .ff-axis-matrix button:enabled:hover { background: var(--ff-active); color: var(--ff-blue); }
+.ff-studio .ff-axis-matrix button:focus-visible { outline: 1px solid var(--ff-blue); outline-offset: -1px; }
+.ff-studio .ff-axis-picker input[type=search] {
+  width: calc(100% - 10px);
+  margin: 4px 5px;
+  padding: 2px 5px;
+  background: var(--ff-chrome);
+  border: 1px solid var(--ff-hair);
+  border-radius: 3px;
+  color: var(--ff-ink);
+  font: inherit;
+}
+.ff-studio .ff-axis-picker .ff-channel-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(55dvh, 320px);
+  padding-bottom: 3px;
+}
+.ff-studio .ff-channel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px 26px 26px;
+  gap: 1px;
+  padding-inline: 4px;
+  align-items: center;
+  min-height: 21px;
+}
+.ff-studio .ff-channel-row .ff-param {
+  display: grid;
+  grid-template-columns: 73px minmax(0, 1fr);
+  gap: 3px;
+  align-items: center;
+  padding-inline: 5px;
+  justify-items: start;
+  text-align: left;
+}
+.ff-studio .ff-channel-row .ff-param span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ff-studio .ff-channel-row .ff-param span + span { color: var(--ff-muted); }
+.ff-studio .ff-channel-row .ff-param i {
+  display: inline-block;
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  vertical-align: -1px;
+  margin-right: 6px;
+}
+.ff-studio .ff-channel-row.ff-channel-columns {
+  background: var(--ff-chrome);
+  color: var(--ff-muted);
+  font-size: 11px;
+  border-bottom: 1px solid var(--ff-hair);
+}
+.ff-studio .ff-channel-columns > span:last-child { grid-column: 2/-1; text-align: center; }
+.ff-studio .ff-channel-list .ff-channel-row:hover { background: var(--ff-chrome); }
+.ff-studio .ff-channel-list .ff-channel-row[data-selected=true] {
+  background: color-mix(in srgb,var(--ff-active) 53%,var(--ff-paper));
+}
+.ff-studio .ff-channel-row[data-selected=true] .ff-param { color: var(--ff-blue); font-weight: 600; }
+.ff-studio .ff-channel-row button[data-parameter=count] { grid-column: 1/-1; justify-content: start; }
+.ff-studio .ff-channel-list .ff-channel-row button[aria-pressed=true] {
+  color: #fff;
+  font-weight: 600;
+  background: #0874d7;
+}
+.ff-studio .ff-axis-matrix .ff-channel-row button[aria-pressed=true] span { color: inherit; }
+.ff-studio .ff-channel-list p { padding: 0 9px; color: var(--ff-muted); }
+
+/* In very narrow compensation rows the live numbers own the available
+   space. The complete event count remains in the title and accessibility text. */
+@container quick-population (width < 65px) {
+  .ff-studio .plots-grid[data-small] .plot-population:not(:has(.workspace-layer-tools,.recent-events)) > span:last-child {
+    clip-path: inset(50%);
+  }
+}
+
+/* Keep the native disabled state and worker lock throughout an edit. Only
+   the edited tile shows sustained progress, without changing its geometry. */
+.workbench.hosted.ff-studio [data-plot-wait]:disabled {
+  opacity: 1 !important;
+  cursor: progress !important;
+}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile[aria-busy=true] {
+  cursor: progress;
+}
+.workbench.hosted.ff-studio .plots-grid > .plot-tile[aria-busy=true] .plot-titlebar {
+  animation: ff-plot-progress 100ms ease 200ms forwards;
+}
+@keyframes ff-plot-progress {
+  to { box-shadow: inset 0 -2px var(--ff-blue); }
+}
+
+/* The 174 worksheet keeps its population row at every zoom. Match the
+   15px controls in that row on narrow tiles and reserve at least 98px
+   for the square data area at 33% with the default font. */
+.workbench.hosted.ff-studio .plots-grid[data-small] > .plot-tile {
+  & .plot-titlebar {
+    height: 18px;
+    flex-basis: 18px;
+  }
+  & .plot-titlebar :is(.icon-button, .plot-grip) {
+    height: 17px;
+  }
+  & .plot-population, & .plot-tile-canvas .quick-dock > .quick-strip {
+    height: 15px;
+    line-height: 15px;
+  }
+  & .plot-population { flex-basis: 15px; }
+}

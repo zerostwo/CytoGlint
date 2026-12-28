@@ -1,0 +1,25 @@
+.native-copied-source-table { margin-block: 1rem; }
+.native-copied-source-table h4 { margin-block: .5rem; }
+.copied-source-tabs { display: flex; gap: .3rem; margin-block: .65rem; border-bottom: 1px solid var(--border, #d1d5db); }
+.copied-source-tabs button { border-radius: .4rem .4rem 0 0; padding: .5rem .75rem; }
+.copied-source-tabs [aria-selected="true"] { background: var(--accent, #2364aa); color: white; }
+.copied-source-table { border-collapse: collapse; min-width: 100%; font-size: .82rem; }
+.copied-source-table > thead > tr > th { white-space: nowrap; }
+.copied-source-table > thead > tr > th, .copied-source-table > tbody > tr > td, .copied-source-table > tbody > tr > th { padding: .55rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border, #d1d5db); }
+.copied-source-table > tbody > tr[data-source-selected="true"] { background: color-mix(in srgb, var(--accent, #2364aa) 6%, transparent); }
+.copied-source-table th small { display: block; font-weight: normal; margin-top: .2rem; }
+.copied-source-reason { display: block; min-width: 10rem; max-width: 22rem; }
+.copied-source-inspector summary { cursor: pointer; white-space: nowrap; }
+.copied-source-inspector[open] { min-width: 18rem; max-width: 32rem; }
+.copied-source-inspector table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+.copied-source-inspector th, .copied-source-inspector td { padding: .3rem; text-align: left; border-bottom: 1px solid var(--border, #d1d5db); overflow-wrap: anywhere; }
+.copied-source-inspector td { font-variant-numeric: tabular-nums; }
+.copied-source-curve h5 { font-size: .8rem; margin: .75rem 0 .25rem; }
+.copied-source-curve svg { width: 100%; max-width: 24rem; height: 6rem; }
+.copied-source-curve polyline { fill: none; stroke: var(--accent, #2364aa); stroke-width: 1.5; }
+.copied-source-curve circle { fill: var(--accent, #2364aa); }
+.copied-source-zero { stroke: currentColor; opacity: .3; stroke-dasharray: 3 3; }
+
+.copied-source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .5rem; }
+.copied-source-table > tbody > tr[data-row-focused="true"] { outline: 2px solid var(--accent, #2364aa); outline-offset: -2px; }
+.copied-source-table > tbody > tr:focus-visible { outline-width: 3px; }

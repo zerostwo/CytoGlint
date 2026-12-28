@@ -1,0 +1,88 @@
+dialog.ff-package {
+  width: min(490px,94vw);
+  max-height: 88vh;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #bdcedf;
+  border-radius: 8px;
+  color: #18354d;
+  background: white;
+  font: 13px/1.5 var(--ff-font);
+  box-shadow: 0 12px 42px #14325432;
+}
+dialog.ff-package[open] { display:flex; flex-direction:column }
+.ff-package header,.ff-package footer { flex-shrink:0 }
+.ff-package::backdrop { background: #142a4133 }
+.ff-package header { background:#edf5ff; padding: 9px 14px; font-weight:600 }
+.ff-package section { display:grid; grid-template-columns:minmax(0,1fr); overflow:auto; gap: 10px; padding: 14px; overflow-wrap: anywhere }
+.ff-package p { margin:0 }
+.ff-package small { color:#4c647a; font-size:12px }
+.ff-package .ff-package-version, .ff-package footer { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.ff-package summary { color:#11589d; cursor:pointer }
+.ff-package .ff-source-list { min-width:0 }
+.ff-package ul {
+  margin:6px 0 9px; max-height:clamp(140px,41vh,354px); padding:0;
+  overflow:auto; list-style:none; border:1px solid #b4c9df; border-radius:5px;
+}
+.ff-package li { padding:7px 10px; line-height:1.4; font-size:12px }
+.ff-package li + li { border-top:1px solid #b4c9df }
+.ff-package code { display:block; user-select:all; white-space:normal; overflow-wrap:anywhere; word-break:break-all }
+.ff-package li code { margin:4px 0; font:12px/1.45 monospace; max-width:32.25ch; color:#124c7f }
+.ff-package .ff-source-picker { display:inline-flex; position:relative; cursor:pointer; max-width:100% }
+.ff-package .ff-source-picker input[type=file] {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;
+}
+.ff-package .ff-source-picker:focus-within, .ff-package :is(ul,code):focus-visible {
+  outline:2px solid #237ad5; outline-offset:1px;
+}
+.ff-package output { display:block; font-weight:600; margin-top:3px }
+.ff-package [role=alert] { color:#a22824 }
+.ff-package footer { justify-content:flex-end; padding:8px 14px; border-top:1px solid #d9e3ee }
+.ff-package footer span { margin-right:auto }
+.ff-package .ff-package-diagnostic code { display:block; padding:6px 0; font-size:12px }
+.ff-package [role=alert] { background:#fff4eb; border-left:3px solid #cf6328; padding:6px 9px }
+body:has([data-theme=dark]) dialog.ff-package { background:#19293b; color:#f0f5fc; border-color:#49627e }
+body:has([data-theme=dark]) .ff-package header { background:#233c59 }
+body:has([data-theme=dark]) .ff-package :is(summary,li code) { color:#acd5ff }
+body:has([data-theme=dark]) .ff-package small { color:#c1d2e5 }
+body:has([data-theme=dark]) .ff-package :is(ul,li,footer) { border-color:#48617a }
+body:has([data-theme=dark]) .ff-package [role=alert] { color:#ffd8c5; background:#452722 }
+/* The portal inherits body typography, not the workbench button colors. */
+dialog.ff-package .button:not(.primary) { background:#f6faff; color:#123f6a; border:1px solid #a4bedb }
+dialog.ff-package .button:not(.primary):hover { background:#e2efff }
+dialog.ff-package .button.primary { background:#1c58ae; color:white; border-color:#1c58ae }
+body:has([data-theme=dark]) dialog.ff-package .button:not(.primary) {
+  background:#263f5c; color:#eef6ff; border-color:#6386ac;
+}
+body:has([data-theme=dark]) dialog.ff-package .button:not(.primary):hover { background:#315273 }
+
+dialog.ff-package [data-pack-scope] {
+  flex:none; padding:7px 14px; font-size:12px; line-height:1.45;
+  background:var(--ff-head,#ecf4ff); color:var(--ff-ink,#153655);
+  border-top:1px solid var(--ff-hair,#b4c9df); overflow-wrap:anywhere;
+}
+dialog.ff-package [data-pack-scope] [data-warn] { color:#8e380f; font-weight:600 }
+body:has([data-theme=dark]) dialog.ff-package [data-pack-scope] {
+  background:var(--ff-head,#203854); color:var(--ff-ink,#e6f2ff);
+}
+body:has([data-theme=dark]) dialog.ff-package [data-pack-scope] [data-warn] { color:#ffca95 }
+@media (max-height:390px) {
+  dialog.ff-package:has([data-pack-scope]) { display:block; overflow:auto }
+}
+/* Native disabled buttons and the label wrapping the file input must stay
+   legible while a revision is unavailable or a checksum is being computed. */
+dialog.ff-package[open] :is(.button:focus-visible,.ff-source-picker:focus-within) {
+  outline:2px solid var(--ff-focus,#0a579c); outline-offset:2px;
+}
+body:has([data-theme=dark]) dialog.ff-package[open] :is(.button:focus-visible,.ff-source-picker:focus-within) {
+  outline-color:var(--ff-focus,#86c7ff);
+}
+body dialog.ff-package[open] .button:is(:disabled,:has(input:disabled)),
+body:has([data-theme]) dialog.ff-package[open] .button:is(:disabled,:has(input:disabled)) {
+  opacity:1; background:#e6ebf1; color:#516174; border:1px dashed #9aa9b9;
+  -webkit-text-fill-color:currentColor; cursor:not-allowed;
+}
+body:has([data-theme=dark]) dialog.ff-package[open] .button:is(:disabled,:has(input:disabled)) {
+  background:#283749; color:#bac8d8; border-color:#65778b;
+}
+dialog.ff-package[open] .ff-source-picker input:disabled { cursor:not-allowed }

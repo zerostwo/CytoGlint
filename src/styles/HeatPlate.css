@@ -1,0 +1,15 @@
+.bt-dialog .bt-heat-plate [data-current],
+.bt-dialog .bt-heat-plate [data-shared]:hover {
+  stroke: #113d5b;
+  stroke-width: 2;
+}
+.bt-dialog .bt-heat-plate [data-shared]:focus-visible {
+  stroke: #db7600;
+  stroke-width: 2;
+}
+.bt-heat-plate [data-dropping="true"] polygon[data-well] {
+  stroke: #007972;
+  stroke-dasharray: 5 3;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}

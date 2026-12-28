@@ -1,0 +1,134 @@
+.tree-command-dialog.experiment-copy[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(98vw, 510px);
+  max-height: 94dvh;
+  font-variant-numeric: tabular-nums;
+}
+.experiment-copy header strong, .experiment-copy footer button, .experiment-copy label {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.experiment-copy section {
+  padding: 8px 10px 4px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.experiment-copy .copy-origin {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.experiment-copy .copy-origin b,
+.experiment-copy :is(th, td) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.experiment-copy fieldset {
+  border: 1px solid #c1d0dd;
+  padding: 3px 9px 6px;
+  margin: 0;
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+}
+.experiment-copy :is(legend, .copy-hint, .copy-origin span) {
+  color: #516d80;
+  font-size: 11px;
+}
+.experiment-copy label {cursor:pointer}
+.experiment-copy input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: #00776c;
+  margin: 0;
+}
+.experiment-copy .copy-summary {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 7px 0;
+}
+.experiment-copy .copy-summary b { color: #00665d; }
+.experiment-copy .copy-preview { max-height:min(36vh,270px); overflow:auto; border: 1px solid #c1d0dd; }
+.experiment-copy table { color:#19394e; width:100%; table-layout:fixed; border-spacing:0; font-size:11.5px; }
+.experiment-copy :is(th,td) { text-align:left; padding:4px 6px; }
+.experiment-copy th { position:sticky;top:0;color:#345267;font-weight:600;background:#eaf0f6; }
+.experiment-copy th:first-child { width:22%; }
+.experiment-copy th:nth-child(3) { width:29%; }
+.experiment-copy :is(td,th):last-child { width:19%; text-align:right; }
+.experiment-copy tr:nth-child(even) { background:#f4f8fa; }
+.experiment-copy [role="alert"] { color:#913917;overflow-wrap:anywhere; }
+.experiment-copy .copy-wait { padding-block:10px; }
+.experiment-copy footer { flex-wrap:wrap; }
+.experiment-copy footer button.copy-open:enabled { background:#00776c; color:white; border-color:#00776c; }
+.experiment-copy footer button.copy-open:enabled:hover { background:#00665d; }
+.ff-library .ff-library-tools { flex-wrap:wrap; }
+.ff-library .ff-versions article:has(.new-from-version) { flex-wrap:wrap; }
+.ff-library .ff-versions article:has(.new-from-version) > div { flex:1 1 270px; overflow-wrap:anywhere; }
+@media(max-width:520px) {
+  .experiment-copy footer button { padding-inline:5px; }
+  .experiment-copy footer button svg { display:none; }
+  .experiment-copy section { padding-inline:6px; }
+  .experiment-copy :is(th,td) { padding:4px 3px; font-size:11px; }
+  .experiment-copy :is(td,th):last-child { width:26%; }
+  .experiment-copy th { white-space:normal; line-height:1.2; }
+}
+
+.experiment-copy .copy-matrix {
+  background:#edf5fb; color:#25567a; border:1px solid #bad1e2; border-radius:2px;
+  font:inherit; padding:1px 4px; white-space:normal; max-width:100%;
+}
+.experiment-copy .copy-matrix[aria-pressed="true"] { color:#00665d; background:#d8f0ed; border-color:#00776c; }
+.experiment-copy .copy-preview:has(.copy-matrix) :is(th,td) { padding-inline:3px; }
+.experiment-copy .copy-preview:has(.copy-matrix) th:nth-child(3) { width:20%; }
+.experiment-copy .copy-preview:has(.copy-matrix) th:nth-child(4) { width:16%; }
+
+/* The experiment preview is portalled outside the workbench. */
+body:has(.ff-studio,.ff-library-host) > dialog.experiment-copy[open] {
+  background:var(--ff-paper);
+  color:var(--ff-ink);
+  border-color:var(--ff-hair);
+  font:12px/1.3 Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  & :is(header, footer, thead th) {background:var(--ff-head);color:inherit}
+  & :is(.copy-origin small,.copy-origin span,legend,.copy-hint) {color:var(--ff-muted);font-size:11px}
+  & :is(fieldset,.copy-preview,button) {border-color:var(--ff-hair)}
+  & .copy-origin small {margin-left:auto;white-space:nowrap}
+  & .copy-origin b {min-width:0}
+  & .copy-summary {gap:3px 11px}
+  & .copy-summary span {white-space:nowrap}
+  & footer {padding:4px 6px}
+  & header strong {min-width:0}
+  & .copy-summary b {color:color-mix(in srgb,var(--ff-blue) 65%,var(--ff-ink))}
+  & :is(th,td) {padding:3px 5px;color:var(--ff-ink);border-color:var(--ff-hair)}
+  & table {color:inherit}
+  & tr:nth-child(even) {background:var(--ff-chrome)}
+  & button {color:inherit;background:var(--ff-chrome);min-height:23px}
+  & header button {background:transparent;border-color:transparent}
+  & button:enabled:hover {background:var(--ff-active);border-color:var(--ff-blue)}
+  & input {accent-color:var(--ff-blue)}
+  & button.copy-open:enabled,
+  &[data-template-mode="export"] button.copy-download:enabled {
+    color:white;background:#096aca;border-color:#096aca;
+    &:hover {background:#0756a3}
+  }
+  &[data-template-mode] {
+    & thead th:first-child {width:34%}
+    & thead th:nth-child(3) {width:21%}
+    & .copy-owner th {
+      position:static;white-space:normal;overflow-wrap:anywhere;
+      background:var(--ff-active);color:var(--ff-ink);text-align:left;width:auto;
+    }
+    & tbody td {white-space:normal;overflow-wrap:anywhere}
+  }
+}
+body:has(:is(.ff-studio,.ff-library-host)[data-theme=dark]) > dialog.experiment-copy[open] {
+  color-scheme:dark;
+  & [role=alert] {color:#ffc781}
+}

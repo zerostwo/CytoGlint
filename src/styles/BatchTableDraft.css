@@ -1,0 +1,51 @@
+.bt-dialog > header > .bt-draft-slot {display: contents}
+.bt-dialog > header .bt-draft {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+  margin-inline-start: 5px;
+  color: inherit;
+  font-size: 12px;
+}
+.bt-dialog > header .bt-draft input,
+.ff-studio > dialog.batch-analysis.bt-dialog[open] > header .bt-draft input {
+  width: 13em;
+  min-width: 0;
+  height: 22px;
+  padding: 1px 5px;
+  color: var(--ff-ink, inherit);
+  background: var(--ff-paper, white);
+  border: 1px solid var(--ff-hair, var(--ff-border));
+  border-radius: 2px;
+  font: inherit;
+}
+.bt-dialog > header .bt-draft input:focus-visible {
+  outline: 1px solid var(--ff-blue, var(--ff-action));
+}
+.bt-dialog > .bt-draft-warning,
+.ff-studio > dialog.batch-analysis.bt-dialog[open] > .bt-draft-warning[role=alert] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  padding: 3px 6px;
+  border-inline-start: 3px solid #ce7b18;
+  background: var(--ff-chrome, white);
+  color: var(--ff-ink, inherit);
+}
+.ff-studio > dialog.bt-dialog[open] > .bt-draft-warning button {
+  flex: none;
+  background: var(--ff-paper);
+  color: var(--ff-ink);
+  border-color: var(--ff-hair);
+}
+.ff-studio > dialog.bt-dialog[open] > .bt-draft-warning button:is(:hover,:focus-visible) {
+  background: var(--ff-active);
+  border-color: var(--ff-blue);
+}
+
+.bt-dialog > header .bt-draft > span {white-space: nowrap}
+@media (max-width: 490px) {
+  .bt-dialog > header:has(.bt-draft) > b {display:none}
+}

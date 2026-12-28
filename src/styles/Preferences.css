@@ -1,0 +1,172 @@
+/* Keep category navigation and confirmation in place while panels scroll. */
+dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
+  display:grid;
+  grid-template-columns: 144px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  width:min(666px,96vw);
+  height:min(490px,93dvh);
+  max-height:93dvh;
+  overflow:hidden;
+  font:12px/1.35 var(--ff-font, Arial, sans-serif);
+  text-align:left;
+}
+dialog.ff-preferences[data-preferences] > :is(header,footer) {
+  grid-column:1/-1;
+  min-width:0;
+  padding:4px 8px;
+}
+dialog.ff-preferences[data-preferences] > footer {
+  grid-row:-2;
+  gap:4px;
+  font-size:11px;
+}
+dialog.ff-preferences[data-preferences] > footer > button:enabled:hover {background:#005f5c}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs {
+  display:flex;
+  flex-flow:column nowrap;
+  background:#f0f5f9;
+  padding:4px;
+  gap:1px;
+  border:0;
+  border-right:1px solid #bccedb;
+  overflow:auto;
+  min-height:0;
+}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button {
+  flex:none;
+  justify-content:flex-start;
+  text-align:left;
+  gap:7px;
+  width:100%;
+  min-height:27px;
+  padding:3px 6px;
+  color:#26445c;
+  font-size:12px;
+  line-height:1.25;
+  border:1px solid transparent;
+  border-radius:2px;
+  background:transparent;
+}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button svg {flex:none}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button:hover {background:#e2edf6}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button[aria-pressed=true] {
+  background:white;
+  font-weight:600;
+  color:#005e5a;
+  border-color:#bbd3dd;
+  box-shadow:inset 3px 0 #00877f;
+}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button:focus-visible {
+  outline:2px solid #006eab;
+  outline-offset:-2px;
+}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs + :is(div,section) {
+  min-height:0;
+  min-width:0;
+  max-height:none;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+dialog.ff-preferences[data-preferences] > .workspace-preferences {padding:7px 12px 6px}
+dialog.ff-preferences[data-preferences] .workspace-preferences > label {
+  min-height:24px;
+  padding-block:1px;
+  gap:6px;
+}
+dialog.ff-preferences[data-preferences] .workspace-preferences h3 {
+  border-top:1px solid #d9e2eb;
+  padding-top:5px;
+  margin-top:6px;
+}
+dialog.ff-preferences[data-preferences] .workspace-preferences :is(select,input[type=text]) {
+  height:23px;
+  padding:1px 4px;
+}
+dialog.ff-preferences[data-preferences] .workspace-preferences input[type=checkbox] {
+  width:14px;
+  height:14px;
+  flex:none;
+  margin:2px 3px;
+}
+dialog.ff-preferences[data-preferences] .pref-icon-style > span,
+.pref-icon-style span[aria-hidden] {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.pref-icon-style span[aria-hidden] {gap:3px; color:#50687c}
+dialog.ff-preferences[data-preferences] .layout-reset {
+  min-height:23px;
+  padding:2px 7px;
+}
+@media (max-width:670px) {
+  dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    height:min(552px,96dvh);
+    max-height:96dvh;
+  }
+  dialog.ff-preferences[data-preferences] > nav.settings-tabs {
+    flex-flow:row wrap;
+    padding:2px 4px;
+    border-right:0;
+    border-bottom:1px solid var(--rule);
+    max-height:28dvh;
+  }
+  dialog.ff-preferences[data-preferences] > nav.settings-tabs > button {
+    flex:auto;
+    min-height:23px;
+    width:auto;
+    padding:2px 5px;
+    justify-content:center;
+    gap:3px;
+  }
+  dialog.ff-preferences[data-preferences] > nav.settings-tabs > button[aria-pressed=true] {
+    box-shadow:inset 0 -2px #00877f;
+  }
+  dialog.ff-preferences[data-preferences] > .workspace-preferences {padding:5px 8px}
+}
+
+/* Traditional toolbar palette. Never style exported SVGs or plot canvases. */
+[data-icons=traditional] :is(.workspace-commands,.plot-editing-toolbar,.ff-library-tools,.settings-tabs,.pref-icon-style,.experiment-panel,.plate-heading,.plot-titlebar)
+  :is(button:enabled:not(.applied),label,.pref-icon-style) > svg.lucide,
+[data-icons=traditional] .pref-icon-style svg.lucide {
+  color:#17619b;
+  stroke-width:2;
+}
+[data-icons=traditional] :is(.workspace-commands,.plot-editing-toolbar,.ff-library-tools,.settings-tabs,.experiment-panel,.plate-heading)
+  button:enabled:not(.applied) > :is(.lucide-table-2,.lucide-grid-3x3,.lucide-calculator,.lucide-activity,.lucide-chart-column,.lucide-check,.lucide-plus,.lucide-file-plus,.lucide-file-down) {
+  color:#007453;
+  fill:#d0ede1;
+}
+[data-icons=traditional] :is(.workspace-commands,.plot-editing-toolbar,.ff-library-tools,.settings-tabs,.experiment-panel,.plate-heading)
+  button:enabled:not(.applied) > :is(.lucide-folder-open,.lucide-folder,.lucide-clipboard-list,.lucide-file-text,.lucide-clipboard-paste,.lucide-clipboard-copy) {
+  color:#90580e;
+  fill:#ffe4a1;
+}
+[data-icons=traditional] :is(.workspace-commands,.plot-editing-toolbar,.ff-library-tools,.experiment-panel,.plate-heading)
+  button:enabled:not(.applied) > :is(.lucide-trash-2,.lucide-eraser,.lucide-trash,.lucide-x) {
+  color:#b5322a;
+  fill:#ffe3da;
+}
+[data-icons=traditional] :is(.workspace-commands,.plot-editing-toolbar,.settings-tabs,.plate-heading)
+  button:enabled:not(.applied) > :is(.lucide-sliders-horizontal,.lucide-table-properties,.lucide-wand-sparkles,.lucide-palette,.lucide-settings) {
+  color:#71439d;
+  fill:#efe1fa;
+}
+[data-icons=traditional] :is(.plot-editing-toolbar,.workspace-commands) button:enabled:is(.applied,.range-icon[aria-pressed=true]) > svg.lucide {
+  color:inherit;
+  fill:none;
+}
+[data-icons=traditional] .plot-glyph {color:#184973}
+[data-icons=traditional] .plot-glyph[data-glyph=scatter] path:last-child {stroke:#086bbc;stroke-width:2.8}
+[data-icons=traditional] .plot-glyph[data-glyph=density] g {color:#008f68}
+[data-icons=traditional] .plot-glyph[data-glyph=density] circle {fill:#cb402a}
+[data-icons=traditional] .plot-glyph[data-glyph=histogram] path:last-child {stroke:#a53d21;fill:#ed9030;fill-opacity:.82}
+[data-icons=traditional] .plot-glyph[data-glyph=contour] ellipse:first-child {stroke:#0a81a6; fill:#c5e9fc}
+[data-icons=traditional] .plot-glyph[data-glyph=contour] ellipse:last-child {stroke:#773c95;fill:#d9aee5}
+[data-icons=traditional] .plot-glyph[data-glyph=spectrum] path:last-child {stroke:#703e92;stroke-width:1.9}
+@media (forced-colors:active) {
+  [data-icons=traditional] :is(.lucide,.plot-glyph) {forced-color-adjust:auto}
+}

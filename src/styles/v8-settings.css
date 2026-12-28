@@ -1,0 +1,617 @@
+.workbench.ff-studio .workbench-brand button.studio-brand .studio-gear {
+  width: 14px;
+  height: 14px;
+  color: var(--ff-muted);
+}
+.workbench.ff-studio .studio-brand:is(:hover,:focus-visible) .studio-gear { color: var(--ff-blue) }
+
+/* Standalone retains a separate Settings button in the file actions. */
+.workbench:not(.hosted) .workbench-file-actions > .ff-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  min-height: 26px;
+  border: 1px solid var(--ff-hair);
+  border-radius: 4px;
+  color: var(--ff-ink);
+  background: var(--ff-paper);
+  font: inherit;
+  cursor: pointer;
+}
+.workbench:not(.hosted) .workbench-file-actions > .ff-settings svg { color: var(--ff-accent) }
+.workbench:not(.hosted) .workbench-file-actions > .ff-settings:hover { background: var(--ff-active) }
+
+/* Preserve the native modal layer and its keyboard isolation in both hosts. */
+dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
+  --settings-width: 166px;
+  --settings-pad: 20px;
+  --ink: var(--ff-ink, #151e2b);
+  --rule: var(--ff-hair, #c1c9d5);
+  --sea: var(--ff-accent);
+  --panel: var(--ff-paper, #fff);
+  --surface: var(--ff-chrome, #f6f8fa);
+  --muted: var(--ff-muted, #56677d);
+  --selection: var(--ff-active, #d9ebff);
+  --ff-text: var(--ink);
+  --ff-border: var(--rule);
+  --ff-header: var(--surface);
+  --ff-hover: var(--selection);
+  --ff-row: 25px;
+  --ff-radius: 4px;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--settings-width) minmax(0, 1fr);
+  grid-template-rows: 40px minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  width: min(864px, 96vw);
+  height: fit-content;
+  max-width: none;
+  max-height: min(674px, 95dvh);
+  min-height: 0;
+  /* Anchor the rail while allowing shorter categories to end at the last control. */
+  margin: max(2.5dvh, 50dvh - 337px) auto auto;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  box-shadow: var(--ff-popup-shadow);
+  background: var(--panel);
+  color: var(--ink);
+  color-scheme: light;
+  font: 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  overflow: hidden;
+}
+dialog.ff-preferences[data-preferences][data-theme=dark][open]:has(> nav.settings-tabs) {
+  color-scheme: dark;
+}
+dialog.ff-preferences[data-preferences]::backdrop { background: #1021394d }
+dialog.ff-preferences[data-preferences] :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--ff-focus);
+  outline-offset: 1px;
+}
+dialog.ff-preferences[data-preferences] :is(button, select, input):disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+dialog.ff-preferences[data-preferences][open] :is(header,footer) > button {
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+dialog.ff-preferences[data-preferences][open] > :is(header, footer) {
+  box-sizing: border-box;
+  padding: 4px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--rule);
+  min-height: 0;
+  height: auto;
+}
+dialog.ff-preferences[data-preferences][open] > header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  border-bottom: 1px solid var(--rule);
+  font: 600 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+.workbench-brand dialog.ff-preferences[data-preferences][open] strong {
+  border-right: 0;
+  margin-right: 0;
+  padding-inline: 0;
+  letter-spacing: normal;
+}
+dialog.ff-preferences[data-preferences][open] > header > strong {
+  grid-column: 2;
+  font: inherit;
+  color: var(--ink);
+}
+dialog.ff-preferences[data-preferences][open][data-icons=standard] > :is(header, nav, .studio-appearance) svg {
+  color: inherit;
+}
+dialog.ff-preferences[data-preferences][open] > header > button:not(.studio-settings-back) {
+  justify-self: end;
+  background: transparent;
+  color: var(--ink);
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 4px;
+}
+dialog.ff-preferences[data-preferences][open] > header > button:not(.studio-settings-back):enabled:hover {
+  background: var(--selection);
+  color: var(--sea);
+}
+dialog.ff-preferences[data-preferences] > header > button.studio-settings-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  justify-self: start;
+  width: auto;
+  height: 25px;
+  font: 400 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--sea);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+dialog.ff-preferences[data-preferences] > header > button.studio-settings-back:enabled:hover {
+  text-decoration: underline;
+}
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs {
+  padding: 8px 6px;
+  background: var(--surface);
+  border-color: var(--rule);
+  gap: 0;
+}
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button {
+  position: relative;
+  gap: 8px;
+  padding: 3px 9px;
+  color: var(--ink);
+  min-height: 31px;
+  border: none;
+  border-radius: 5px;
+  box-shadow: none;
+  font-weight: 400;
+}
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button[aria-pressed=true] {
+  color: var(--sea);
+  background: var(--selection);
+  box-shadow: none;
+  font-weight: 600;
+}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button:is(:nth-last-child(5), [data-table-preferences]) {
+  margin-top: 10px;
+}
+dialog.ff-preferences[data-preferences] > nav.settings-tabs > button:is(:nth-last-child(5), [data-table-preferences])::before {
+  content: "";
+  position: absolute;
+  inset: -6px 8px auto;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
+}
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + :is(div,section) {
+  box-sizing: border-box;
+  padding: 18px var(--settings-pad);
+  scrollbar-gutter: auto;
+  background: var(--panel);
+  color: var(--ink);
+  width: 100%;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+dialog.ff-preferences[data-preferences] > .studio-appearance :is(h2,h3) {
+  font: inherit;
+  color: var(--ink);
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+dialog.ff-preferences[data-preferences] > .studio-appearance h2 {
+  font-size: 15px;
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+dialog.ff-preferences[data-preferences] > .studio-appearance h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+dialog.ff-preferences[data-preferences] > .studio-appearance small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.studio-appearance .studio-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 48%, transparent);
+  padding: 0 0 13px;
+  margin-bottom: 11px;
+}
+.studio-appearance .studio-mode > div {
+  display: inline-flex;
+  padding: 1px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--panel));
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+dialog.ff-preferences[data-preferences] .studio-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  gap: 5px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  border-radius: 4px;
+}
+dialog.ff-preferences[data-preferences] .studio-mode button[aria-pressed=true] {
+  border-color: var(--rule);
+  color: var(--sea);
+  background: var(--panel);
+  font-weight: 600;
+}
+.studio-appearance .studio-palettes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 15px;
+}
+dialog.ff-preferences[data-preferences] .studio-palettes button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  height: 46px;
+  gap: 5px;
+  padding: 6px 9px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  text-align: left;
+}
+dialog.ff-preferences[data-preferences] .studio-palettes button[aria-pressed=true] {
+  border-color: var(--sea);
+  color: var(--sea);
+  background: var(--selection);
+  font-weight: 600;
+}
+dialog.ff-preferences[data-preferences] .studio-appearance button:hover {
+  border-color: var(--sea);
+}
+.studio-appearance i {
+  grid-column: 1 / -1;
+  display: block;
+  height: 7px;
+  border-radius: 1px;
+}
+.studio-appearance .studio-previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.studio-previews > figure {
+  margin: 0;
+  background: #fff;
+  color: #1b2838;
+  border: 1px solid #c1c9d5;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.studio-previews > figure > figcaption {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 26px;
+  padding-inline: 10px;
+  background: #f6f8fa;
+  border-bottom: 1px solid #e3e8ef;
+}
+.studio-previews > figure[data-preview=dark] {
+  background: #22272e;
+  color: #ebeff4;
+  border-color: #454e5b;
+}
+.studio-previews > figure[data-preview=dark] > figcaption {
+  background: #30363f;
+  border-color: #454e5b;
+}
+.studio-previews > figure > canvas {
+  display: block;
+  width: min(100%, 292px);
+  margin: 6px auto 0;
+  height: auto;
+}
+.studio-previews .studio-density-key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: -4px auto 9px;
+  width: min(90%, 300px);
+  font-size: 11px;
+}
+.studio-previews .studio-density-key > i { flex: 1; height: 5px }
+dialog.ff-preferences[data-preferences][open] > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+dialog.ff-preferences[data-preferences][open] > footer > button {
+  display: inline-flex;
+  flex: none;
+  margin: 0 0 0 auto;
+  min-width: 76px;
+  min-height: 30px;
+  height: auto;
+  padding: 5px 16px;
+  font: 600 12px/1.25 var(--ff-font, Arial, sans-serif);
+  background: var(--ff-fill);
+  border-radius: 4px;
+  border: 0;
+  color: white;
+}
+dialog.ff-preferences[data-preferences][open] > footer > button:enabled:hover {
+  background: var(--ff-fill-hover);
+}
+/* Keep each label near the control it edits, even on wide displays. */
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences {
+  --control-width: min(46%, 278px);
+  padding-inline: max(var(--settings-pad), 50% - 298px);
+  scroll-padding-block: 12px min(16dvh, 92px);
+  & > :is(label, .lot-settings-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--control-width);
+    align-items: center;
+    min-height: 32px;
+    gap: 8px;
+    color: var(--ink);
+  }
+  & > label > :is(input[type=text], select) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 26px;
+    border-radius: 4px;
+  }
+  & > label > input[type=checkbox] { justify-self: start; margin-left: 0 }
+  & > label:has(input[type=checkbox]) { cursor: pointer }
+  & > .lot-settings-row {
+    display: flex;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  @media (min-width: 521px) {
+    & > .lot-settings-row > span:first-child { flex: 0 1 calc(100% - var(--control-width) - 6px) }
+    & > .lot-settings-row > button { flex: 1 1 auto; justify-content: center }
+  }
+  & > .lot-settings-row > .al-launch { margin: 0 }
+  & > h3 {
+    margin: 10px 0 5px;
+    padding-top: 10px;
+    border-color: var(--ff-divider);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  & > h3:first-child { border: 0; padding-top: 0; margin-top: 0; font-size: 15px }
+  & > .layout-reset { margin-top: 14px }
+}
+dialog.ff-preferences[data-preferences][open] > :is(div, section, footer) {
+  & :is(fieldset, h3, legend, dt, dd, label, strong) {
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+  & :is(p, small, .ff-number-display) { color: var(--muted) }
+  & :is(input:not([type]),input[type=text],input[type=number],input[type=search],select) {
+    color: var(--ink);
+    border-color: var(--ff-edge);
+    background: var(--panel);
+    border-radius: 3px;
+    font: inherit;
+  }
+  & input:is([type=checkbox],[type=radio]) { accent-color: var(--ff-fill) }
+  & input::placeholder { color: var(--muted); opacity: 1 }
+  & :is(.layout-reset, .lot-settings-row button, .analysis-format, .rp-actions > button, .rp-target > button) {
+    min-height: 30px;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+  & :is(.layout-reset, .lot-settings-row button, .analysis-format, .rp-actions > button, .rp-target > button):enabled:hover {
+    color: var(--sea);
+    background: var(--selection);
+    border-color: var(--sea);
+  }
+  & [role=alert] { color: var(--ff-danger); background: var(--ff-danger-bg); padding: 5px 8px }
+  & [aria-invalid=true] { border-color: var(--ff-danger) }
+}
+dialog.ff-preferences[data-preferences][data-icons=standard] > :is(.workspace-preferences, .analysis-options, .format-editor, .report-preferences) svg {
+  color: var(--sea);
+}
+dialog.ff-preferences[data-preferences][open] > .ff-shortcuts {
+  display: grid;
+  gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 298px), 1fr));
+  & section > strong { font-size: 13px; padding-top: 0 }
+  & section > div { grid-template-columns: 88px 1fr; margin-block: 4px }
+  @media (min-width: 901px) {
+    & section > div { margin-block: 3px }
+  }
+  & kbd { color: var(--ink); background: var(--surface); border-color: var(--rule) }
+}
+dialog.ff-preferences[data-preferences][open] > .analysis-options {
+  gap: 12px;
+  align-items: start;
+  & fieldset { padding: 7px 12px 10px; border-radius: 5px }
+  & legend { font-size: 13px }
+  & label { min-height: 29px }
+  & > button.layout-reset { place-self: start; grid-column: 1/-1; margin: 0 }
+  & .analysis-warning-limit > button { color: var(--sea) }
+  & :is(.analysis-format span, .analysis-title-preview) { color: var(--muted) }
+  & .analysis-title-preview { background: var(--surface); border-color: var(--rule) }
+  &:has(> .new-plot-options) {
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  }
+  &.absolute-options {
+    padding-inline: max(var(--settings-pad), 50% - 270px);
+    @media (min-width: 671px) { align-content: safe center }
+    & fieldset { max-width: none; padding: 12px 16px }
+    & label { min-height: 36px }
+  }
+}
+dialog.ff-preferences[data-preferences][open] > .format-editor,
+body:has(dialog[data-preferences=analysis][open]) > dialog.analysis-format-dialog > .format-editor {
+  & .format-heading { justify-content: flex-end; gap: 6px }
+  & .format-heading > strong { margin-right: auto }
+  & :is(fieldset,.format-objects) { border-radius: 4px; background: var(--panel) }
+  & .fo-cross { background: var(--surface); border-color: var(--rule) }
+  & .format-type-switch input + span { color: var(--ink); background: var(--surface) }
+  & .format-type-switch input:is(:hover,:checked) + span { background: var(--selection); border-color: var(--sea) }
+  & .format-type-switch input:indeterminate + span { background: linear-gradient(135deg,var(--surface) 51%,var(--selection) 52%) }
+  & :is(button,label,legend,select,strong) { color: var(--ink) }
+  & :is(fieldset,select,.fo-switch) { border-color: var(--rule) }
+  & select { background: var(--panel) }
+  & small { color: var(--muted) }
+  & button:enabled:hover, & [data-format-object]:hover { background: var(--surface) }
+  & :is([data-selected=true], .fo-switch[aria-expanded=true], .fo-cross button[aria-pressed=true]) {
+    background: var(--selection);
+    box-shadow: inset 2px 0 var(--sea);
+  }
+  & button.fo-select[aria-pressed=true] { color: var(--sea) }
+  & input[type=color]:not([data-mixed=true]) { background: var(--panel); border-color: var(--ff-edge) }
+}
+dialog.ff-preferences[data-preferences][open] > .table-preferences {
+  & > div { color: var(--muted); margin-bottom: 10px }
+  & th { color: var(--ink); background: var(--surface) }
+  & thead th { top: -18px; background: var(--ff-head) }
+  & tbody tr:focus-within :is(td, th) { background: var(--selection) }
+}
+dialog.ff-preferences[data-preferences][open] > .report-preferences {
+  & :is(.ro-toolbar, .rp-actions, .rp-target) { padding: 5px 0 }
+  & .rp-target { padding-top: 0 }
+  & .ro-toolbar { background: var(--surface); padding-inline: 5px }
+  & .sr-rules label { white-space: normal; overflow-wrap: anywhere }
+  & :is(.rs-search, .rs-rows, .ro-audit-columns) { background: var(--panel) }
+  & .rs-search:focus-within { outline: 2px solid var(--ff-focus) }
+  & .rs-search input:focus-visible { outline: 0 }
+  & .rs-note span { color: light-dark(#8d4800, #ffce8a) }
+  & .report-options .ro-fields b { color: var(--ink) }
+  & button:enabled:hover, & button:is([aria-pressed=true], [aria-selected=true]) {
+    color: var(--sea);
+    background: var(--selection);
+    border-color: var(--rule);
+    box-shadow: none;
+  }
+  & .ro-pages button[aria-pressed=true] { box-shadow: inset 0 -2px var(--sea) }
+}
+/* The two editors opened by Analysis are rendered in body portals. */
+body:has(dialog[data-preferences=analysis][open]) > dialog:is(.analysis-format-dialog,.scale-dialog) {
+  --ink: var(--ff-ink);
+  --sea: var(--ff-accent);
+  --muted: var(--ff-muted);
+  --panel: var(--ff-paper);
+  --rule: var(--ff-hair);
+  --surface: var(--ff-chrome);
+  --selection: var(--ff-active);
+  --ff-text: var(--ink);
+  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--rule);
+  & :is(header, footer, input[type=number], button.secondary, .fo-cross) {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+  & :is(fieldset, legend, label, strong, .scale-criteria, header button) {
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+  & input[type=number] { background: var(--panel); border-color: var(--ff-edge) }
+  & :is(small, input:disabled) { color: var(--muted) }
+  & header button { background: transparent; border-color: transparent }
+  & :is(header, footer) button:enabled:hover { background: var(--selection) }
+  & footer > button:last-child { background: var(--ff-fill); color: white; border-color: transparent }
+  & footer > button:last-child:enabled:hover { background: var(--ff-fill-hover) }
+  & [role=alert] { color: var(--ff-danger) }
+  & input[aria-invalid=true] { border-color: var(--ff-danger) }
+}
+body:has(dialog[data-studio-settings][data-theme=dark][open]) > dialog:is(.analysis-format-dialog,.scale-dialog) {
+  color-scheme: dark;
+}
+@media (max-width: 900px) {
+  dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
+    --settings-width: 156px;
+    --settings-pad: 14px;
+    width: min(864px, 97vw);
+  }
+}
+@media (max-width: 510px), (max-width: 900px) and (max-height: 709px), (max-height: 600px) {
+  dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+@media (max-height: 740px) and (min-width: 671px) {
+  .studio-previews > figure > canvas { width: min(100%, 276px) }
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences { padding-block: 10px }
+}
+@media (max-width: 670px) {
+  dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 36px auto minmax(0, 1fr) auto;
+    --settings-pad: 12px;
+  }
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs {
+    padding: 4px;
+  }
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button {
+    min-height: 30px;
+    gap: 4px;
+    margin-top: 0;
+    padding: 3px 6px;
+  }
+  dialog.ff-preferences[data-preferences] > nav.settings-tabs > button::before { display: none }
+}
+@media (max-width: 520px) {
+  .studio-appearance .studio-previews { grid-template-columns: minmax(0, 1fr) }
+  .studio-appearance .studio-palettes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  dialog.ff-preferences[data-preferences] > header > button.studio-settings-back { font-size: 11px }
+  dialog.ff-preferences[data-preferences][open] > :is(header, footer) { gap: 4px; padding-inline: 8px }
+  dialog.ff-preferences[data-preferences][open] > footer > span { flex: 1; min-width: 0 }
+  dialog.ff-preferences[data-preferences] .format-default-scope { display: flex; flex-wrap: wrap; gap: 3px; align-items: center }
+  dialog.ff-preferences[data-preferences] .studio-appearance h3 { flex-wrap: wrap; gap: 4px }
+  dialog.ff-preferences[data-preferences] > .table-preferences th { white-space: normal }
+  dialog.ff-preferences[data-preferences][open] > .workspace-preferences .lot-settings-row > span:first-child {
+    flex: 1 1 auto;
+    min-width: min-content;
+  }
+  dialog.ff-preferences[data-preferences][open] .lot-settings-row > button { padding-inline: 4px; gap: 3px }
+  dialog.ff-preferences[data-preferences][open] .pref-icon-style > span { flex-wrap: wrap; gap: 3px }
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences label { min-height: 36px }
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences label > select { height: 30px }
+  dialog.ff-preferences[data-preferences] > .analysis-options.absolute-options :is(select,.ff-number) { max-width: 48% }
+}
+
+@media (max-width: 510px) {
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs {
+    display: grid;
+    grid-template-columns: 24% 26% 27% 23%;
+    align-items: stretch;
+  }
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button {
+    min-width: 0;
+    padding-inline: 1px;
+    text-align: center;
+    white-space: normal;
+  }
+}
+@media (pointer: coarse) {
+  dialog.ff-preferences[data-preferences][open] > :is(header,footer) > button,
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button { min-height: 34px }
+}
+@media (forced-colors: active) {
+  dialog.ff-preferences[data-preferences] button[aria-pressed=true] { outline: 1px solid Highlight; outline-offset: -2px }
+  dialog.ff-preferences[data-preferences][open] > footer > button { border: 1px solid ButtonText }
+}

@@ -1,0 +1,17 @@
+.modal.native-source-import{width:min(1180px,96vw);max-width:min(1180px,96vw);max-height:94vh;overflow:auto}
+.native-source-import .modal-heading{align-items:flex-start;gap:1rem}.native-source-import .modal-heading p{max-width:780px;margin:.35rem 0}
+.native-import-filters{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;padding:.75rem 0;border-block:1px solid var(--border,#d6dce5)}
+.native-import-filters label{display:flex;align-items:center;gap:.4rem}.native-import-filters select{max-width:240px}
+.native-import-columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1rem;margin:1rem 0}
+.native-import-columns>section{min-width:0}.native-import-catalog{max-height:49vh;overflow:auto;padding:.2rem .3rem .6rem 0}
+.native-source-import .copied-source-tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--border,#d6dce5);padding-bottom:.4rem}
+.native-source-import .copied-source-tabs button{border:1px solid var(--border,#d6dce5);border-radius:5px;background:var(--surface,#fff);padding:.45rem .7rem;color:inherit;cursor:pointer}
+.native-source-import .copied-source-tabs button[aria-selected="true"]{background:#e8efff;border-color:#6b85cc;color:#24449c}
+.native-import-filters select{border:1px solid var(--border,#d6dce5);border-radius:5px;padding:.3rem;background:var(--surface,#fff);color:inherit}
+.native-import-candidate,.native-import-staged article{padding:.7rem;border:1px solid var(--border,#d6dce5);border-radius:6px;margin:.5rem 0}
+.native-import-candidate>label{display:flex;align-items:center;gap:.5rem}.native-import-candidate p,.native-import-staged p{margin:.4rem 0;overflow-wrap:anywhere}
+.native-import-staged .alert{display:block}.native-import-staged .alert>label{display:flex;align-items:center;gap:.5rem;margin-top:.6rem}
+.native-import-staged{max-height:62vh;overflow:auto}.native-import-staged h3{margin-top:0}.native-import-staged h4{margin:.1rem 0}
+.native-source-import .modal-footer{display:flex;gap:.5rem;align-items:center}.native-source-import .modal-footer>span{margin-right:auto}
+@media(max-width:760px){.native-import-columns{grid-template-columns:1fr}.native-import-catalog,.native-import-staged .alert{display:block}.native-import-staged .alert>label{display:flex;align-items:center;gap:.5rem;margin-top:.6rem}
+.native-import-staged{max-height:38vh}}

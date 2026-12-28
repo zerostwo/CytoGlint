@@ -1,0 +1,50 @@
+dialog.ff-preferences.qc-batch {
+  width:min(800px,96vw);
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.qc-batch[open] {display:flex;flex-direction:column;overflow:hidden}
+.qc-batch > header span {flex:1;font-size:12px;color:#526c80}
+.qc-batch :is(.qcb-top,.qcb-meta) {
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:6px 10px;background:#f6f9fb;color:#44647b
+}
+.qc-batch .qcb-top strong {color:#183b53}
+.qc-batch progress {flex:1;min-width:30px;max-width:42%;height:6px;accent-color:var(--sea)}
+.qc-batch .qcb-top button {display:flex;align-items:center;gap:4px;font:inherit;min-height:22px}
+.qc-batch .qcb-scroll {overflow:auto;min-height:0;max-height:51dvh;border-block:1px solid var(--rule)}
+.qc-batch .qcb-scroll table {width:100%;border-spacing:0;border-collapse:separate;white-space:nowrap;font-size:12px}
+dialog.ff-preferences.qc-batch .qcb-scroll :is(th,td) {font-size:12px;color:#223f57}
+.qc-batch .qcb-scroll thead th {font-weight:600}
+.qc-batch .qcb-scroll tbody th {font-weight:400;background:transparent}
+.qc-batch .qcb-scroll :is(th,td) {padding:4px 7px;border-bottom:1px solid #e4ebf0;text-align:right;line-height:17px}
+.qc-batch .qcb-scroll :is(th,td):nth-child(2) {text-align:left;max-width:220px;text-overflow:ellipsis;overflow:hidden}
+.qc-batch .qcb-scroll tr:last-child td {border-bottom:none}
+.qc-batch .qcb-scroll thead th {position:sticky;top:0;background:#e9f1f6;z-index:1}
+.qc-batch .qcb-scroll tbody tr:hover {background:#f3fafa}
+.qc-batch .qcb-scroll input {accent-color:var(--sea);margin:0;vertical-align:middle}
+.qc-batch .qcb-scroll .qcb-pct {background:linear-gradient(#ffe7bb,#ffe7bb) left center no-repeat}
+.qc-batch .qcb-scroll .qcb-reason {text-align:left;color:#526c80;white-space:normal}
+dialog.ff-preferences.qc-batch .qcb-scroll [data-state="skipped"] .qcb-reason, .qc-batch p[role="alert"] {color:#8c5307}
+.qc-batch p[role="alert"] {margin:4px 10px}
+.qc-batch .qcb-meta label {display:flex;align-items:center;gap:6px}
+.qc-batch .qcb-meta input {width:120px;padding:3px 5px;border-radius:3px;border:1px solid var(--rule);font:inherit}
+.qc-batch .qcb-meta span {margin-left:auto;font-size:11px}
+dialog.qc-batch footer {flex-wrap:wrap;gap:5px}
+dialog.ff-preferences.qc-batch footer button {display:flex;align-items:center;gap:4px;min-height:24px}
+dialog.qc-batch footer button:first-child {margin-right:auto}
+dialog.ff-preferences.qc-batch footer button:not(.qcb-save) {background:white;color:#23465c;border:1px solid var(--rule)}
+dialog.ff-preferences.qc-batch footer button:not(.qcb-save):enabled:hover {background:#dcebf6}
+dialog.ff-preferences.qc-batch button:disabled {cursor:default;opacity:.5}
+@media(max-width:540px){.qc-batch > header span {display:none}.qc-batch > header strong {flex:1}}
+
+dialog.ff-preferences.qcb-picker {width:min(565px,96vw)}
+.qcb-picker .qcb-heading :is(td,th) {background:#eff4f8;padding-block:2px}
+.qcb-picker .qcb-heading button {font:inherit;font-weight:600;padding:0;border:0;background:none;color:#1e5168;cursor:pointer}
+.qcb-picker .qcb-heading button:hover {text-decoration:underline}
+.qcb-picker tbody [aria-current="true"] :is(th,td) {background:#e0f2ef;color:var(--sea)}
+.qcb-picker tbody tr th:nth-child(2) {width:48%}
+.qcb-picker .qcb-scroll tr :first-child:is(th,td) {width:28px;text-align:center}
+.qcb-picker footer span {font-size:11px;color:#486278;margin-right:auto}
+.qc-batch .qcb-top [role=alert] {color:#924700}
+@media(max-width:550px){.qcb-picker footer span {display:none}}

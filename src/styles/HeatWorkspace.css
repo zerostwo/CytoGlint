@@ -1,0 +1,136 @@
+dialog.batch-analysis.bt-dialog[data-heat-tab="true"]:not([data-heat-dock]):has(
+    .hm-windows[data-tiled="true"]
+  ) {
+  width: min(1630px, 97vw);
+}
+dialog.batch-analysis.bt-dialog[data-heat-dock][open] {
+  position: fixed;
+  inset: 66px 6px auto auto;
+  z-index: 135;
+  margin: 0;
+  width: clamp(375px, 43vw, 750px);
+  max-width: calc(100vw - 14px);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog.batch-analysis.bt-dialog[data-heat-dock="left"][open] {
+  left: 6px;
+  right: auto;
+}
+dialog.batch-analysis[data-heat-dock][open] > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  cursor: default;
+}
+.hm-windows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+}
+.hm-windows[data-tiled="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-heat-dock] .hm-windows[data-tiled="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hm-window {
+  min-width: 0;
+  border: 1px solid var(--ff-border);
+  padding: 0 5px;
+  scroll-margin-block: 40px 4px;
+}
+.hm-window[hidden],
+.hm-main[hidden] {
+  display: none;
+}
+.hm-window[data-active="true"] {
+  border-color: var(--ff-action);
+}
+.bt-dialog .hm-caption.bt-tools {
+  padding: 2px 5px;
+  margin: 0 -5px 4px;
+  background: var(--ff-header);
+  min-height: 25px;
+  border-bottom: 1px solid var(--ff-border);
+}
+.hm-window[data-active="true"] .hm-caption {
+  background: #d9efeb;
+}
+.bt-dialog .hm-switch button {
+  display: block;
+  overflow: hidden;
+  max-width: min(170px, 38vw);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bt-dialog .hm-switch button:nth-child(-n + 2) {
+  display: inline-flex;
+  max-width: none;
+}
+.bt-dialog .hm-caption button {
+  padding: 1px 3px;
+  min-height: 21px;
+  background: transparent;
+  border-color: transparent;
+}
+.bt-dialog .hm-caption select {
+  max-width: min(47vw, 200px);
+  height: 22px;
+}
+.hm-edit-actions {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.bt-dialog .bt-heat-controls[data-editing="true"] {
+  padding: 4px;
+  border: 1px solid var(--ff-border);
+  background: #f3f8fa;
+}
+.bt-dialog .bt-heat-controls [data-hidden="true"] {
+  text-decoration: line-through;
+}
+.bt-dialog .hm-window .bt-tools {
+  row-gap: 3px;
+}
+.bt-dialog .hm-window .bt-tools :is(select, input[type="text"], button) {
+  min-width: 0;
+  max-width: min(100%, 202px);
+}
+.bt-dialog .hm-window .bt-tools label {
+  min-width: 0;
+}
+.bt-dialog .hm-window .bt-tools .bt-heat-name {
+  width: min(170px, 38vw);
+  height: 21px;
+  padding: 1px 4px;
+  color: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.bt-dialog .hm-window .bt-tools .bt-heat-name:not(:hover, :focus) {
+  border-color: transparent;
+  background: transparent;
+}
+.bt-heat-name::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+.hm-window .bt-heat + .bt-tools > small:last-child {
+  margin-left: auto;
+}
+@media (max-width: 920px) {
+  .hm-windows[data-tiled="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  dialog.batch-analysis.bt-dialog[data-heat-dock][open] {
+    top: auto;
+    bottom: 6px;
+    max-height: 57dvh;
+  }
+}
