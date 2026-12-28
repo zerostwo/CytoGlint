@@ -428,6 +428,7 @@ class Spaces(unittest.TestCase):
             tubes = self.get(a, uri).json["samples"]
             self.assertEqual([t["well"] for t in tubes], ["A1","A2"])
             for tube in tubes:
+                self.assertEqual((tube["groupId"], tube["group"]), ("11", "Controls"))
                 self.assertEqual(tube["channels"], ["BL1-A", "BL2-A"])
                 self.assertEqual(tube["plots"][0]["name"], "Saved plot")
                 self.assertEqual(tube["gates"][0]["xChannel"], "BL1-A")
@@ -448,6 +449,64 @@ class Spaces(unittest.TestCase):
             self.assertEqual(len({f["path"] for f in files}), 2)
             self.assertEqual(next(f["path"] for f in files if f["id"] == key), "plate.ncf")
             self.assertEqual(path.read_bytes(), raw)
+
+    def test_raw_ncf_preserves_only_verified_grouping_despite_rejected_gates(self):
+        import runpy
+        import sqlite3
+        from contextlib import closing
+
+        c = self.new("raw-groups")
+        other = self.new("raw-groups-other")
+        fixture = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/synthetic-hosted-ncf.py"))
+        path = self.root / "raw-groups.ncf"
+        fixture["create"](path)
+
+        def upload(name):
+            blob = path.read_bytes()
+            meta = dict(name=name, size=len(blob))
+            token = self.post(c, "space/uploads", meta).json["id"]
+            self.post(c, f"space/uploads/{token}/0", blob)
+            key = self.post(c, f"space/finish/{token}", meta).json["id"]
+            return f"ncf-analysis/{key}", "?sha=" + hashlib.sha256(blob).hexdigest()
+
+        with closing(sqlite3.connect(path)) as db, db:
+            # Two distinct source specimens can share the same display name.
+            experiment = fixture["experiment"]()
+            root = experiment.fields["_rootSampleGroup"]
+            first = root.fields["_children"].fields["Collection`1+items"].fields["_items"][0]
+            second = fixture["obj"]("Specimen", **{"SampleGroup+_id": fixture["num"](12),
+                "SampleGroup+_name": "Controls", "SampleGroup+_parent": root})
+            root.fields["_children"].fields["Collection`1+items"] = fixture["seq"](first, second)
+            db.execute("UPDATE ExpDoc SET FldValue=?", (fixture["Writer"]().encode(experiment),))
+            sample = fixture["graph"](2, "Comp-")
+            sample.fields["_logicGates"].fields["List`1+_size"] = fixture["num"](1)
+            db.execute("UPDATE SampleConfig SET GroupID=12, Graph=? WHERE SC_ID=2",
+                       (fixture["Writer"]().encode(sample),))
+            for table in ("SampleData", "SampleDataData"):
+                db.execute(f"UPDATE {table} SET SD_ID=100 WHERE SD_ID=1")
+        uri, query = upload("unsupported-gates.ncf")
+        source = path.read_bytes()
+        self.assertEqual(self.get(other, uri + query).status_code, 404)
+        self.assertEqual(self.get(c, uri + "?sha=stale").status_code, 409)
+        self.assertNotIn("specimens", self.get(c, uri).json)
+        result = self.get(c, uri + query)
+        self.assertEqual(result.status_code, 422)
+        self.assertEqual(result.headers["X-Flow-NCF-Stage"], "gates")
+        self.assertEqual(set(result.json), {"error", "specimens"})
+        self.assertCountEqual(result.json["specimens"], [
+            dict(id="100", sc="1", groupId="11", group="Controls"),
+            dict(id="2", sc="2", groupId="12", group="Controls"),
+        ])
+        self.assertEqual(path.read_bytes(), source)
+
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("DROP TABLE ExpDoc")
+            db.execute("UPDATE SampleConfig SET GroupID=0 WHERE SC_ID=2")
+        uri, query = upload("no-graph.ncf")
+        result = self.get(c, uri + query)
+        self.assertEqual(result.status_code, 422)
+        self.assertEqual(result.headers["X-Flow-NCF-Stage"], "experiment")
+        self.assertEqual(result.json["specimens"], [dict(id="100", sc="1", groupId="11")])
 
     def test_unsupported_ncf_has_safe_diagnostic(self):
         c = self.new("raw-only")

@@ -660,7 +660,14 @@ def ncf_analysis(key):
         if isinstance(exc, ncf_hosted.AnalysisUnavailable):
             reason = str(exc)
         app.logger.info("NCF analysis unavailable at %s", reason)
-        return jsonify(error="NCF analysis unavailable"), 422, {"X-Flow-NCF-Stage": reason}
+        payload = {"error": "NCF analysis unavailable"}
+        if (isinstance(exc, ncf_hosted.AnalysisUnavailable) and exc.specimens
+                and request.args.getlist("sha") == [file["digest"]]):
+            check_source_sha(source(key), required=True)
+            if not active_login(session_id()):
+                abort(401)
+            payload["specimens"] = exc.specimens
+        return jsonify(payload), 422, {"X-Flow-NCF-Stage": reason}
     # Project only the latest metadata onto a copy. The cached snapshot is
     # also used to establish the original identity for server computation.
     with database() as db:

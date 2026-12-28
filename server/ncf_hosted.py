@@ -44,7 +44,32 @@ def verify_sample(path, row):
 
 
 class AnalysisUnavailable(ValueError):
-    pass
+    def __init__(self, reason, specimens=None):
+        super().__init__(reason)
+        self.specimens = specimens
+
+
+def _specimens(data):
+    # Never echo worker diagnostics or a partially built analysis on failure.
+    if not data or len(data) > 8 * 1024**2:
+        return None
+    try:
+        rows = json.loads(data)
+        if not isinstance(rows, list) or not 0 < len(rows) <= 10000:
+            return None
+        for row in rows:
+            if not isinstance(row, dict) or row.keys() - {"id", "sc", "groupId", "group"}:
+                return None
+            for field in ("id", "sc", "groupId"):
+                value = row.get(field)
+                if not isinstance(value, str) or len(value) > 20 or str(int(value)) != value:
+                    return None
+            name = row.get("group", "")
+            if not isinstance(name, str) or len(name.encode()) > 512 or not name.isprintable():
+                return None
+        return rows
+    except (ValueError, RecursionError):
+        return None
 
 
 @lru_cache(maxsize=4)
@@ -66,7 +91,10 @@ def _snapshot(token, name, samples):
         if reason not in {"acquisitions", "inventory", "experiment", "layout",
                           "matrix", "gates", "version", "composite", "plate", "encoding"}:
             reason = "worker"
-        raise AnalysisUnavailable(reason)
+        rows = _specimens(proc.stdout) if proc.returncode == 2 and reason not in {
+            "inventory", "worker", "encoding"
+        } else None
+        raise AnalysisUnavailable(reason, rows)
     return proc.stdout
 
 
@@ -77,8 +105,10 @@ def snapshot(path, row):
     # staging. Evictions/replacements invalidate the response and its cache key.
     with _analysis_lock:
         token = identity(path, row)
-        data = _snapshot(token, Path(row["path"]).name, row["samples"])
-        if token != identity(path, row):
-            raise FileNotFoundError("Source changed")
+        try:
+            data = _snapshot(token, Path(row["path"]).name, row["samples"])
+        finally:
+            if token != identity(path, row):
+                raise FileNotFoundError("Source changed")
         record_verified(token)
         return data

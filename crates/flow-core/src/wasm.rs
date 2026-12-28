@@ -10,6 +10,7 @@ pub struct Analyzer {
     #[cfg(feature = "server-channels")]
     limits: Option<crate::acquisition_limits::Staged>,
     pending: Vec<crate::editable_fcs::Staged>,
+    ncf_samples: Vec<crate::session::Sample>,
     previous: Option<PreviousView>,
 }
 fn transactional(command: &str) -> bool {
@@ -44,6 +45,7 @@ impl Analyzer {
             #[cfg(feature = "server-channels")]
             limits: None,
             pending: vec![],
+            ncf_samples: vec![],
             previous: None,
         }
     }
@@ -143,6 +145,26 @@ impl Analyzer {
         self.previous = None;
         let view = self.session.import_fcs(name, bytes).map_err(js_error)?;
         self.previous = PreviousView::capture(&self.session, &view, None);
+        encode(view)
+    }
+    pub fn stage_ncf(&mut self, name: &str, bytes: &[u8], record: &str) -> Result<(), JsValue> {
+        if !self.session.samples.is_empty() || !self.pending.is_empty() {
+            return Err(js_error("Use a fresh NCF experiment session".into()));
+        }
+        self.ncf_samples.push(Session::stage_ncf_sample(name, bytes, record).map_err(js_error)?);
+        Ok(())
+    }
+    pub fn finish_ncf(&mut self, placement: &str, start: usize) -> Result<String, JsValue> {
+        if !self.session.samples.is_empty() || !self.pending.is_empty() {
+            return Err(js_error("Use a fresh NCF experiment session".into()));
+        }
+        let plan = serde_json::from_str(placement).map_err(|e| js_error(format!("Invalid NCF placement: {e}")))?;
+        let mut draft = Session::ncf_experiment(std::mem::take(&mut self.ncf_samples), plan, start)
+            .map_err(js_error)?;
+        draft.emission_axis_preferences = self.session.emission_axis_preferences.clone();
+        let view = draft.view().map_err(js_error)?;
+        self.previous = PreviousView::capture(&draft, &view, None);
+        *self.session = draft;
         encode(view)
     }
     /// Accept only in a fresh worker. Publish no partially imported sample on error.

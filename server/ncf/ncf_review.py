@@ -37,7 +37,7 @@ def build(path,index,*,ncf_grid=False,stage=lambda _:None):
         stage('gates')
         gates=extract_gates(blob,parsed)
         check(len(gates)<=4096)
-        t.update(gates=gates,plots=l['plots'],well=l['well'],group=exp['groups'][l['groupId']],
+        t.update(gates=gates,plots=l['plots'],well=l['well'],group=exp['groups'][l['groupId']],groupId=str(l['groupId']),
                  compensation=matrix['compensation'],version=l['version'])
         spec=t['spec']=dict(sd=t['id'],sc=t['sc'],plate=str(l['plateNo']),well=l['well'],
                     channels=t['channels'],events=t['events'],compensation=t['compensation'],plots=[],gates=[])

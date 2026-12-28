@@ -46,3 +46,32 @@ for (const embedded of [false, true]) {
     } finally { a.free(); b.free(); c.free(); }
   });
 }
+
+test("a whole NCF retains each SD, gate, matrix, specimen and active row on reopen", () => {
+  const a=new Analyzer(), b=new Analyzer();
+  try {
+    for (const id of ["4","9","7"]) {
+      const src=syntheticFcs({FLOWFORGE_NCF_SD:id,FLOWFORGE_NCF_SC:"8"});
+      const plot="ncf-"+id+"-p1";
+      const spec={sd:id,sc:"8",plate:"Test",well:"A"+id,events:4,channels:src.names,
+        compensation:{method:"compensation",channels:[2,3],matrix:[[1,id==="9"?0.1:0],[0,1]]},
+        plots:[{id:plot,kind:"scatter",name:"Synthetic",ranges:{},
+          settings:{x:0,y:1,x_transform:{type:"linear"},y_transform:{type:"linear"},max_points:100}}],
+        gates:[{id:"ncf-"+id+"-g1",name:"G1",owner:plot,
+          shape:{type:"rectangle",x_min:0,x_max:200,y_min:0,y_max:200}}]};
+      a.stage_ncf("Repeat",src.bytes,JSON.stringify({id,sc:"8",events:4,spec}));
+    }
+    const view=JSON.parse(a.finish_ncf(JSON.stringify({paths:[["A"],["B"],["A"]]}),1));
+    const ids=view.samples.map(s=>s.id);
+    assert.equal(new Set(ids).size,3);
+    assert.equal(view.active_id,ids[1]);
+    assert.deepEqual(view.experiment_hierarchy.nodes.map(n=>n.sample_ids),[[ids[0],ids[2]],[ids[1]]]);
+    assert.deepEqual(view.samples.map(s=>s.gates[0].id),["ncf-4-g1","ncf-9-g1","ncf-7-g1"]);
+    const project=a.export_project();
+    const reopened=JSON.parse(b.import_project(project));
+    assert.deepEqual(reopened.experiment_hierarchy,view.experiment_hierarchy);
+    assert.deepEqual(reopened.samples.map(s=>s.gates),view.samples.map(s=>s.gates));
+    assert.deepEqual(reopened.samples.map(s=>s.compensation_state.matrix[0][1]),[0,0.1,0]);
+    assert.deepEqual(b.export_raw_events("fcs",false),a.export_raw_events("fcs",false));
+  } finally { a.free(); b.free(); }
+});
