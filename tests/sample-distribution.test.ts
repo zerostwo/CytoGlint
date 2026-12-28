@@ -75,3 +75,26 @@ test("well transfer strips post gain and sensitive fields and rejects a misdirec
     {channel:"FL1-A",before:1,after:2},
   ]}]}, clean, false, b));
 });
+
+test("a gated sample dropped on its own specimen targets every sibling once, never a namesake",async()=>{
+  const {specimenGateAction}=await import("../src/group-gates.ts");
+  const specimen=(id:string, sample_ids:string[]):ExperimentNode=>({
+    id,parent_id:null,kind:"specimen",name:"Tubes",control:null,sample_ids,
+  });
+  const own=specimen("x",["b","a","c"]), other=specimen("y",["d"]);
+  const tree={name:"project",nodes:[own,other]};
+  const samples=[c,b,d,source];
+  const expected={source:"a",specimenId:"x",group:"Tubes",targets:["b","c"]};
+  assert.deepEqual(specimenGateAction(tree,samples,source,"x"),expected);
+  assert.deepEqual(specimenGateAction(tree,samples,source),expected);
+  assert.equal(specimenGateAction(tree,samples,source,"y"),undefined);
+  assert.equal(specimenGateAction(tree,[source,b,d],source,"x"),undefined);
+  const empty={...source,gates:[]};
+  assert.equal(specimenGateAction(tree,[empty,b,c,d],empty),undefined);
+  const invalid:ExperimentNode[]=[
+    {...own,control:{kind:"ordinary",source_id:"a"}},specimen("x",["a"]),
+    specimen("x",["a","b","b"]),specimen("x",["a","b","d"]),
+  ];
+  for(const node of invalid)
+    assert.equal(specimenGateAction({...tree,nodes:[node,other]},samples,source,"x"),undefined);
+});

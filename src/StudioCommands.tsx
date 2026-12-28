@@ -206,7 +206,7 @@ export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,r
         <aside id="raw-details" popover="auto" aria-label={zh?"NCF 导入详情":"NCF import details"}>
           <b>{rawReason}</b>
           <p>{zh?"仅载入原始事件。未应用原图、圈门和补偿。":"Only raw events are loaded. Saved plots, gates and compensation are off."}</p>
-          <p>{zh?"点按样本可载入事件。保存版本仅包含已载入的记录。":"Select a sample to load its events. Saved versions include only loaded records."}</p>
+          <p>{zh?"已导入全部可用记录。保存版本包含工作区中的所有样本。":"All available acquisitions were imported. Saving includes all workspace samples."}</p>
         </aside>
       </>}
       <button type="button" disabled={!previous} title={labels.previous} aria-keyshortcuts="Control+[" onClick={previous}><ChevronLeft size={14}/></button>

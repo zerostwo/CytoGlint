@@ -45,6 +45,7 @@ export type TemplatePreview = {
 export type TemplateAction = {
   distribute?: boolean;
   group?: string;
+  specimenId?: string;
   sampleTemplate?: () => void;
   source: string;
   switchTo?: string;

@@ -50,7 +50,7 @@ test("Filtered results preserve folder state, acquisition aliases and numeric or
 test("Only a verified saved NCF well routes to the computation entry",()=>{
   const url = (l: Library) => targetUrl({revision:version},l);
   assert.equal(url(lib),"/?ncf="+id+"&sd=6&sha="+sha+"&revision="+version.id);
-  assert.equal(targetUrl({file:ncf,tube:ncf.samples[1]},lib),"/?ncf="+id+"&sd=2&sha="+sha+"&engine=server");
+  assert.equal(targetUrl({file:ncf,tube:ncf.samples[1]},lib),"/?ncf="+id+"&sd=2&sha="+sha);
   for(const change of [{server_compute:false},{files:[{...ncf,cached:false}]},{files:[{...ncf,digest:"e".repeat(64)}]},
     {files:[{...ncf,samples:ncf.samples.slice(0,2)}]}])
     assert.equal(url({...lib,...change}),"/?explorer=revision&id="+version.id+"&sha="+sha);

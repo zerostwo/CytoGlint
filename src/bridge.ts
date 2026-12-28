@@ -523,6 +523,32 @@ async function stageWorkspace(load:(candidate:Worker)=>Promise<Workspace>):Promi
       return view;
     } catch(error) {candidate.terminate(); throw error;}
 }
+// Stage into one isolated engine. A failed or cancelled SD never publishes a
+// partial project. Transfer one buffer at a time so the UI holds no event copy.
+export function importNcfExperiment(
+  plan: ReturnType<typeof import("./ncf-experiment").experimentPlan>,
+  read: (record:import("./ncf-experiment").NcfRecord,index:number)=>Promise<ArrayBuffer>,
+  signal: AbortSignal,
+) {
+  return stageWorkspace(async candidate=>{
+    for(const [index,record] of plan.records.entries()){
+      signal.throwIfAborted();
+      const bytes=await read(record,index);
+      signal.throwIfAborted();
+      const {row,analysis}=record;
+      await send(candidate,"stage_ncf",{
+        name:row.name || "SD "+row.id, bytes,
+        record:{id:row.id,sc:row.sc,events:row.events,spec:analysis?.spec,alias:analysis?.displayName},
+      });
+    }
+    signal.throwIfAborted();
+    const view=await send<Workspace>(candidate,"finish_ncf",{paths:plan.paths,start:plan.start});
+    signal.throwIfAborted();
+    if (view.samples.length!==plan.records.length || view.samples[plan.start].id!==view.active_id)
+      throw Error("Incomplete NCF experiment.");
+    return view;
+  });
+}
 export const replaceWithDemo=(events=50000)=>desktop() ? loadDemo(events) : stageWorkspace(
   candidate=>send<Workspace>(candidate,"demo",{events}));
 export async function readProject(source:string, staged=false, requireBoundView=false):Promise<OpenedProject>{

@@ -142,6 +142,7 @@ import type {Acquisition} from "./ncf-data";
 import {SampleBrowser} from "./SampleBrowser";
 import {displaySampleNames, useSampleNames} from "./SampleNames";
 import type {Entry,Tube} from "./library";
+import {experimentPlan,type NcfExperiment} from "./ncf-experiment";
 import {rawInventory,adjacentRecord,recordName,remainingRecords} from "./raw-inventory";
 
 import {SampleTransfer,type Transfer} from "./SampleTransfer";
@@ -282,7 +283,7 @@ import Plot, { formatNumber, type DrawingTool } from "./Plot";
 import type { LabelOffsets } from "./gate-labels";
 import { LatestPreviewQueue, type QuickInput } from "./quick-compensation";
 
-export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;reason:string}} = {}) {
+export default function App({experimentSession}: {experimentSession?: NcfExperiment} = {}) {
   const [tube,chooseTube]=useState(()=>ncf?.library?ncf.samples.find(t=>t.id===ncf?.library?.sd):ncf?.samples[0]);
   const [sourceDetails,inspectSource]=useState(false);
   const [localNcf,linkFile]=useState<File>();
@@ -308,7 +309,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const [showProperties,showInspector]=useState(false);
   const [documents,setDocuments]=useState<RecentDocument[]>([]);
   const remember=(opened:RecentDocument[])=>{
-    if(!hosted || ncf || rawSession || !opened.length)return;
+    if(!hosted || ncf || experimentSession || !opened.length)return;
     setDocuments(items=>prependDocuments(items,opened));
   };
   const [importTarget,showImport]=useState<ImportFcsTarget>();
@@ -415,16 +416,16 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const [repeatTool,repeat]=useState<DrawingTool|null>(null);
   const pin=(id:DrawingTool|null)=>{repeated.current=id;repeat(id);};
   const [sourceFile,setSourceFile]=useState<Entry>();
-  const rawBaseline=useRef<Workspace|null>(null);
+  const experimentBaseline=useRef<Workspace|null>(null);
   const [loaded,setLoaded]=useState(new Map<string,string>());
   const [ticket] = useState(()=>hosted && !review && !ncf ? copyTicket(location.hash) : undefined);
   const [localTicket]=useState(()=>hosted&&!review&&!ncf?fileTicket(location.hash):undefined);
   const [copyLoading,waitForCopy] = useState(!!ticket||!!localTicket);
   const [copyFrom,showCopy] = useState<CopySource>();
   const templateInput = useRef<HTMLInputElement>(null);
-  const [blankStart]=useState(()=>hosted && !ncf && !rawSession && !ticket && !localTicket &&
+  const [blankStart]=useState(()=>hosted && !ncf && !experimentSession && !ticket && !localTicket &&
     new URLSearchParams(location.search).get("blank")==="1");
-  const [library,setLibrary]=useState(hosted && !review && !ncf && !rawSession && !blankStart);
+  const [library,setLibrary]=useState(hosted && !review && !ncf && !experimentSession && !blankStart);
   const [transfer,setTransfer]=useState<Transfer|null>(null);
   const [hideCommands, collapseCommands] = useState(false);
   const [ribbon,setRibbon]=useState('plots');
@@ -529,7 +530,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const [snapshot,setSnapshot]=useState('');
   const [versionName, askVersionName] = useState<string>();
   const [explorerRevision, setExplorerRevision]=useState<string>();
-  const filePanel=useFilePanel(!!ticket||blankStart, !!ncf?.library || !!rawSession, hosted);
+  const filePanel=useFilePanel(!!ticket||blankStart, !!ncf?.library || !!experimentSession, hosted);
   const saveShortcut=useRef<()=>void>(()=>{});
   const revisions=useRef(new Map<string,string>(ncf?.library?.revision?[[ncf.library.sd,ncf.library.revision]]:[]));
   const setWellUrl=(sd:string,sha:string)=>{
@@ -544,7 +545,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const [exportAll,setExportAll]=useState(false),[exportRaw,setExportRaw]=useState(false);
   const { t, diagnostic,locale } = useI18n();
   const [acceptedWorkspace, setWorkspace] = useState<Workspace | null>(null),
-    [busy, setBusy] = useState(!!ncf?.library),
+    [busy, setBusy] = useState(!!ncf?.library || !!experimentSession),
     [gatePlot, setGatePlot] = usePlotProgress(gridRef),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -632,20 +633,20 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const view=(modal==='compensation'||modal==='ordinary-aggregate')&&mainCompensationPreview?mainCompensationPreview.workspace:candidate?withLinkedLabels(candidate,origins):linkedWorkspace;
   const workspace=useMemo(()=>displaySampleNames(view,tubeName!==tube?.name?tubeName:undefined),[view,tubeName,tube]);
   const inventory=useMemo(()=>{
-    if(!rawSession || !workspace || !sourceFile)return;
-    const {file}=rawSession;
+    if(!experimentSession || !workspace || !sourceFile)return;
+    const {file}=experimentSession;
     if(sourceFile.id!==file.id && !origins.some(o=>o.id===file.id && o.sha===file.digest))return;
     return rawInventory(file,loaded,origins,workspace);
-  },[rawSession,workspace,sourceFile,loaded,origins]);
-  const rawTube=inventory?.active?.tube;
+  },[experimentSession,workspace,sourceFile,loaded,origins]);
+  const activeRecord=inventory?.active?.tube;
   useEffect(()=>{
-    if(!rawTube || !rawSession)return;
+    if(!activeRecord || !experimentSession)return;
     const url=new URL(location.href), params=url.searchParams;
-    if(params.get("ncf")!==rawSession.file.id || params.get("sha")!==rawSession.file.digest ||
-       params.has("revision") || params.get("sd")===rawTube.id)return;
-    params.set("sd",rawTube.id);
+    if(params.get("ncf")!==experimentSession.file.id || params.get("sha")!==experimentSession.file.digest ||
+       params.has("revision") || params.get("sd")===activeRecord.id)return;
+    params.set("sd",activeRecord.id);
     history.replaceState(history.state,"",url);
-  },[rawTube,rawSession]);
+  },[activeRecord,experimentSession]);
   const dragPreview=useGatePreview(workspace);
   // A selection response changes the active aliases, not the data behind
   // open plot tables, event windows or gate colors. Only reuse a basis on
@@ -829,10 +830,13 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    if (rawSession) {
-      openTubeInWorkspace(rawSession.file, rawSession.tube);
+    if (experimentSession) {
+      openExperiment(experimentSession);
       return;
     }
+    // Entering the hosted library needs no engine. A transient busy state
+    // here would cancel the initial file or saved-version link.
+    if(hosted&&!review&&!blankStart&&!ncf&&!ticket&&!localTicket)return;
     void run(async () => {
       if(ncf&&tube)return loadAcquisition(tube);
       if(localTicket) {
@@ -868,8 +872,6 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
           return opened;
         } finally { waitForCopy(false); }
       }
-      // The experiment library does not need an 8 MB local engine.
-      if(hosted&&!review&&!blankStart)return;
       const current = await bridge.initializeEmissionAxisPreferences();
       if(review&&!blankStart){
         const response=await fetch('/review.json');
@@ -1248,7 +1250,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
       if (fileKey==="Ctrl O") {
         e.preventDefault();
         if (gatePlot || previewActive || reportEdit || e.repeat || busy || transfer || pendingReportReturn) return;
-        if(ncf?.library||rawSession)window.open("/","_blank","noopener");else if(ncf)pickNcf();else {
+        if(ncf?.library||experimentSession)window.open("/","_blank","noopener");else if(ncf)pickNcf();else {
           if("__TAURI_INTERNALS__" in window)void run(bridge.importFiles);
           else showImport({kind:"root",id:null,ordinary:true,allowProject:hosted});
         }
@@ -2902,13 +2904,13 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
     }}/>;
 
   useEffect(()=>{
-    if (!rawSession || !acceptedWorkspace) return;
+    if (!experimentSession || !acceptedWorkspace) return;
     const warn=(e:BeforeUnloadEvent)=>{
-      if(rawBaseline.current!==acceptedWorkspace){e.preventDefault();e.returnValue=true;}
+      if(experimentBaseline.current!==acceptedWorkspace){e.preventDefault();e.returnValue=true;}
     };
     window.addEventListener("beforeunload",warn);
     return ()=>window.removeEventListener("beforeunload",warn);
-  },[acceptedWorkspace,rawSession]);
+  },[acceptedWorkspace,experimentSession]);
   const save=()=>{
     if(lock.current)return;
     if(review){void run(downloadProject);return;}
@@ -2925,7 +2927,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         revisions.current.set(tube.id,id);
         setWellUrl(tube.id,ncf.sha);
       }else await saveVersion(title,origins,projectSettings(),signing.records);
-      if(rawSession)rawBaseline.current=acceptedWorkspace;
+      if(experimentSession)experimentBaseline.current=acceptedWorkspace;
       bridge.markWellSaved();setSnapshot(title);
     },zh?'分析版本已保存':'Version saved');
   };
@@ -2933,6 +2935,26 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const ensureBrowserEngine=async()=>{
     if(!workspace)return bridge.initializeEmissionAxisPreferences();
   };
+  const openExperiment=(source:NcfExperiment)=>void run(async()=>{
+    const {file}=source;
+    const plan=experimentPlan(source,zh);
+    const cancel=new AbortController();
+    try {
+      const next=await bridge.importNcfExperiment(plan,({row},index)=>{
+        const job:Transfer={cancel,name:(index+1)+"/"+plan.records.length+" · "+(row.name||"SD "+row.id),
+          axes:row.channels?.slice(0,2)??[], events:row.events,state:{received:0,size:0}};
+        setTransfer(job);
+        return readTube(file,row,job,file.digest);
+      },cancel.signal);
+      experimentBaseline.current=next;
+      setLoaded(new Map(plan.records.map(({row},i)=>[file.id+"/"+row.id,next.samples[i].id])));
+      setOrigins(plan.records.map(({row})=>({id:file.id,sample:row.id,path:file.path,name:row.name,sha:file.digest})));
+      setSourceFile(file);
+      return next;
+    } catch(error) {
+      if(!cancel.signal.aborted)throw error;
+    } finally {setTransfer(null)}
+  });
   const openTubeInWorkspace=(file:Entry,tube:Tube)=>void run(async()=>{
       await ensureBrowserEngine();
       const key=file.id+"/"+tube.id;
@@ -2940,13 +2962,13 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         if(tube.id==="fcs" && file.digest)remember([{kind:"library",entry:file,tube}]);
       };
       const origin=origins.find(s=>s.id===file.id&&s.sample===tube.id);
-      if((rawSession?.file.id===file.id && file.digest!==rawSession.file.digest) ||
+      if((experimentSession?.file.id===file.id && file.digest!==experimentSession.file.digest) ||
           (origin?.sha && origin.sha!==file.digest))
         throw Error(zh?"文件版本已变更，请重新打开。":"Source version changed. Reopen the file.");
       const loadedId=loaded.get(key);
       if(loadedId && workspace?.samples.some(s=>s.id===loadedId)){
         const w=await bridge.selectSample(loadedId);
-        if(rawSession&&rawBaseline.current===acceptedWorkspace)rawBaseline.current=w;
+        if(experimentSession&&experimentBaseline.current===acceptedWorkspace)experimentBaseline.current=w;
         rememberFile();
         setSourceFile(file);setLibrary(false);return w;
       }
@@ -2954,11 +2976,11 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
       const job:Transfer={name:tube.name||file.path,axes:tube.channels?.slice(0,2)??[],events:tube.events,
         cancel:new AbortController(),state:{received:0,size:0}};
       setTransfer(job);
-      const w=await openTube(file,tube,job,rawSession?.file.id===file.id).catch(error=>{
+      const w=await openTube(file,tube,job,experimentSession?.file.id===file.id).catch(error=>{
         if(!job.cancel.signal.aborted)throw error;
       }).finally(()=>setTransfer(null));
       if(!w)return;
-      if(rawSession&&!acceptedWorkspace)rawBaseline.current=w;
+      if(experimentSession&&!acceptedWorkspace)experimentBaseline.current=w;
       const added=w.samples.filter(s=>!workspace?.samples.some(prev=>prev.id===s.id));
       if(added.length===1)setLoaded(old=>new Map(old).set(key,added[0].id));
       setSourceFile(file);
@@ -3039,7 +3061,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   // Unplaced samples still need the work list. Keep an empty grid folded
   // until the user opens it or assigns a well. Raw records have their own list.
   const plateAvailable=!!workspace && hasPlateTarget(!!sample,workspace.samples.length,!!mergeFrom && !!blanks.length);
-  const plateOpen=plateAvailable && (plateOverride ?? (!rawSession &&
+  const plateOpen=plateAvailable && (plateOverride ?? (!experimentSession &&
     (!!ncf || !!plannedWells.length || !!workspace?.samples.some(s=>s.location))));
   const plateControl = {open:plateOpen, change:showPlate, commands:plateCommands};
   const plateHint=plateAvailable?undefined:(zh?"请先导入或新建样本":"Import or create a sample first");
@@ -3086,7 +3108,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
     showImport({kind:"root",id:null,ordinary:true,initialFile:doc.file});
   };
   const viewLibrary=()=>{
-    if(ncf?.library||rawSession||reportEdit){window.open("/","_blank","noopener");return}
+    if(ncf?.library||experimentSession||reportEdit){window.open("/","_blank","noopener");return}
     cancelPreview();setLibrary(true);
   };
   const fileMenu=<FileMenu studio={hosted}
@@ -3098,14 +3120,14 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
     }:undefined}
     print={!library && !ncf && sample && !recent.failed ? ()=>reportLibrary.tools.open(sample.id,true) : undefined}
     batchPrint={!library && fieldWorkspace && sample ? ()=>setBatchReport({level:"sample",ids:[]}) : undefined}
-    recent={!ncf&&!rawSession?{items:documents,reopen:reopenDocument,clear:()=>setDocuments([])}:undefined}
-    open={!ncf&&!rawSession?()=>showImport({kind:"root",id:null,ordinary:true,allowProject:true}):undefined}
-    folder={!ncf&&!rawSession?()=>showImport({kind:"root",id:null,folder:true}):undefined}
+    recent={!ncf&&!experimentSession?{items:documents,reopen:reopenDocument,clear:()=>setDocuments([])}:undefined}
+    open={!ncf&&!experimentSession?()=>showImport({kind:"root",id:null,ordinary:true,allowProject:true}):undefined}
+    folder={!ncf&&!experimentSession?()=>showImport({kind:"root",id:null,folder:true}):undefined}
     fromCurrent={!library?copyExperiment:undefined}
     save={!library&&!review&&hasProject?save:undefined} saveWell={!!ncf?.library}
     pack={!library&&hasProject&&bridge.webProject()?startPackage:undefined}
     download={!library&&workspace?()=>void run(downloadProject,t("app.exported")):undefined}
-    sign={library?undefined:signing.openReview} canClose={!library&&!ncf&&!rawSession&&hasProject}/>;
+    sign={library?undefined:signing.openReview} canClose={!library&&!ncf&&!experimentSession&&hasProject}/>;
   const thresholdView=active&&allViews.find(v=>v.id===active.id&&v.sample_id===sample?.id);
   const canThreshold=!!(thresholdView&&active&&!activeFit&&!activeLayers&&
     previewable(active,thresholdView.data)&&!mainCompensationPreview);
@@ -3365,7 +3387,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
   const sequence=workspace&&!ncf?sampleSequence(workspace):undefined;
   const samplePlate=ncf&&tube?{acquisitions:ncf.samples,activeId:tube.id,label:names.nameFor}:undefined;
   const sampleBusy=!canAnalyze||!!reportEdit||!!transfer||!!pendingReportReturn;
-  const canImportSample=!ncf&&!rawSession&&!menuBlocked&&!pendingReportReturn;
+  const canImportSample=!ncf&&!experimentSession&&!menuBlocked&&!pendingReportReturn;
   const chooseSample=(id:string)=>{
     if(lock.current||sampleBusy)return;
     if(ncf){
@@ -3551,6 +3573,11 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         refit={ids=>launchImmune({k:4},ids)}
         done={count=>setToast((zh?"已应用到 "+count+" 个孔 · 仅本页":"Applied to "+count+" wells · This tab only")+
           (bridge.wellGroupUndoCount()?(zh?" · 门 → 撤销上次跨孔应用":" · Gate → Undo last well transfer"):""))}/>}
+      {experimentSession&&!workspace&&!busy&&!transfer&&<div role="alert" className="ncf-opening">
+        <strong>{error||(zh?"已取消导入":"Import cancelled")}</strong>
+        <button className="button" onClick={()=>openExperiment(experimentSession)}>{zh?"重试":"Retry"}</button>
+        <a href="/">{zh?"实验库":"Library"}</a>
+      </div>}
       {ncf&&tube&&<>
         <input ref={picker} type="file" accept=".ncf" hidden id="local-ncf" onChange={e=>{
           const file=e.target.files?.[0];e.target.value="";
@@ -3958,19 +3985,19 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
                 select={chooseSample} close={finish}/>},
             null
           ]:[]),
-          ...(!ncf&&!rawSession?[{page:"import",title:zh?"导入 FCS":"Import FCS",disabled:!canImportSample,choices:()=>[
+          ...(!ncf&&!experimentSession?[{page:"import",title:zh?"导入 FCS":"Import FCS",disabled:!canImportSample,choices:()=>[
             {action:"import-files",title:zh?"从文件…":"From files…",run:()=>showImport({kind:"root",id:null,ordinary:true})},
             {action:"import-folder",title:zh?"从文件夹…":"From folder…",run:()=>showImport({kind:"root",id:null,folder:true})},
             ...(sequence?.specimen&&mergeFrom?[{action:"import-specimen",title:zh?"添加到当前标本…":"Add to current specimen…",
               hint:sequence.specimen.name,run:()=>sequence.specimen&&showImport({kind:"specimen",id:sequence.specimen.id})}]:[]),
           ]}]:[]),
-          ...(!rawSession&&mergeFrom&&blanks.length?[{page:"blanks",title:zh?"导入到待填样本":"Import to blank sample",
+          ...(!experimentSession&&mergeFrom&&blanks.length?[{page:"blanks",title:zh?"导入到待填样本":"Import to blank sample",
             detail:String(blanks.length),disabled:!canImportSample||!workspace,choices:()=>[],
             editor:(finish:()=>void)=>workspace&&<SampleChoices inline pending rows={blankChoices(workspace,blanks,plateIndex?.byKey)}
               index={-1} busy={!canImportSample} zh={zh} close={finish} select={id=>{
                 if(canImportSample&&!lock.current&&blanks.some(b=>b.id===id))showBlank({kind:"import",id});
               }}/>}] : []),
-          ...(!sample&&workspace&&mergeFrom&&!rawSession?[
+          ...(!sample&&workspace&&mergeFrom&&!experimentSession?[
             {title:zh?"新建空样本…":"New blank sample…",disabled:!canImportSample,run:()=>showBlank({kind:"new"})},
             {title:zh?"从模板文件新建样本…":"New sample from template file…",disabled:!canImportSample,run:()=>showBlank({kind:"load"})},
           ]:[]),
@@ -3996,7 +4023,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
             ...(!ncf&&mergeFrom&&!reportEdit?[{title:zh?"删除事件…":"Delete events…",run:()=>sample&&openRemoval([sample.id],"events"),disabled:!canAnalyze}]:[]),
             {title:zh?"导出到 LIS…":"Export to LIS…",run:()=>showLis(true),disabled:!canBatch},
             {title:zh?"样本操作与导出":"Sample actions and export",run:()=>moreCommands("files")}
-          ]:!ncf&&!rawSession?[
+          ]:!ncf&&!experimentSession?[
             null,
             ...(copyExperiment?[{title:zh?"从当前实验新建…":"New from current…",run:copyExperiment,disabled:!canImportSample}]:[]),
             {title:zh?"打开示例数据":"Open demo data",run:openDemo,disabled:!canImportSample}
@@ -4130,7 +4157,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         {hosted&&sample&&workspace ? ribbon==="files"&&<SampleRibbon plateInfo={plateIndex?.byKey}
           workspace={tableWorkspace??workspace} zh={zh} busy={sampleBusy}
           plate={samplePlate} select={chooseSample} rawRecords={rawRecords} previous={previous} next={next}
-          importFiles={!ncf&&!rawSession?showImport:undefined}
+          importFiles={!ncf&&!experimentSession?showImport:undefined}
           advance={mergeFrom?advanceSample:undefined}
           copyExperiment={copyExperiment}
           merge={mergeFrom?()=>mergeFrom(workspace.samples.map(s=>s.id)):undefined}
@@ -4465,7 +4492,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         {/* Keep the original worksheet width while a report source is edited.
             Report captures use its live canvases, including neighbouring plots. */}
         {hosted&&<StudioPanels sample={sample} session={tube??viewSession.current}
-            sourceWell={!!tube||!!rawSession||
+            sourceWell={!!tube||!!experimentSession||
               packages.current.get(viewSession.current)?.originals.some(o=>o.kind==="library"&&o.sample!=="fcs"&&o.owner===sample?.id)||
               origins.some(o=>o.sample!=="fcs"&&loaded.get(o.id+"/"+o.sample)===sample?.id)}
             aliases={aliases.current} zh={zh}
@@ -4493,11 +4520,14 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         <main className="analysis-workspace" aria-busy={!!loading||!!transfer}>
           {transfer&&!wellConfirmation.dialog&&<SampleTransfer job={transfer}/>}
           {loading&&!transfer&&!wellConfirmation.dialog&&<div className="loading-sample" role="status">{zh?'正在载入':'Loading'} · {loading}…</div>}
-          {hosted?<SamplePath zh={zh} labels={sampleLabels} file={rawTube?inventory?.file.path:ncf?.name??sourceFile?.path}
-            rawReason={rawTube?rawSession?.reason:undefined}
-            well={rawTube?"SD "+rawTube.id:tube?.well??(sample?locationName(sample):undefined)}
-            name={rawTube && inventory?recordName(inventory.file,rawTube,sample?.name):tubeName??sample?.name??t("plots.workspace")} sourceTitle={ncf&&tube?sourceTitle+(tube.gates.length?" · "+matches+"/"+tube.gates.length+(zh?" 门计数一致":" counts match"):""):undefined} previous={previous} next={next}
-            source={ncf&&sample&&tube&&!busy?()=>inspectSource(true):undefined}/>:
+          {hosted?<SamplePath zh={zh} labels={sampleLabels} file={activeRecord?inventory?.file.path:ncf?.name??sourceFile?.path}
+            rawReason={activeRecord?experimentSession?.reason:undefined}
+            well={activeRecord?[sample?.location?.well,"SD "+activeRecord.id].filter(Boolean).join(" · "):tube?.well??(sample?locationName(sample):undefined)}
+            name={activeRecord && inventory?recordName(inventory.file,activeRecord,sample?.name):tubeName??sample?.name??t("plots.workspace")} sourceTitle={ncf&&tube?sourceTitle+(tube.gates.length?" · "+matches+"/"+tube.gates.length+(zh?" 门计数一致":" counts match"):""):experimentSession?.review?(zh?"在新标签页中查看原始孔分析":"Review original well in a new tab"):undefined} previous={previous} next={next}
+            source={ncf&&sample&&tube&&!busy?()=>inspectSource(true):experimentSession?.review&&activeRecord&&!busy?()=>{
+              const {file}=experimentSession;
+              window.open("/?"+new URLSearchParams({ncf:file.id,sha:file.digest,sd:activeRecord.id,engine:experimentSession.server?"server":"browser"}),"_blank","noopener");
+            }:undefined}/>:
           <div className="workspace-toolbar">
             <div>
               <Layers3 size={15} />
@@ -5123,7 +5153,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
               }:undefined}
               onKeywords={hosted&&!previewActive?editKeywords:undefined}
               onAbsolute={hosted&&!previewActive?id=>absolute.edit(id):undefined}
-              onImport={hosted&&!previewActive&&!ncf?showImport:undefined}
+              onImport={hosted&&!previewActive&&!ncf&&!experimentSession?showImport:undefined}
               onAutoSetup={hosted&&!previewActive&&!ncf?async id=>{if(id===workspace.active_id||await run(()=>bridge.selectSample(id)))openModal("auto-compensation")}:undefined}
               onDeletePlots={hosted && !previewActive && !reportEdit && !pendingReportReturn && !mainCompensationPreview
                 ? target => void run(async () => {
@@ -5144,7 +5174,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
               tube={tube} busy={busy||previewActive||!!gatePlot} linked={!!localNcf}
               groupDrop={!reportEdit&&!transfer&&!wellDrop?dropOnGroup:undefined}
               open={t=>moveWell(t)} link={()=>pickNcf()}>{analysis}</NcfNavigator> : undefined}
-            additions={hosted&&!ncf&&sourceFile&&sourceFile.id!==rawSession?.file.id&&<SampleBrowser key={sourceFile.id}
+            additions={hosted&&!ncf&&sourceFile&&sourceFile.id!==experimentSession?.file.id&&<SampleBrowser key={sourceFile.id}
               file={sourceFile} loaded={loaded} add={openTubeInWorkspace} busy={busy||previewActive}/>}
             onNativeReferences={target=>{const specimen=acceptedWorkspace?.spectral_specimens?.find(item=>item.id===target.specimen_id);if(!specimen||busy)return;cancelPreview();setMainCompensationPreview(null);setError('');setNativeControlSource({sampleId:target.sample_id,specimenId:specimen.id});setModal('native-control-sources');}}
             onNativeAddToLibrary={target=>{if(!acceptedWorkspace||busy||!nativeLibraryEntryAllowed(acceptedWorkspace,target))return;cancelPreview();setMainCompensationPreview(null);setError('');setNativeAddTarget({...target});setModal('native-add-library');}}
@@ -5223,7 +5253,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
         )}
       </div>
       </StudioLayoutReset.Provider>
-      <footer className="workbench-status" hidden={hosted&&!showStatus&&!busy&&!currentImmune&&!previewActive&&!recent.pending&&!eventInk.pending&&!(canMerge&&acceptedWorkspace&&receipt)&&!(!ncf&&ncfCount&&!restoredWell&&!rawTube)}>
+      <footer className="workbench-status" hidden={hosted&&!showStatus&&!busy&&!currentImmune&&!previewActive&&!recent.pending&&!eventInk.pending&&!(canMerge&&acceptedWorkspace&&receipt)&&!(!ncf&&ncfCount&&!restoredWell&&!activeRecord)}>
         {currentImmune&&!reportEdit&&<button className="ib-resume" disabled={busy||previewActive||!!gatePlot||!!modal||!!transfer} onClick={()=>showImmune(true)}>
           {zh?"返回免疫复核":"Immune review"}</button>}
         <span>

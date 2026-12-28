@@ -87,7 +87,9 @@ async function boot() {
           const file = lib.files.find(f => f.id === key && f.digest === sha && f.cached);
           const tube = file?.samples.find(t => t.id === sd && !t.error);
           if (!file || !tube) throw Error("409");
-          root.render(<React.StrictMode><App rawSession={{file,tube,reason:reasons[stage]}}/></React.StrictMode>);
+          const details=await res.json().catch(()=>null);
+          const specimens=Array.isArray(details?.specimens) ? details.specimens : undefined;
+          root.render(<React.StrictMode><App experimentSession={{file,tube,edits:lib.edits,reason:reasons[stage],specimens}}/></React.StrictMode>);
           return;
         }
         if (params.has("revision")) throw Error("revision");
@@ -112,6 +114,16 @@ async function boot() {
         (!compute || !/^[0-9a-f]{32}$/.test(revision))
       )
         throw Error("offline");
+      // Opening a file imports its complete experiment. Preserve the existing
+      // per-well session for saved revisions and explicit single-well reviews.
+      if (!revision && !mode && data.samples.length>1) {
+        const lib: Library = await (await api("library")).json();
+        const file = lib.files.find(f=>f.id===key && f.digest===data.sha && f.cached);
+        const tube = file?.samples.find(t=>t.id===sd && !t.error);
+        if (!file || !tube) throw Error("409");
+        root.render(<React.StrictMode><App experimentSession={{file,tube,edits:lib.edits,review:data,server:compute}}/></React.StrictMode>);
+        return;
+      }
       installSnapshot({ ...data, library: { key, sd, compute, revision } });
     } catch (error) {
       const code = (error as Error).message;

@@ -1,4 +1,5 @@
-import {RawSamples, RawTabs, RawTools, type RawPanel} from "./RawSamples";
+import {PendingAcquisitions, RawTools, type RawPanel} from "./RawSamples";
+import {acquisitionTree} from "./raw-inventory";
 import { StudioManagerHeading, SampleColumns } from "./StudioPanels";
 import type { WindowAction } from "./plot-windows";
 import { startHeatGateDrag, endHeatGateDrag } from "./batch-heat";
@@ -27,7 +28,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChartSpline, ChevronRight, Ellipsis, FileInput, FileClock, Link2, Link2Off, CircleDashed,
   FileChartColumn, FileText, Grid2X2, SlidersHorizontal,
-  Folder,
+  Folder, FolderPlus, TestTubes,
   Layers3,
   Square,
   Eye,
@@ -111,8 +112,8 @@ export default function ExperimentTree({
   workspace, plateControl, workLayout, studio = false,
   source, raw,
   additions, fits=[],onFit,fitLabel,fitView,views,
-  busy,
-  onSample,
+  busy: workspaceBusy,
+  onSample: selectSample,
   onDeletePlot,onDeletePlots,onTemplate,sampleBundles,onRenameSample,
   onPlot,
   onReveal,
@@ -200,6 +201,7 @@ export default function ExperimentTree({
   onLogicalGate: (sample:Sample,gate?:Gate) => void;
 }) {
   const { t,diagnostic,locale } = useI18n();
+  const busy=workspaceBusy || !!raw?.disabled;
   const libraryText=nativeLibraryEntryText(locale);
   const addEntry=(target:LiveNativeLibraryTarget|null,name:string)=>{const entry=target&&nativeLibraryEntry(workspace,target);return onNativeAddToLibrary&&entry?.visible?<button data-native-library-entry={target!.sample_id?`sample:${target!.sample_id}`:`specimen:${target!.specimen_id}`} disabled={busy||!entry.enabled} title={entry.reason?diagnostic(nativeLibraryEntryReason(entry.reason,locale)):undefined} aria-label={libraryText.named(name)} onClick={()=>{if(target&&nativeLibraryEntry(workspace,target)?.enabled)onNativeAddToLibrary(target);}}>{libraryText.tree}</button>:null;};
   const [nativeMenu,setNativeMenu]=useState<{target:LiveNativeLibraryTarget;name:string;x:number;y:number}|null>(null);
@@ -244,12 +246,29 @@ export default function ExperimentTree({
     event.preventDefault();
     setExpanded(current=>({...current,[key]:!(current[key]??true)}));
   };
-  const [allRecords,showRecords]=useState(true);
   const [filter,search]=useState("");
-  const inventory=raw&&allRecords;
+  const inventory=raw?.inventory;
+  const onSample=(id:string)=>{
+    // Raw navigation also advances the clean baseline and the source URL.
+    const record=inventory?.rows.find(row=>row.sampleId===id);
+    if(raw && record){
+      if(!busy && id!==workspace.active_id)raw.open(record.tube);
+    }else selectSample(id);
+  };
+  useEffect(()=>search(""),[inventory?.file.id,inventory?.file.digest]);
+  const acquisitions=useMemo(()=>inventory && acquisitionTree(inventory,workspace,filter),[inventory,workspace,filter]);
+  const sampleById=useMemo(()=>new Map(workspace.samples.map(s=>[s.id,s])),[workspace.samples]);
+  const unassigned=useMemo(()=>{
+    if(!hierarchy)return workspace.samples;
+    const assigned=new Set(hierarchy.nodes.flatMap(n=>n.sample_ids));
+    return workspace.samples.filter(s=>!assigned.has(s.id));
+  },[hierarchy,workspace.samples]);
   const treeRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!hosted)return;
+    const activeId=workspace.active_id;
+    if(inventory && activeId)setSelection(previous=>
+      previous.kind==="sample" && previous.id!==activeId ? {kind:"sample",id:activeId} : previous);
     const row=treeRef.current?.querySelector<HTMLElement>('.active-sample>summary');
     const path:Record<string,boolean>={};
     for(let node=row?.parentElement?.parentElement;node&&node!==treeRef.current;node=node.parentElement){
@@ -527,23 +546,33 @@ export default function ExperimentTree({
   </>);
   // An explicit fold/expand choice in the tree overrides this initial state.
   const defaultExpanded = (id: string) =>
-    workspace.active_id === id || (!studio && (!hosted || workspace.samples.length < 5));
+    !inventory && (workspace.active_id === id || (!studio && (!hosted || workspace.samples.length < 5)));
   const sampleRow=(s:Sample)=>{
+    const record=acquisitions?.samples.get(s.id);
+    if(acquisitions && !record)return null;
+    const name=record?.name ?? s.name;
+    const open=expanded['sample:'+s.id]??defaultExpanded(s.id);
     const position = platePosition(s.location,plateInfo);
     const manual = manualRows(s);
-    const title = [position?.full, s.name, manual.length ? (zh?"手动补偿 ":"Manual compensation ")+manual.join(", ") : ""].filter(Boolean).join(" · ");
+    const title = [record?.sd && "SD "+record.sd, position?.full ?? (s.location && locationName(s)), name, manual.length ? (zh?"手动补偿 ":"Manual compensation ")+manual.join(", ") : ""].filter(Boolean).join(" · ");
     return (
                 <details
                   key={s.id}
-                  open={expanded['sample:'+s.id]??defaultExpanded(s.id)}
+                  open={open}
                   className={`experiment-sample ${workspace.active_id === s.id ? "active-sample" : ""}`}
                 >
                   <summary
-                    data-tree-sample={s.id}
+                    data-tree-sample={s.id} data-sd={record?.sd}
                     aria-current={s.id === workspace.active_id || undefined}
                     {...commands.props({kind:'sample',id:s.id,sample:s})}
                     {...commands.dragProps(s)}
-                    onClick={event=>{event.preventDefault();if(!busy)commands.sampleClick(event,s)}}
+                    onClick={event=>{
+                      event.preventDefault();
+                      if(busy)return;
+                      commands.sampleClick(event,s);
+                      if(record?.sd && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+                         s.id!==workspace.active_id && event.detail<2)onSample(s.id);
+                    }}
                     onKeyDown={event=>{
                       if(event.target!==event.currentTarget || commands.keyboard(event,{kind:'sample',id:s.id,sample:s}))return;
                       if(event.key==='Enter'){event.preventDefault();if(!busy)onSample(s.id);}
@@ -554,19 +583,20 @@ export default function ExperimentTree({
                     className={selected('sample',s.id)||commands.markedIds.includes(s.id)?'tree-selected':''}
                     onDoubleClick={(event) => {
                       event.preventDefault();
-                      commands.sampleDoubleClick(s);
+                      if(!record?.sd)commands.sampleDoubleClick(s);
                     }}
                   >
-                    <button type="button" className="sample-expander" aria-label={t((expanded['sample:'+s.id]??defaultExpanded(s.id))?'plots.collapseSample':'plots.expandSample',{sample:s.name})} aria-expanded={expanded['sample:'+s.id]??defaultExpanded(s.id)} onClick={event=>{event.preventDefault();event.stopPropagation();setExpanded(previous=>({...previous,['sample:'+s.id]:!(previous['sample:'+s.id]??defaultExpanded(s.id))}));}} onDoubleClick={event=>event.stopPropagation()}><ChevronRight size={12}/></button>
+                    <button type="button" className="sample-expander" aria-label={t(open?'plots.collapseSample':'plots.expandSample',{sample:name})} aria-expanded={open} onClick={event=>{event.preventDefault();event.stopPropagation();setExpanded(previous=>({...previous,['sample:'+s.id]:!(previous['sample:'+s.id]??defaultExpanded(s.id))}));}} onDoubleClick={event=>event.stopPropagation()}><ChevronRight size={12}/></button>
+                    {record?.sd && <b className="sample-sd" title={"SD "+record.sd}>{record.sd}</b>}
                     {mergedIds?.has(s.id)
                       ? <GitMerge size={13} role="img" aria-label={locale==="zh-CN"?"合并样本":"Merged sample"} data-merged-sample={s.id} />
                       : <FileChartColumn size={13} />}
                     <span data-manual-compensation={manual.length>0||undefined} title={title}>
-                      {(hosted||position)&&s.location&&<b>{position?.short ?? locationName(s)} · </b>}{s.name}
+                      {(hosted||position)&&s.location&&<b className="tree-location">{record?.sd?s.location.well:position?.short ?? locationName(s)} · </b>}{name}
                     </span>
                     <small>{s.events.toLocaleString()}</small>
                   </summary>
-                  {sampleAnalysis(s)}
+                  {(!inventory || open) && sampleAnalysis(s)}
                 </details>
     );
   };
@@ -624,7 +654,7 @@ export default function ExperimentTree({
     );
   });
   const branch=(parentId:string|null,ancestors=new Set<string>()):React.ReactNode=>hierarchy?.nodes.filter(n=>n.parent_id===parentId).map(node=>{
-    if(ancestors.has(node.id))return null;
+    if(ancestors.has(node.id) || (acquisitions?.filtering && !acquisitions.branches.has(node.id)))return null;
     const next=new Set(ancestors);next.add(node.id);
     const status = links?.counts.get(node.id);
     const number = node.kind === "specimen" ? numberLabels.get(ownerKey({specimen_id: node.id})) : undefined;
@@ -634,7 +664,7 @@ export default function ExperimentTree({
     const aggregateState = aggregate ? workspace.ordinary_specimens?.find(g=>g.id===aggregate) : undefined;
     const aggregateBadge=aggregate && status ? linkBadge(status,zh) : undefined;
     const manual = control ? manualRows(control).length>0 : aggregateState?.donors.some(d=>d.manual);
-    return <details key={node.id} data-tree-group={node.id} open={expanded['node:'+node.id]??true} className={`experiment-group experiment-${node.kind}`}>
+    return <details key={node.id} data-tree-group={node.id} open={acquisitions?.filtering || (expanded['node:'+node.id]??true)} className={`experiment-group experiment-${node.kind}`}>
       <summary {...commands.props({kind:"node",id:node.id})} {...commands.specimenDrag(node)}
         data-branch-id={node.id}
         data-control-plan={planned ? node.id : undefined}
@@ -647,7 +677,13 @@ export default function ExperimentTree({
           if (event.ctrlKey || event.metaKey || event.shiftKey) event.preventDefault();
           else toggle(event,'node:'+node.id);
         }}>
-       <ChevronRight size={12}/><Folder size={13}/><span data-manual-compensation={manual||undefined} title={node.name+(manual?(zh?" · 手动补偿":" · Manual compensation"):"")}>{numberPrefix(number)}{node.name}</span>{status && linkBadge(status,zh).icon}<small>{planned ? (zh ? "自动补偿" : "Auto comp.") : t(`tree.${node.kind}`)}</small>
+       <ChevronRight size={12}/>{node.kind==="specimen"?<TestTubes size={13}/>:<Folder size={13}/>}<span data-manual-compensation={manual||undefined} title={node.name+(manual?(zh?" · 手动补偿":" · Manual compensation"):"")}>{numberPrefix(number)}{node.name}</span>{status && linkBadge(status,zh).icon}<small>{planned ? (zh ? "自动补偿" : "Auto comp.") : t(`tree.${node.kind}`)}</small>
+       {node.kind==="specimen" && !node.control && onImport && <button className="tree-add" type="button"
+         aria-label={(zh?"导入 FCS 文件至 ":"Import FCS files into ")+node.name}
+         title={zh?"导入 FCS 文件…":"Import FCS files…"} disabled={busy} onClick={event=>{
+           event.stopPropagation();event.preventDefault();
+           onImport({kind:"specimen",id:node.id,folder:false});
+         }}><FileInput size={13}/></button>}
       </summary>
       {node.kind==="specimen"&&scopeRow(node.id,node.name)}
       {node.control&&<div className="sample-processing">{t(node.control.kind==='spectral'?'tree.controlSpectral':'tree.controlOrdinary')}</div>}
@@ -679,14 +715,18 @@ export default function ExperimentTree({
       {node.control?.kind==='ordinary'&&onOrdinarySpecimen&&<div className="experiment-models"><button disabled={busy||!workspace.samples.some(sample=>sample.id===(node.control?.kind==='ordinary'?node.control.source_id:''))} aria-label={t('signal.mainSpecimenOpen',{name:node.name})} onClick={()=>{if(node.control?.kind==='ordinary')onOrdinarySpecimen(node.id,node.control.source_id);}}>{t('signal.mainSpecimenEdit')}</button></div>}
       {node.control?.kind==='spectral'&&onSpecimen&&<div className="experiment-models"><button disabled={busy} aria-label={t('organization.open',{name:workspace.spectral_specimens?.find(s=>s.id===(node.control?.kind==='spectral'?node.control.specimen_id:''))?.config.name??node.name})} onClick={()=>{if(node.control?.kind==='spectral')onSpecimen(node.control.specimen_id);}}>{t('specimen.manage')}</button><button disabled={busy} aria-label={t('tree.openModel',{model:t('tree.reference'),name:node.name})} onContextMenu={event=>{if(node.control?.kind==='spectral')nativeContext(event,{specimen_id:node.control.specimen_id},node.name);}} onKeyDown={event=>{if(node.control?.kind==='spectral')nativeContext(event,{specimen_id:node.control.specimen_id},node.name);}} onClick={()=>{if(node.control?.kind==='spectral'){if(onNativeReferences)onNativeReferences({specimen_id:node.control.specimen_id});else onSpecimen(node.control.specimen_id);}}}>{t('tree.reference')}</button></div>}
       {node.control?.kind==='spectral'&&<div className="experiment-models">{addEntry({specimen_id:node.control.specimen_id},node.name)}</div>}
-      {node.sample_ids.map(id=>links ? links.byId.get(id) : workspace.samples.find(s=>s.id===id)).filter((s):s is Sample=>!!s).map(sampleRow)}
+      {node.sample_ids.map(id=>sampleById.get(id)).filter((s):s is Sample=>!!s).map(sampleRow)}
       {pending.existing.get(node.id)?.map(blankRow)}
       {branch(node.id,next)}
       {pendingSpecimens(node.id)}
     </details>;
   });
   const active=workspace.samples.find(s=>s.id===workspace.active_id);
-  return <aside className="experiment-panel" id="experiment-manager" data-inventory={inventory||undefined} aria-label={t("plots.experimentManager")}>
+  const title=hierarchy?.name && hierarchy.name!=="Experiment" ? hierarchy.name :
+    inventory?.file.path.split("/").at(-1) || hierarchy?.name || t("plots.experiment");
+  const createSpecimen=zh?"新建标本…":"New specimen…";
+  return <aside className="experiment-panel" id="experiment-manager" data-inventory={!!inventory||undefined} aria-label={t("plots.experimentManager")}
+    style={acquisitions ? {"--sd-width":acquisitions.sdWidth+"ch"} as React.CSSProperties : undefined}>
    {source&&active?source(<>
       {sampleAnalysis(active)}
       {hierarchy&&<button className="button compact tree-organize" disabled={busy}
@@ -697,14 +737,8 @@ export default function ExperimentTree({
      workTemplates={blank && specimenTemplates ? {blank, specimens:specimenTemplates} : undefined} templateSession={templateSession} onMerge={onMerge} onMergeInfo={onMergeInfo} mergedIds={mergedIds} onImages={onImages} onKeywords={onKeywords} onInfo={onInfo} onPlot={onPlot} onGate={onGate} workspace={workspace} busy={busy} select={id=>{choose({kind:'sample',id});onSample(id);}} run={onRun}/>}
    {studio ? <StudioManagerHeading label={zh ? t("plots.experimentManager") : "Experiment Manager"} zh={zh} filtering={!!inventory && !!filter} clear={()=>search("")}/> :
    <div className="dock-heading"><Folder size={15}/><strong>{t('plots.experimentManager')}</strong><small>{workspace.samples.length}</small></div>}
-   {raw && <RawTabs panel={raw} zh={zh} total={workspace.samples.length} all={allRecords}
-     change={value=>{showRecords(value);search("")}}/>}
-   {raw && inventory ? <>
-     <RawTools panel={raw} zh={zh} filter={filter} search={search}/>
-     <RawSamples panel={raw} samples={workspace.samples} zh={zh} filter={filter} analysis={sampleAnalysis}
-       context={(event,s)=>commands.props({kind:"sample",id:s.id,sample:s}).onContextMenu(event)}/>
-   </> : <>
-   <SampleNavigator plateInfo={plateInfo} blank={blank} numberLabels={numberLabels} workspace={workspace} busy={busy} onRenameSample={onRenameSample} onSample={id=>{choose({kind:'sample',id});onSample(id);}}/>
+   {raw ? <RawTools panel={raw} zh={zh} filter={filter} search={search}/> :
+   <SampleNavigator plateInfo={plateInfo} blank={blank} numberLabels={numberLabels} workspace={workspace} busy={busy} onRenameSample={onRenameSample} onSample={id=>{choose({kind:'sample',id});onSample(id);}}/>}
    <div className={studio && commands.manyLeaves ? "studio-columns tree-leaf-tools" : "tree-tools"}>
      {!commands.manyBranches && !commands.manyLeaves && <button className="button compact tree-organize" title={t('tree.organize')} aria-label={t('tree.organize')}
        disabled={busy||!hierarchy||selection.kind==='other'} onClick={()=>setOrganizing(true)}>
@@ -714,18 +748,29 @@ export default function ExperimentTree({
    </div>
    {commands.failure}
    {commands.notice && <div className="tree-status" role="status">{commands.notice}</div>}
-   {studio && !commands.manyLeaves && <SampleColumns zh={zh}/>}
+   {studio && !commands.manyLeaves && (inventory ?
+     <div className="studio-columns raw-columns"><span>SD</span><span>{zh?"样本":"Sample"}</span><span>{zh?"事件":"Events"}</span></div> :
+     <SampleColumns zh={zh}/>)}
    <div className="experiment-tree" ref={treeRef}>
-    <button className={`experiment-root ${selected('root')?'tree-selected':''}`} onClick={()=>choose({kind:'root'})} {...commands.props({kind:"root"})}><Folder size={14}/>{hierarchy?.name??t('plots.experiment')}{links && linkBadge(links.root,zh).icon}</button>
-    {scopeRow(fileScope,hierarchy?.name??t("plots.experiment"))}
-    {hierarchy?branch(null):<><p>{t('tree.unavailable')}</p>{workspace.samples.map(sampleRow)}</>}
+    <div className="tree-file">
+      <button className={`experiment-root ${selected('root')?'tree-selected':''}`} onClick={()=>choose({kind:'root'})} {...commands.props({kind:"root"})}>
+        {inventory?<FileChartColumn size={14}/>:<Folder size={14}/>}<span title={title}>{title}</span>{links && linkBadge(links.root,zh).icon}
+      </button>
+      {hierarchy && <button type="button" className="tree-add" title={createSpecimen} aria-label={createSpecimen}
+        disabled={busy} onClick={()=>{choose({kind:"root"});setOrganizing(true)}}><FolderPlus size={14}/></button>}
+    </div>
+    {scopeRow(fileScope,title)}
+    {hierarchy?branch(null):<p>{t('tree.unavailable')}</p>}
+    {unassigned.map(sampleRow)}
     {pendingSpecimens(null)}
+    {raw && acquisitions && <PendingAcquisitions panel={raw} zh={zh} rows={acquisitions.pending}/>}
+    {acquisitions?.filtering && !acquisitions.pending.length && !acquisitions.samples.size &&
+      <p className="studio-empty">{zh?"未找到记录":"No matching acquisitions"}</p>}
    </div>
    {additions}
    </>}
-   </>}
-   {(source || inventory) && commands.failure}
-   {(source || inventory) && commands.notice && <div className="tree-status" role="status">{commands.notice}</div>}
+   {source && commands.failure}
+   {source && commands.notice && <div className="tree-status" role="status">{commands.notice}</div>}
    {views}
    {commands.popup}{commands.dialog}
    {nativeMenu&&(()=>{const entry=nativeLibraryEntry(workspace,nativeMenu.target);return entry?.visible?<div ref={menuRef} role="menu" aria-label={libraryText.named(nativeMenu.name)} className="native-library-context-menu" style={{position:'fixed',left:Math.min(nativeMenu.x,Math.max(0,window.innerWidth-300)),top:Math.min(nativeMenu.y,Math.max(0,window.innerHeight-70)),zIndex:1500,background:'var(--panel, #fff)',border:'1px solid var(--line, #d7dee8)',padding:6,borderRadius:6,boxShadow:'0 8px 24px #0002'}}><button type="button" role="menuitem" disabled={busy||!entry.enabled} title={entry.reason?diagnostic(nativeLibraryEntryReason(entry.reason,locale)):undefined} onClick={()=>{if(onNativeAddToLibrary&&nativeLibraryEntry(workspace,nativeMenu.target)?.enabled){onNativeAddToLibrary(nativeMenu.target);setNativeMenu(null);}}}>{libraryText.tree}</button></div>:null;})()}

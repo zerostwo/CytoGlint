@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import {syntheticFcs} from './synthetic-exchange.mjs';
 import { ENGINE_VERSION } from '../src/engine-version.ts';
 const engine = new URL(`../public/wasm/${ENGINE_VERSION}/`, import.meta.url);
 const { default: init, Analyzer } = await import(new URL('flow_core.js', engine));
@@ -77,7 +78,7 @@ function makeWell(id) {
   const engine=new Analyzer();
   const data=JSON.parse(engine.import_ncf_review('Synthetic '+id,raw,JSON.stringify(spec)));
   engine.free();
-  const tube={id,sc:'8',name:'Synthetic '+id,well,group:Number(id)>2?'Second':'First',channels,labels,events,
+  const tube={id,sc:'8',name:'Synthetic '+id,well,group:Number(id)>2?'Second':'First',groupId:Number(id)>2?'9':'7',channels,labels,events,
     filtered:0,time:'',plots:[],gates:gates.map(g=>({id:1,name:g.name,plotId:1,parentId:null,
       stat:{inGate:data.samples[0].gates[0].count,expired:false,filteredInGate:0}})),compensation,spec};
   return {raw,tube};
@@ -86,6 +87,7 @@ const wells=['1','2','3','4'].map(makeWell);
 const sha='a'.repeat(64);
 const snapshot={sha,size:1,name:'Synthetic plate',samples:wells.map(w=>w.tube)};
 const failures=[];
+const accessed=[];
 const server=http.createServer((req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname;
   const send=(type,body,headers={})=>{res.writeHead(200,{'Content-Type':type,...headers});res.end(body);};
@@ -97,12 +99,24 @@ const server=http.createServer((req,res)=>{
   }
   if(p==='/review.json'){
     const out=structuredClone(project);
+    if(req.headers.referer?.includes("specimen=")){
+      const {nodes}=out.session.experiment_hierarchy;
+      nodes.find(n=>n.id==='x').sample_ids=ids.slice(0,3);
+      nodes.find(n=>n.id==='y').sample_ids=[];
+      if(req.headers.referer.includes("specimen=blocked"))out.session.samples[2].original.channels[0].name="Missing-A";
+    }
     if(req.headers.referer?.includes("valid=1"))out.session.samples.at(-1).original.channels[0].name="FSC-A";
     return send('application/json',JSON.stringify(out));
   }
+  if(p==='/api/library')return send('application/json',JSON.stringify({
+    files:[{id:sha,digest:sha,path:'Test.ncf',size:1,cached:true,samples:wells.map(({tube})=>({
+      id:tube.id,sc:tube.sc,name:tube.name,channels:tube.channels,events:tube.events,
+    }))}],edits:[],
+  }));
   if(p==='/api/ncf-analysis/'+sha)return send('application/json',JSON.stringify(snapshot));
   if(p.startsWith('/api/sample/'+sha+'/')){
     const w=wells.find(w=>w.tube.id===p.split('/').at(-1));
+    accessed.push(w?.tube.id);
     if(w)return send('application/octet-stream',w.raw,{'X-Sample-Bytes':String(w.raw.length)});
   }
   if(/^\/(assets|wasm)\/[a-zA-Z_0-9./-]+$/.test(p)||p==='/favicon.svg'){
@@ -169,6 +183,68 @@ const overlays=()=>page.locator('.ncf-tube[data-group-gates=true]').count();
 const wellApply=()=>dialog.getByRole('button',{name:'Check and apply'});
 const wellConfirm=()=>dialog.getByRole('checkbox',{name:/^Check channels/});
 try{
+  await page.goto(origin+"/?specimen=blocked");
+  await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
+  // Two similarly named specimens in different branches must never share
+  // gates from a drop. Check both pointer and keyboard entry points.
+  const treeSource=page.locator('[data-tree-sample]').first();
+  const ownSpecimen=page.locator('[data-branch-id="x"]');
+  const inSpecimen=()=>dialog.getByRole('button',{name:'Apply to specimen'});
+  await treeSource.dragTo(ownSpecimen);
+  await dialog.getByRole('alert').waitFor();
+  assert.match(await dialog.getByRole('alert').innerText(),/Synthetic 3/);
+  assert(await inSpecimen().isDisabled());
+  assert.equal((await monitor('apply_template')).length,0);
+  await click('Cancel');
+  await page.goto(origin+"/?specimen=ok");
+  await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
+  await treeSource.focus();
+  await treeSource.press('Shift+F10');
+  await page.locator('[data-specimen-action="gates"]').press('Enter');
+  await dialog.locator('li').first().waitFor();
+  assert.equal(await dialog.locator('li').count(),2);
+  assert.match(await dialog.locator('li').first().innerText(),/Synthetic 2/);
+  assert.match(await dialog.locator('li').last().innerText(),/Synthetic 3/);
+  await page.keyboard.press('Escape');
+  assert.equal((await monitor('apply_template')).length,0);
+  await treeSource.dragTo(ownSpecimen);
+  await inSpecimen().waitFor();
+  await dialog.locator('li').first().waitFor();
+  assert.equal(await dialog.locator('li').count(),2);
+  assert.match(await dialog.locator('li').first().innerText(),/Synthetic 2/);
+  assert.match(await dialog.locator('li').last().innerText(),/Synthetic 3/);
+  await shot('specimen-drop');
+  await inSpecimen().click();
+  const byDrag=(await after('apply_template')).rows;
+  const beforeDrag=(await monitor('import_project'))[0].rows;
+  assert.deepEqual(gateCounts(byDrag),[1,1,1,0,0]);
+  assert.deepEqual(byDrag.slice(1,3).map(s=>[s.gates[0][1],s.events]),[[133,501],[72,502]]);
+  assert(byDrag.slice(1,3).every(s=>!s.post && !s.compensation));
+  assert.deepEqual(byDrag[0],beforeDrag[0]);
+  assert.deepEqual(byDrag.slice(3),beforeDrag.slice(3));
+  assert.deepEqual(gateCounts(await history('Undo',1)),[1,1,0,0,0]);
+  assert.deepEqual(await history('Undo',2),beforeDrag);
+  console.log('PASS drag to own specimen, keyboard cancellation, incompatible channel blocked, namesake excluded, 133/501 and 72/502 hits, undo');
+  await page.getByRole('button',{name:'New specimen…',exact:true}).click();
+  const create=page.locator('.experiment-organization-modal');
+  await create.getByRole('textbox').fill('Test specimen');
+  await create.locator('.modal-footer button.primary').click();
+  const addedSpecimen=page.locator('details.experiment-specimen').filter({hasText:'Test specimen'});
+  await addedSpecimen.waitFor();
+  const picker=page.waitForEvent('filechooser');
+  await addedSpecimen.getByRole('button',{name:'Import FCS files into Test specimen'}).click();
+  await (await picker).setFiles(['A','B'].map(id=>({
+    name:'Tube '+id+'.fcs',mimeType:'application/octet-stream',buffer:syntheticFcs({Sample:id}).bytes,
+  })));
+  await click('Import (2)');
+  await addedSpecimen.locator('[data-tree-sample]').nth(1).waitFor();
+  assert.equal(await addedSpecimen.locator('[data-tree-sample]').count(),2);
+  assert.equal(await page.locator('[data-tree-sample]').count(),7);
+  const imported=(await after('import_fcs_batch')).rows;
+  assert.deepEqual(imported.slice(0,5),beforeDrag);
+  assert.deepEqual(imported.slice(5).map(s=>s.events),[4,4]);
+  await shot('specimen-import');
+  console.log('PASS create specimen and import two FCS samples directly into the new branch');
   await page.goto(origin);
   await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
   await open();
@@ -237,6 +313,63 @@ try{
   assert.deepEqual(all.map(r=>r.plots),[1,1,1,1,1]);
   for (const row of all) assert.deepEqual(row.post,sourceGains);
   console.log('PASS all compatible loaded samples, replacement, explicit post gain',JSON.stringify(all));
+  // A default file open starts at the selected SD but must import them all.
+  accessed.length=0;
+  await page.goto(origin+'/?ncf='+sha+'&sha='+sha+'&sd=2');
+  const tree=page.locator('#experiment-manager');
+  const sd=id=>tree.locator('summary[data-tree-sample][data-sd="'+id+'"]');
+  const experiment=await after('finish_ncf');
+  assert.deepEqual(accessed,['1','2','3','4']);
+  assert.deepEqual(gateCounts(experiment.rows),[1,0,0,0]);
+  assert.equal(experiment.active,experiment.rows[1].id);
+  await sd(2).waitFor();
+  assert.equal(await tree.locator('.raw-tabs').count(),0);
+  assert.equal(await tree.locator('[data-tree-sample]').count(),4);
+  assert.equal(await sd(2).getAttribute('aria-current'),'true');
+  const branches=tree.locator('.experiment-specimen');
+  assert.deepEqual(await branches.evaluateAll(nodes=>nodes.map(n=>Array.from(n.querySelectorAll('summary[data-sd]'),s=>s.dataset.sd))),[['1','2'],['3','4']]);
+  assert.deepEqual(await tree.locator('.studio-manager-head,.raw-columns,.experiment-group > summary,.experiment-sample > summary')
+    .evaluateAll(nodes=>[...new Set(nodes.map(el=>el.getBoundingClientRect().height))]),[24]);
+  const divider=page.locator('.gate-divider');
+  const dock=page.locator('.gate-manager');
+  const height=async()=>Math.round((await dock.boundingBox()).height);
+  assert.equal(await page.locator('.plot-population,.studio-gear').count(),0);
+  await divider.press('End');
+  assert.equal(await height(),24);
+  await divider.press('ArrowUp');
+  assert((await height())>24);
+  // The review fixture can start on Population statistics, which keeps
+  // its denominator. Switch to Gate Manager for the uncluttered heading.
+  if(await dock.getAttribute('data-kind')!=='gates')
+    await dock.locator('.dock-heading').getByRole('button',{name:'Gate Manager',exact:true}).click();
+  assert.equal(await dock.getAttribute('data-kind'),'gates');
+  assert.doesNotMatch(await dock.locator('.dock-heading').innerText(),/All events/);
+  await divider.press('End');
+  await sd(1).click();
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('sd')==='1');
+  await sd(3).press('Enter');
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('sd')==='3');
+  await page.waitForFunction(()=>!document.querySelector('summary[data-sd].tree-selected:not([aria-current=true])'));
+  assert.deepEqual(accessed,['1','2','3','4']);
+  const tools=tree.getByRole('button',{name:'Sample tools'});
+  await tools.click();
+  const query=tree.getByRole('searchbox',{name:'Find acquisition'});
+  await query.fill('SD 3');
+  assert.equal(await tree.locator('[data-tree-sample]').count(),1);
+  await query.press('Escape');
+  await tools.click();
+  assert.equal(await tree.locator('[data-tree-sample]').count(),4);
+  await shot('ncf-tree');
+  await sd(1).dragTo(branches.first().locator('summary[data-branch-id]'));
+  await dialog.locator('li').first().waitFor();
+  assert.equal(await dialog.locator('li').count(),1);
+  await inSpecimen().click();
+  const gated=(await after('apply_template')).rows;
+  assert.deepEqual(gateCounts(gated),[1,1,0,0]);
+  assert.deepEqual(gated.map(s=>s.compensation),experiment.rows.map(s=>s.compensation));
+  assert.deepEqual(gated.map(s=>s.events),[200,200,200,200]);
+  assert.deepEqual(await history('Undo',1),experiment.rows);
+  console.log('PASS single NCF tree: all 4 SDs, two specimen branches, 24px rows, search, local switching, scoped transfer and undo');
   await page.goto(origin+'/?ncf='+sha+'&sd=1&engine=browser');
   await page.locator('.ncf-tube[aria-current=true]').waitFor();
   await open();

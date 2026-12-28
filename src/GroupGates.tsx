@@ -17,8 +17,8 @@ import type {
   TemplatePreview,
 } from "./template-file";
 import type { Workspace, Sample } from "./types";
-import { gateTemplate, groupTargets } from "./group-gates";
-import { matchesDistribution } from "./sample-distribution";
+import { gateTemplate, groupTargets, specimenGateAction } from "./group-gates";
+import { distributionIssue, matchesDistribution } from "./sample-distribution";
 
 export type GroupDrop = { source: Acquisition; group: string; chooseScope?: boolean };
 
@@ -246,6 +246,7 @@ export function WellGroupDialog({
 export function WorkspaceGroupDialog({
   action,
   samples,
+  hierarchy,
   zh,
   run,
   close,
@@ -254,6 +255,7 @@ export function WorkspaceGroupDialog({
 }: {
   action: TemplateAction;
   samples: Sample[];
+  hierarchy?: Workspace["experiment_hierarchy"];
   zh: boolean;
   run: (f: () => Promise<Workspace>) => Promise<boolean>;
   close?: () => void;
@@ -267,9 +269,18 @@ export function WorkspaceGroupDialog({
     preview: TemplatePreview;
   }>();
   const initial = useRef(samples);
-  const source = samples.find((s) => s.id === action.source);
+  const byId = new Map(samples.map(s => [s.id, s]));
+  const source = byId.get(action.source);
+  const counts = new Map<string,number>();
+  for (const sample of samples) counts.set(sample.name,(counts.get(sample.name) ?? 0) + 1);
+  const label = (s:Sample) => counts.get(s.name)! > 1
+    ? [s.name,s.location?.well,s.id].filter(Boolean).join(" · ") : s.name;
   const ids = action.targets ?? [];
+  const specimen = action.specimenId !== undefined;
+  const current = specimen && source && specimenGateAction(hierarchy,samples,source,action.specimenId);
   const stale =
+    (specimen && (!current || current.group !== action.group || current.targets.length !== ids.length ||
+      current.targets.some((id,i)=>id!==ids[i]))) ||
     initial.current !== samples ||
     !source ||
     !ids.length ||
@@ -288,8 +299,13 @@ export function WorkspaceGroupDialog({
         targets: action.targets!,
         mode: replace ? "replace" : "append",
       };
+      if (specimen) for (const id of ids) {
+        const target = byId.get(id)!;
+        const issue = distributionIssue(template, target, zh);
+        if (issue) throw Error(label(target)+" · "+issue);
+      }
       const preview = await previewTemplate(plan);
-      if (!source || !matchesDistribution(plan, preview, source, new Map(samples.map(s => [s.id, s]))))
+      if (!source || !matchesDistribution(plan, preview, source, byId))
         throw Error(zh ? "门或标记不匹配" : "Gate or marker mismatch");
       if (valid) show({ plan, preview });
     })().catch((e) => {
@@ -301,11 +317,11 @@ export function WorkspaceGroupDialog({
   }, [action, replace, stale, zh]);
   return (
     <WellDialog
-      title={l("Apply gates to group", "将圈门应用到组")}
+      title={specimen ? l("Apply gates to specimen", "将圈门应用到标本") : l("Apply gates to group", "将圈门应用到组")}
       zh={zh}
       busy={busy}
       cancel={() => close?.()}
-      label={l("Apply to group", "应用到组")}
+      label={specimen ? l("Apply to specimen", "应用到标本") : l("Apply to group", "应用到组")}
       disabled={stale || !review || !!problem}
       apply={() => {
         if (review && !stale)
@@ -315,13 +331,14 @@ export function WorkspaceGroupDialog({
       }}
     >
       <strong>
-        {source?.name} → {action.group} · {ids.length} {l("samples", "个样本")}
+        {source && label(source)} → {action.group} · {ids.length} {l(ids.length===1 ? "sample" : "samples", "个样本")}
       </strong>
       <p>
         {l(
           "Transfer plots and gates only. Each sample keeps its events, compensation and post gain.",
           "只套用图和门，保留各样本的事件、补偿和后增益。",
         )}
+        {specimen && l(" Undo one target at a time.", "可按目标样本逐个撤销。")}
       </p>
       <label>
         <input
@@ -342,7 +359,7 @@ export function WorkspaceGroupDialog({
         <ul>
           {review.preview.targets.map((t) => (
             <li key={t.sample_id}>
-              {samples.find((s) => s.id === t.sample_id)?.name} ·{" "}
+              {byId.has(t.sample_id) && label(byId.get(t.sample_id)!)} ·{" "}
               {l("Gates", "门")} {t.gates_before} → {t.gates_after}
             </li>
           ))}

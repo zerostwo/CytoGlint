@@ -1,9 +1,30 @@
 import type { AnalysisTemplate, TemplatePreview } from "./template-file";
 import type { Acquisition } from "./ncf-data";
-import type { Sample } from "./types";
+import { hierarchyPath } from "./experiment-hierarchy.ts";
+import type { ExperimentHierarchy, Sample } from "./types";
 
 export function groupTargets(wells: Acquisition[], group: string, source: string) {
   return wells.filter((t) => t.group === group && t.id !== source);
+}
+
+// Resolve the dragged sample's own specimen by ID. Require a complete,
+// unambiguous set of real samples before proposing a batch transfer.
+export function specimenGateAction(
+  tree: ExperimentHierarchy | undefined, samples: Sample[], source: Sample, destination?: string,
+) {
+  if (!tree || !source.gates.length || !samples.includes(source)) return;
+  const owners = tree.nodes.filter(n => n.kind === "specimen" && n.sample_ids.includes(source.id));
+  const node = owners[0];
+  if (owners.length !== 1 || node.control || (destination !== undefined && node.id !== destination)) return;
+  const members = new Set(node.sample_ids);
+  if (members.size < 2 || members.size !== node.sample_ids.length ||
+      tree.nodes.some(n => n !== node && (n.id === node.id || n.sample_ids.some(id => members.has(id))))) return;
+  const present = new Set(samples.map(s => s.id));
+  if (present.size !== samples.length || node.sample_ids.some(id => !present.has(id))) return;
+  return {
+    source: source.id, specimenId: node.id, group: hierarchyPath(tree,node),
+    targets: node.sample_ids.filter(id => id !== source.id),
+  };
 }
 
 // The gate hierarchy and its owning plots move together. Never include

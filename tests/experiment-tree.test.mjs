@@ -686,3 +686,31 @@ test("project numbers survive read-only preview and distinguish pending branches
  assert.match(pending,/data-tree-specimen-no="0904"/);
  assert.equal(pending.match(/data-tree-specimen-no=/g)?.length,4);
 });
+
+test('raw SDs decorate the single workspace tree without duplicating imported or missing records',async()=>{
+ const {rawInventory,acquisitionTree}=await server.ssrLoadModule('/src/raw-inventory.ts');
+ const file={id:'id',digest:'version',path:'folder/test.ncf',samples:[
+   {id:'4',name:'T',events:0},{id:'7',name:'T',events:0},{id:'9',name:'T',events:0,error:'Corrupt'},
+ ]};
+ const inventory=rawInventory(file,new Map([['id/4','control']]),[{id:'id',sha:'version',sample:'4'}],workspace);
+ const raw={inventory,disabled:false,loadRemaining(){},open(){}};
+ const html=renderToStaticMarkup(createElement(Tree,{...common,studio:true,raw,onImport(){}}));
+ assert.doesNotMatch(html,/raw-tabs|>All |>Loaded /);
+ assert.equal(html.match(/data-tree-sample=/g)?.length,2);
+ assert.equal(html.match(/data-sd=/g)?.length,3);
+ assert.match(html,/data-tree-group="Control".*data-tree-sample="control" data-sd="4"/);
+ assert.match(html,/data-sd="7"[^>]*Click to load/);
+ assert.match(html,/data-sd="9"[^>]*Corrupt[^>]*disabled/);
+ assert.match(html,/aria-label="New specimen…"/);
+ assert.match(html,/aria-label="Import FCS files into Empty"/);
+ assert.doesNotMatch(html,/aria-label="Import FCS files into Control"/);
+ const bySd=acquisitionTree(inventory,workspace,'sd 4');
+ assert.deepEqual([...bySd.branches].sort(),['Batch','Control','Nested']);
+ assert.deepEqual([...bySd.samples.keys()],['control']);
+ assert.equal(bySd.pending.length,0);
+ assert.deepEqual([...acquisitionTree(inventory,workspace,'batch').samples.keys()],['control']);
+ const byFcs=acquisitionTree(inventory,workspace,'raw');
+ assert.deepEqual([...byFcs.branches],['Direct']);
+ assert.deepEqual([...byFcs.samples.keys()],['raw']);
+ assert.equal(acquisitionTree(inventory,workspace,'sd 7').pending[0].tube.id,'7');
+});

@@ -16,6 +16,8 @@ type Engine = {
   dispatch_delta?: (command: string, payload: string) => string;
   dispatch_interactive?: (command: string, payload: string) => string;
   dispatch: (command: string, payload: string) => string;
+  stage_ncf: (name:string, bytes:Uint8Array, record:string) => void;
+  finish_ncf: (placement:string, start:number) => string;
   stage_fcs: (name: string, bytes: Uint8Array) => void;
   clear_staged: () => void;
   finish_fcs: () => string;
@@ -118,6 +120,11 @@ async function analyze(event: MessageEvent) {
       );
       sourceWell = true;
       (result as Record<string, unknown>).decode_ms = decoded - start;
+    } else if (command === "stage_ncf") {
+      analyzer.stage_ncf(payload.name, new Uint8Array(payload.bytes), JSON.stringify(payload.record));
+      result = true;
+    } else if (command === "finish_ncf") {
+      result = JSON.parse(analyzer.finish_ncf(JSON.stringify({paths:payload.paths}), payload.start));
     } else if (command === "import_fcs_batch") {
       // Keep one input buffer live at a time. A synchronous file read inside
       // this dedicated worker prevents commands interleaving with staging.

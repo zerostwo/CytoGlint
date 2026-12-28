@@ -40,7 +40,7 @@
 }
 .ff-studio #experiment-manager .experiment-tree .tree-matrix > button[data-matrix-state=filled] {color:var(--ff-blue)}
 
-.ff-studio #experiment-manager .experiment-tree .experiment-root.tree-selected:has(~ .experiment-group .active-sample) {
+.ff-studio #experiment-manager .experiment-tree .tree-file:has(~ .experiment-group .active-sample) .experiment-root.tree-selected {
   background:var(--ff-chrome) !important; color:var(--ff-ink);
 }
 .ff-studio #experiment-manager .manager-search input::placeholder {color:var(--ff-muted)}

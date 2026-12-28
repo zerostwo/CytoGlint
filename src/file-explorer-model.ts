@@ -141,7 +141,7 @@ export function targetUrl(target: Target, lib: Library) {
   const {file,tube} = target;
   if(isNcf(file)) {
     const route = new URLSearchParams({ncf:file.id,sd:tube.id,sha:file.digest});
-    if(lib.server_compute) route.set("engine","server");
+    if(lib.server_compute && file.samples.length===1) route.set("engine","server");
     return "/?"+route;
   }
   return "/?"+new URLSearchParams({explorer:"fcs",id:file.id,sha:file.digest});

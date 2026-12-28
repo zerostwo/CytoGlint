@@ -8,3 +8,13 @@ The product name has changed from FlowForge to CytoGlint. The wire and storage i
 - A project package may include source bytes or historical revisions if selected. Review its contents before sharing. A subset export and a complete project package serve different purposes.
 - An NCF import can recover supported records and analysis layouts. It does not rewrite the original vendor archive. Check unsupported or inferred settings before drawing conclusions.
 - For an upgrade, stage the new server and browser together. Stop new traffic, finish active transfers and computations, and verify a full backup and an independent restore before changing the service. After writes with a newer format, keep the newer revisions and use a compatible build for recovery.
+
+## NCF experiments
+
+Opening a multi-sample NCF from the library imports every available acquisition into one browser workspace. The selected SD sets the starting sample. Each event stream must match the file digest, SD, sample configuration and event count. Cancellation or a failed transfer discards the staged experiment. Records marked unavailable in the inventory stay visible for review.
+
+Supported saved analyses retain each sample’s own plots, gates and compensation. If analysis recovery is unsupported, the workspace indicates raw events. Source specimen IDs can still be available in that case. Samples with no grouping information appear under Ungrouped. The library’s **Raw sample** action explicitly adds one acquisition to the current workspace.
+
+In Experiment Manager, drag a gated sample onto its own specimen or use **Apply gates to specimen** from the sample menu. Review the targets and channel compatibility before confirming. The transfer includes the plots that own the gates and preserves target compensation. Undo is available in the current workspace.
+
+Saving a multi-sample experiment stores the workspace as a project version. Existing single-well revisions and explicit browser or server well links keep their per-well behavior. For a restored experiment, click the filename in the analysis toolbar to inspect the original well in a separate tab. The source file stays unchanged.

@@ -30,6 +30,6 @@ export function acquisitionList(file: Entry, lib: Pick<Library, "edits">, choice
 export function openAnalysis(file: Entry, tube: Tube, compute?: boolean) {
   if (tube.error || !file.samples.includes(tube)) return;
   const route = new URLSearchParams({ ncf: file.id, sd: tube.id, sha: file.digest });
-  if (compute) route.set("engine", "server");
+  if (compute && file.samples.length===1) route.set("engine", "server");
   window.open("/?" + route.toString(), "_blank", "noopener");
 }

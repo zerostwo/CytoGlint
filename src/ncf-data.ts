@@ -19,6 +19,7 @@ export interface Acquisition {
   name: string;
   well: string;
   group: string;
+  groupId?: string;
   sc: string;
   events: number;
   filtered: number;

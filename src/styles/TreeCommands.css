@@ -481,3 +481,29 @@ body:has(.ff-studio[data-theme=dark]) > :is(dialog.delete-sample-plots, dialog.t
   color-scheme: dark;
   & [role=alert] {color: #ffc781}
 }
+
+.experiment-tree .tree-file {display:flex; align-items:center}
+.experiment-tree .tree-file .experiment-root {min-width:0; flex:1}
+.experiment-tree .experiment-root > span:first-of-type {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.experiment-tree .tree-add {
+  display:inline-grid; place-items:center; flex:none; width:20px; height:20px; padding:0;
+  border:0; border-radius:3px; background:transparent; color:var(--ff-muted,inherit);
+}
+.experiment-tree .tree-file > .tree-add {margin-right:var(--side-pad,4px)}
+.experiment-tree .tree-add:enabled:is(:hover,:focus-visible) {color:var(--ff-blue,#196cc2);background:var(--ff-active,#e4eefb)}
+.ff-studio #experiment-manager .experiment-tree :is(.experiment-root,.experiment-group > summary,.experiment-sample > summary,.raw-row) {
+  height:var(--cg-row); min-height:var(--cg-row); box-sizing:border-box;
+}
+.ff-studio #experiment-manager .experiment-tree :is(.sample-expander,.tree-add) {min-height:0}
+.ff-studio #experiment-manager .experiment-tree .experiment-group > summary .tree-add svg {transform:none}
+.ff-studio #experiment-manager .experiment-tree .experiment-group > summary > svg {flex:none}
+.ff-studio #experiment-manager .experiment-tree [data-tree-scope] {min-height:var(--cg-row)}
+.ff-studio #experiment-manager .experiment-tree .experiment-group > [data-tree-scope] {padding-left:32px}
+
+/* Keep the parent drop target reachable in a long specimen. */
+.ff-studio #experiment-manager .experiment-tree:has(.experiment-specimen) {padding-block:0}
+.ff-studio #experiment-manager .experiment-tree .experiment-specimen[open] > summary {
+  position:sticky; top:0; z-index:1; background:var(--ff-paper); border-bottom:1px solid var(--side-rule);
+}
+.ff-studio #experiment-manager .experiment-tree .experiment-specimen[open] > summary:hover {background:var(--side-hover)}
+.ff-studio #experiment-manager .experiment-tree .experiment-specimen > .experiment-sample > summary {scroll-margin-top:var(--cg-row)}

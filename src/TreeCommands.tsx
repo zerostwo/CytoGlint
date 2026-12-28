@@ -25,6 +25,7 @@ import { canDuplicateSpecimen, specimenNodes, type SpecimenClip, type SpecimenTr
 import { ownerKey, validWorkNumber, withWorkNumber } from "./work-list";
 import { branchRemovalIssue } from "./branch-removal";
 import { hierarchyPath } from "./experiment-hierarchy";
+import { specimenGateAction } from "./group-gates";
 import { adjacent, branchInsertion, canGroup, commonParent, fitsSpecimen, insertion, labelIssue, labelMessage, newGroup, newSpecimen, treeEdge,
   type Item, type Position as TreePosition } from "./tree-placement";
 import { matrixPresence, type MatrixTab } from "./CompensationView";
@@ -1579,6 +1580,14 @@ export function useTreeCommands({
       append("tree");
       return result;
     };
+    if (sampleMenu && s && onTemplate && canTransfer(s) && !target.analysis &&
+        !(markedIds.length>1 && markedIds.includes(s.id))) {
+      const action=specimenGateAction(hierarchy,workspace.samples,s);
+      if(action)templateShortcuts.push({
+        label:zh?"应用圈门到本标本…":"Apply gates to specimen…",
+        key:String(action.targets.length), specimenAction:"gates", run:()=>onTemplate(action),
+      });
+    }
     if (sampleMenu && s) {
       const owner = s.plots.find(p => p.id === s.active_plot_id);
       if (owner) addPlot(zh ? "沿用当前图类型" : "Current plot type", () => onCreate(s.id));
@@ -2388,9 +2397,14 @@ export function useTreeCommands({
         if (blank && target.blank && single) return {source, row:target.blank};
         return;
       }
-      if (blank && single && !draggingPlot.current && types.includes(sampleType) && target.kind === "node") {
-        const node = workspace.experiment_hierarchy?.nodes.find(n => n.id === target.id);
-        if (node?.kind === "specimen" && !node.control && canCopyEvents(source, workspace))
+      if (single && !draggingPlot.current && types.includes(sampleType) && target.kind === "node") {
+        const node = nodeFor(target);
+        if (onTemplate && node?.kind === "specimen" && source.gates.length && node.sample_ids.includes(source.id)) {
+          const gates = specimenGateAction(hierarchy,workspace.samples,source,node.id);
+          if (gates) return {source, gates};
+          if (node.sample_ids.length > 1 || node.control) return;
+        }
+        if (blank && node?.kind === "specimen" && !node.control && canCopyEvents(source, workspace))
           return {source, node};
       }
       if (targets(target, source).length) return {source};
@@ -2488,7 +2502,9 @@ export function useTreeCommands({
         e.stopPropagation();
         dragging.current = undefined;
         setDrop("");
-        if (target.sample && target.plot && draggingPlot.current && onTemplate) {
+        if (action.gates) {
+          if (e.dataTransfer.getData(sampleType) === source.id) onTemplate?.(action.gates);
+        } else if (target.sample && target.plot && draggingPlot.current && onTemplate) {
           onTemplate({source:source.id, plot:draggingPlot.current, targets:[target.sample.id], mode:"plot"});
         } else if (node) setDestination({source, target:{kind:"node", id:node.id}, name:node.name});
         else if (row) blank?.open({kind:"pasteAnalysis", id:row.id, source:source.id, plot:draggingPlot.current});
@@ -2529,7 +2545,7 @@ export function useTreeCommands({
       draggable: enabled && !busy,
       title:enabled?(analysis?(zh?"拖动以替换分析":"Drag to replace analysis"):
         (zh?"拖至同级行边缘排序 · Alt+↑/↓":"Drag to a sibling edge to reorder · Alt+↑/↓")+
-        (canTransfer(s)&&s.gates.length?(zh?" · 拖到组名应用圈门":" · Drag onto a group to apply gates"):"")+
+        (canTransfer(s)&&s.gates.length?(zh?" · 拖到所属标本或组名应用圈门":" · Drag onto its specimen or a group to apply gates"):"")+
         (canTransfer(s)?(zh?" · 拖至行中央套用模板":" · Drop in the center to apply template"):"")):undefined,
       onDragStart: (e: DragEvent<HTMLElement>) => {
         if (busy || !enabled) {
