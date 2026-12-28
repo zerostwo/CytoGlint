@@ -229,3 +229,17 @@ body:has(.workbench.ff-studio) > .gm-menu :is(.studio-items,.ff-file-items) {
     margin:0;
   }
 }
+
+/* Use the same reservation for the dock and the floating transfer panel. */
+.workbench.hosted.ff-studio[data-dock=expanded] .analysis-workspace {
+  --dock-height:clamp(132px,var(--cg-dock,var(--ff-expanded-height,clamp(132px,19vh,238px))),max(132px,100% - 152px));
+}
+.workbench.hosted.ff-studio[data-dock=expanded] .analysis-workspace > .gate-manager {
+  height:var(--dock-height);
+}
+.workbench.hosted.ff-studio[data-dock=expanded] .analysis-workspace:has(> .gate-manager) > .ff-transfer {
+  --transfer-dock:var(--dock-height);
+}
+.workbench.hosted.ff-studio[data-dock=compact] .gate-manager > .dock-heading {
+  height:calc(var(--cg-row) - 1px); min-height:0; padding-block:0;
+}

@@ -1,56 +1,28 @@
 /* The account browser sits inside the library. Keep scrolling local to the
    file list and the acquisition pane so the folder controls stay in reach. */
 .space-browser {
-  display: grid;
-  grid-template-columns: clamp(174px, 16vw, 238px) minmax(0,1fr);
+  display: flex;
   flex: 1;
-  min-height: 320px;
+  min-height: 0;
 }
-.space-browser[data-collapsed=true] {
-  grid-template-columns: minmax(0,1fr);
-  grid-template-rows: minmax(0,1fr);
-}
-.space-browser aside[hidden] { display: none; }
-.space-browser aside,
 .space-content {
   display: flex;
   flex-direction: column;
   min-height: 0;
   min-width: 0;
   overflow: auto;
+  flex: 1;
 }
-.space-browser aside {
-  background: var(--ff-chrome);
-  border-right: 1px solid var(--ff-hair);
-  padding: 0 0 6px;
-}
-.ff-library .space-browser aside h2 {
-  color: var(--ff-muted);
-  font-size: 11px;
-  padding: 12px 12px 4px;
-  letter-spacing: .025em;
-}
-.ff-library .space-browser aside button {
-  justify-content: flex-start;
-  padding: 4px 12px;
-  gap: 8px;
-  border-radius: 0;
-  flex: none;
-}
-.space-browser aside button[aria-current=true],
 .space-row[data-selected=true] {
   background: var(--ff-active);
   color: var(--ff-ink);
   box-shadow: inset 3px 0 var(--ff-blue);
 }
-.space-browser aside button[aria-current=true],
 .space-row[data-selected=true] > button:first-child { font-weight: 600; }
-.space-browser aside svg:nth-child(2) { margin-left: auto; }
 .space-browser svg { color: var(--ff-accent); flex: none; }
 .space-browser button.primary svg { color: inherit; }
 .space-meter {
-  margin-top: auto;
-  padding: 12px 12px 6px;
+  padding: 6px 10px;
   color: var(--ff-muted);
   font-size: 11px;
 }
@@ -68,7 +40,8 @@
 }
 .space-path, .space-tools {
   flex: none;
-  padding: 4px 8px;
+  padding: 0 8px;
+  min-height: var(--cg-row);
   flex-wrap: wrap;
   border-bottom: 1px solid var(--ff-hair);
 }
@@ -134,20 +107,19 @@ form.space-tools { background: var(--ff-chrome); }
   flex: 1;
   overflow: auto;
   min-height: 108px;
-  scroll-padding-top: calc(var(--ff-row) + 4px);
+  scroll-padding-top: var(--cg-row);
 }
 .space-row {
   display: grid;
   grid-template-columns: minmax(0,1fr) 140px 110px 96px;
   align-items: center;
-  min-height: calc(var(--ff-row) + 6px);
+  min-height: var(--cg-row);
   padding-inline: 5px;
   border-bottom: 1px solid var(--ff-divider);
   gap: 6px;
   color: var(--ff-muted);
 }
 .space-row.headings {
-  min-height: calc(var(--ff-row) + 2px);
   padding-left: 12px;
   position: sticky;
   top: 0;
@@ -214,28 +186,11 @@ form.space-tools { background: var(--ff-chrome); }
 .space-link a { color: var(--ff-accent); text-decoration: underline; }
 .space-link small { font-size: 12px; }
 @media (max-width: 900px) {
-  .space-row { grid-template-columns: minmax(0,1fr) 100px 84px 94px; }
+  .space-row { grid-template-columns: minmax(0,1fr) 86px 74px 94px; }
   .space-tools small { order: 1; flex-basis: 100%; }
   .space-tools .ff-search { margin-left: 0; }
 }
 @media (max-width: 620px) {
-  .space-browser {
-    grid-template-columns: minmax(0,1fr);
-    grid-template-rows: auto minmax(0,1fr);
-    min-height: 520px;
-  }
-  .space-browser aside {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 4px;
-    border: 0;
-    border-bottom: 1px solid var(--ff-hair);
-  }
-  .space-browser aside h2 { display: none; }
-  .ff-library .space-browser aside button { padding: 4px 6px; gap: 5px; }
-  .space-meter { padding: 4px 6px; }
-  .space-meter progress { margin-top: 0; }
   .space-tools .ff-search { flex: 1 1 160px; }
   .space-path, .space-tools { padding-inline: 5px; }
   .space-content article.ff-detail { max-height: 50%; }

@@ -2,9 +2,11 @@ import type {AxisTick, Transform} from './types';
 import {logicleScale} from './axis-preview.ts';
 
 // Superscript glyphs work in canvas, SVG and plain text, including exported plots.
-function powerOfTen(exponent:number):string {
-  const digits=String(Math.abs(exponent)).replace(/\d/g, n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(n)]);
-  return '10'+(exponent<0?'⁻':'')+digits;
+function powerOfTen(exponent:number, precision=0):string {
+  const raw = Math.abs(exponent).toFixed(precision);
+  const text = precision ? raw.replace(/\.?0+$/, "") : raw;
+  const digits = text.replace(".", "·").replace(/\d/g, n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(n)]);
+  return '10'+(exponent<0 && text!=="0"?'⁻':'')+digits;
 }
 
 /** Never round a nonzero value to zero. Increase precision for close neighbors. */
@@ -12,24 +14,38 @@ export function formatAxisTick(value:number, precision=3, logarithmic=false):str
   if (!Number.isFinite(value)) return '';
   if (value === 0) return '0';
   const digits = Math.max(1, Math.min(17, precision));
+  if (logarithmic) return (value<0 ? "-" : "") + powerOfTen(Math.log10(Math.abs(value)), digits);
   const rounded = Number(value.toPrecision(digits));
   const magnitude = Math.abs(rounded);
-  if (!logarithmic && magnitude < 1e3 && magnitude >= 1e-3) return String(rounded);
+  if (magnitude < 1e3 && magnitude >= 1e-3) return String(rounded);
   const [coefficient, exponent] = (Number.isFinite(rounded)
     ? rounded.toExponential() : value.toExponential(digits-1)).split('e');
   const prefix = coefficient==='1' ? '' : coefficient==='-1' ? '-' : coefficient+'×';
   return prefix + powerOfTen(Number(exponent));
 }
 
-/** Only linear axes can share a multiplier derived from their display limits. */
-export function axisMultiplier(bounds:readonly [number,number], linear:boolean) {
+/** The multiplier is always derived from measurement units, never transformed coordinates. */
+export function axisMultiplier(bounds:readonly [number,number], shared:boolean) {
   const max = Math.max(Math.abs(bounds[0]),Math.abs(bounds[1]));
-  const exponent = linear && Number.isFinite(max) && (max>=1e3 || (max>0 && max<1e-3))
+  const exponent = shared && Number.isFinite(max) && (max>=1e3 || (max>0 && max<1e-3))
     ? Number(max.toExponential().split('e')[1]) : 0;
   const factor = 10**exponent;
   return factor && exponent
     ? {factor, caption:'('+powerOfTen(exponent)+')'}
     : {factor:1, caption:''};
+}
+
+/** Raw imports can use Asinh even on FSC/SSC. Scale only the tick values,
+ * leaving their nonlinear positions, limits and gate coordinates untouched. */
+export function plotAxisMultiplier(bounds:readonly [number,number], transform:Transform) {
+  if (transform.type==="asinh") {
+    const {inverse}=nonlinearScale(transform);
+    // Round off inversion noise at exact decade boundaries for the unit
+    // choice only (sinh(asinh(1000/150))*150 can be 999.9999999999998).
+    const raw=(p:number)=>Number(inverse(p).toPrecision(14));
+    return axisMultiplier([raw(bounds[0]), raw(bounds[1])], true);
+  }
+  return axisMultiplier(bounds, transform.type==="linear");
 }
 
 /** Repeated stain names can end with the detector and parameter number.
@@ -48,8 +64,7 @@ export function axisCaptionText(
   if (!title || measure(full) <= width) return full;
   const unit = multiplier ? " " + multiplier : "";
   if (measure("…" + unit) > width) return multiplier;
-  // The shared multiplier already identifies a linear axis. Do not spend
-  // the last available space on "Linear" at the expense of the marker.
+  // Do not spend the last available space on "Linear" at the expense of the marker.
   const name = multiplier ? title.replace(/ \/ (?:Linear|线性)$/u, "").trimEnd() : title;
   if (name !== title && measure(name + unit) <= width) return name + unit;
   const chars = Array.from(name);
@@ -240,7 +255,7 @@ export interface TickLayout {
   measure:(text:string)=>{width:number;height:number};
   /** Label clearance in final CSS pixels, independent of thumbnail scaling. */
   gap?:number;
-  /** Display-only divisor printed alongside the linear axis title. */
+  /** Display-only divisor printed alongside the axis title. */
   factor?:number;
   logarithmic?:boolean;
   percent?:boolean;
@@ -291,8 +306,18 @@ export function layoutAxisTickLabels(options:TickLayout):AxisTickLabel[] {
   const ticks = gridLabels(options.ticks.filter(tick => tick.major && Number.isFinite(tick.value)
     && Number.isFinite(tick.position) && tick.position >= bounds[0] && tick.position <= bounds[1]), options);
   // Use the same precision for neighboring labels, increasing only if necessary.
-  const format = (value:number, digits:number) =>
-    formatAxisTick(value/(options.factor ?? 1), digits, options.logarithmic) + (options.percent ? "%" : "");
+  const format = (value:number, digits:number) => {
+    const factor=options.factor ?? 1;
+    const scaled=value/factor;
+    // A shared unit also applies to small ticks close to zero. Do not
+    // introduce another multiplier there or print zero on underflow.
+    if (value!==0 && scaled===0) return "";
+    const text=factor===1
+      ? formatAxisTick(value, digits, options.logarithmic)
+      : String(Number(scaled.toPrecision(digits))).replace(/^(-?)(\d)\.?(\d*)e-(\d+)$/,
+        (_, sign, first, rest, places) => sign + "0." + "0".repeat(Number(places)-1) + first + rest);
+    return text + (options.percent ? "%" : "");
+  };
   let precision = 3;
   for (; precision < 17; precision++) {
     const seen = new Map<string,AxisTick>();
@@ -314,6 +339,7 @@ export function layoutAxisTickLabels(options:TickLayout):AxisTickLabel[] {
   const candidates = ticks.map(tick => {
     const pixel = axisTickPixel(tick.position,bounds,pixels);
     let label = format(tick.value,precision);
+    if (!label) return null;
     const maxWidth = options.maxWidth ?? Infinity;
     if (Number.isFinite(maxWidth) && precision===3 && measure(label).width>maxWidth) {
       const short = format(tick.value,2);

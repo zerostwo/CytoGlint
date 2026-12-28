@@ -87,8 +87,8 @@ const labels: Record<string, string> = {
   编辑实验元数据: "Edit metadata",
   "源文件 SHA-256": "Source SHA-256",
   准备样本: "Preparing sample",
-  "首次打开时服务器会缓存源文件，浏览器只载入选中的样本。":
-    "The server caches the file on first use. Only selected samples load in your browser.",
+  "首次打开时，服务器会缓存源文件并读取样本列表。":
+    "The server caches the file and reads its sample list on first use.",
   读取样本列表: "Read sample list",
   采集样本: "Acquisitions",
   查找管号或样本名: "Find tube or sample",

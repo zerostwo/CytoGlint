@@ -1,7 +1,7 @@
 import { fitIdentifier } from "./fit-identifier.ts";
 import { legendLabels, placeLegend } from "./overlay-workspace";
 import { drawAxisFrame, plotFont, textStyle, type PlotFormat } from "./plot-format";
-import { axisCaptionText, axisMultiplier, axisTickPixel, overlayHistogramTicks, layoutAxisTickLabels, previewAxisTicks } from "./axis-ticks";
+import { axisCaptionText, axisMultiplier, axisTickPixel, overlayHistogramTicks, layoutAxisTickLabels, plotAxisMultiplier, previewAxisTicks } from "./axis-ticks";
 import {
   overlayHistogram,
   type OverlayHistogram,
@@ -51,7 +51,7 @@ function drawAxis(
   const ticks = profile
     ? overlayHistogramTicks(profile)
     : previewAxisTicks(transform, bounds[0], bounds[1], 5);
-  const unit = axisMultiplier(profile ? [0, profile.peak] : bounds, transform.type === "linear" && !percent);
+  const unit = profile ? axisMultiplier([0, profile.peak], !percent) : plotAxisMultiplier(bounds, transform);
   const numbers = textStyle(format, vertical ? "yTicks" : "xTicks");
   const axis = textStyle(format, vertical ? "yLabel" : "xLabel");
   // Preserve the chart's bounds and the coordinate mapping of drawn gates.
@@ -72,7 +72,7 @@ function drawAxis(
     scale: 1,
     vertical,
     factor: unit.factor,
-    sourceBounds: profile ? undefined : bounds,
+    sourceBounds: profile || transform.type === "log10" ? undefined : bounds,
     percent: percent && !axis.visible,
     logarithmic: transform.type === "logicle" || transform.type === "log10",
     extent: vertical ? [pixels[1] - 9, pixels[0] + 9] : [left - 22, chartWidth - 3],

@@ -3,7 +3,7 @@ import { liveSource as projectViewSource } from "./batch-data";
 import { SinglePlotDeletion } from "./SinglePlotDeletion";
 import { singlePlotReview, type SinglePlotReview } from "./single-plot-deletion";
 import { SaveVersionDialog } from "./SaveVersionDialog";
-import {StudioLayoutReset, StudioPanels} from "./StudioPanels";
+import {GateDivider, StudioLayoutReset, StudioPanels} from "./StudioPanels";
 import {StudioMenu, BarsGlyph, QcGlyph, SamplePath, PanelDivider} from "./StudioCommands";
 import {useStudioTheme,useStudioPalette} from "./studio-theme";
 import { bindSpecimenBundle, readSpecimenBundle, specimenAssignments, specimenPresentation, type Pairing, type SpecimenReview } from "./specimen-bundle";
@@ -1653,6 +1653,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
     viewInstrument(undefined);showAll(false);
     setHideLeft(window.innerWidth<=700);collapseCommands(false);setShowStatus(false);closeCommands();
     const body=gridRef.current?.closest<HTMLElement>(".workbench-body");
+    body?.querySelector<HTMLElement>(".analysis-workspace")?.style.removeProperty("--cg-dock");
     body?.style.removeProperty("--ff-left");body?.style.removeProperty("--ff-right");
     body?.querySelectorAll<HTMLElement>(".studio-left,#experiment-manager").forEach(panel=>panel.style.removeProperty("--studio-split"));
     toggleTree(window.innerWidth<1000);toggleFocus(false);zoom(false);exitViewTool();showInspector(false);
@@ -3158,7 +3159,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
     {qcReports.open&&qcReports.instrumentOpen&&<InstrumentQcReports history={qcReports} standalone close={()=>qcReports.show(false)}/>}
     {packageDialog}
     <DataLibrary instrument={()=>qcReports.showInstrument()} traditionalIcons={display.traditionalIcons} fromExperiment={showCopy} folder={()=>showImport({kind:"root",id:null,folder:true})} comfortable={display.comfortable} settings={settings} transfer={transfer} busy={busy} error={error} workspace={workspace??null} back={enterWorkspace}
-    fileMenu={fileMenu} newBlank={newBlank}
+    fileMenu={fileMenu}
     openFiles={()=>showImport({kind:"root",id:null,ordinary:true,allowProject:true})}
     local={()=>showImport({kind:"root",id:null,ordinary:true})}
     openLocal={openLocal} project={()=>openProject()} restore={restore}
@@ -4539,8 +4540,10 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
                 };
               const heading=hosted&&!fitView&&!compare ? pop?.name??t("app.allEvents") : titleText;
               const fullTitle=titleText.includes(heading) ? titleText : heading+" · "+titleText;
-              const headingHint=smallTiles && quickHere && !applied && !fitView
-                ? fullTitle+" · "+formatAvailableNumber(data.population_total??data.total,data.available,0)+" "+t("app.events")
+              const rootPopulation=!p.population_gate_id && !fitView && !applied && data.full_population_total===undefined;
+              const eventCount=formatAvailableNumber(data.population_total??data.total,data.available,0)+" "+t("app.events");
+              const headingHint=rootPopulation || (smallTiles && quickHere && !applied && !fitView)
+                ? fullTitle+" · "+eventCount
                 : fullTitle;
               const captions = displayChannels(aliases.current,s);
               const axisLabel = (axis: "x" | "y") =>
@@ -4591,6 +4594,8 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
                   }}
                   data-plot-id={p.id}
                   data-sample-id={s.id}
+                  data-caption-population={rootPopulation?t("app.allEvents"):undefined}
+                  data-caption-count={rootPopulation?eventCount:undefined}
                   aria-label={t("plots.plotLabel", { name: p.name })}
                 >
                   <header className="plot-titlebar"
@@ -4699,7 +4704,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
                       disabled={fitLocked} edit={fitEditable?input=>fitEdits.edit(fitView,input):undefined}
                       titleText={caption({...p,population_gate_id:fitView.record.input.gate_id},s,workspace,analysisPrefs,zh)}/>
                   </div></>:<>
-                  <div className="plot-population">
+                  {!rootPopulation && <div className="plot-population">
                     <span className="plot-parent-name" title={(pop?.name ?? t("app.allEvents")) +
                       (hosted && p.kind !== "spectrum" ? (zh ? " · 右键指定群体" : " · Right-click for gating") : "")}>
                       {!hosted&&t("plots.population")+": "}
@@ -4720,7 +4725,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
                       {formatAvailableNumber(data.population_total??data.total,data.available,0)}{" "}
                       <span className="event-unit">{t("app.events")}</span>
                     </span>}
-                  </div>
+                  </div>}
                   <div
                     className="plot-tile-canvas"
                     inert={!!gatePlot && quickHere}
@@ -4926,7 +4931,8 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
             )}
           </div>
           {!hosted&&editingTools}
-          <section className="gate-manager" data-gate-preview={dragFrame?.status} aria-busy={busy} data-kind={bottomTab}>
+          {hosted&&!focusPlot&&<GateDivider zh={zh} expand={expandDock}/>}
+          <section id="gate-manager" className="gate-manager" data-gate-preview={dragFrame?.status} aria-busy={busy} data-kind={bottomTab}>
             <header className="dock-heading">
               <button aria-expanded={expandedDock} aria-label={zh?"切换统计面板":"Toggle statistics panel"} onClick={()=>expandDock(!expandedDock)}>{expandedDock?<ChevronDown size={15}/>:<ChevronUp size={15}/>}</button>
               <button
@@ -4954,7 +4960,7 @@ export default function App({rawSession}: {rawSession?: {file:Entry;tube:Tube;re
                 {hosted&&busy&&<span role="status" className="updating">{zh?"更新中… ":"Updating… "}</span>}
                 {dragLabel&&<b className="gate-preview-label">{dragLabel}</b>}
                 {hosted&&<b className="scope-sample" title={tube?undefined:locationName(sample,plateLabels)}>{tube?tube.well:currentPosition?.short ?? locationName(sample)} {tube?tubeName:sample?.name}</b>}
-                {scopeText ? <>
+                {hosted && bottomTab==="gates" && !displayScope ? null : scopeText ? <>
                   <strong>{scopeText.count}</strong>
                   {scopeText.fraction && <span className="scope-rate">{scopeText.fraction}</span>}
                   {scopeText.total && <span className="scope-total">{scopeText.total}</span>}

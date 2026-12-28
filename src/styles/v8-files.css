@@ -1,4 +1,4 @@
-/* The library uses the same navigation height, status strip and colors as
+/* The library uses the same navigation height and colors as
    the analysis workspace. Scope controls to avoid styling Settings here. */
 .ff-library-host { display: contents; }
 .ff-library-host .ff-library {
@@ -15,52 +15,9 @@
   font: 12px/1.4 var(--ff-font);
 }
 .ff-library-host[data-theme=dark] .ff-library { color-scheme: dark; }
-.ff-library .library-header {
-  display: flex;
-  align-items: center;
-  flex: none;
-  flex-wrap: wrap;
-  padding: 0 6px;
-  background: var(--ff-paper);
-  border-bottom: 1px solid var(--ff-hair);
-}
-.ff-library .ff-library-title { display: contents; color: inherit; background: transparent; }
-.ff-library .ff-library-title h1 { color: inherit; border-color: var(--ff-hair); padding: 0; }
-.ff-library .library-header > .studio-brand,
-.ff-library .ff-library-title :is(h1 > button.ff-file-menu, nav button, button.library-workspace) {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  min-height: max(var(--ff-row),calc(var(--ff-bar) - 1px));
-  padding: 0 9px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: 13px/1.2 var(--ff-font);
-}
-.ff-library .library-header > button.studio-brand { font-size: 14px; font-weight: 650; letter-spacing: -.22px; padding-left: 7px; }
-.ff-library .library-header > button.studio-brand svg:first-child { width: 19px; height: 19px; color: var(--ff-blue); }
-.ff-library .library-header .studio-gear { color: var(--ff-muted); }
-.ff-library .ff-library-title nav { overflow-x: auto; }
-.ff-library .ff-library-title nav button[aria-pressed=true] {
-  color: var(--ff-ink);
-  background: var(--ff-active);
-  box-shadow: inset 0 -2px var(--ff-blue);
-}
-.ff-library-host .ff-library :is(.ff-library-tools,.ff-library-status) {
-  padding: 1px 6px;
-  gap: 2px;
-  min-height: var(--ff-bar);
-  background: var(--ff-chrome);
-  border-color: var(--ff-hair);
-}
-.ff-library .ff-library-tools { flex-wrap: wrap; }
-.ff-library .ff-library-tools .library-more { margin-left: auto; }
-.ff-library .ff-library-status .ff-sync { margin-left: 8px; }
-.ff-library-host .ff-library :is(.ff-library-title,.ff-library-tools,.ff-list,.ff-owner) svg:not(dialog *) { color: var(--ff-accent); }
-.ff-library-host .ff-library :is(.library-header,.ff-library-tools,.ff-library-status,.ff-main) button:enabled:hover:not(dialog *),
-.ff-library-host .ff-library :is(.library-more,.ff-file-menu,.ff-channel-count, .space-tools button)[aria-expanded=true],
+.ff-library-host .ff-library :is(.ff-list,.ff-owner) svg:not(dialog *) { color: var(--ff-accent); }
+.ff-library-host .ff-library :is(.library-header,.library-sidebar,.ff-main) button:enabled:hover:not(dialog *),
+.ff-library-host .ff-library :is(.studio-menu,.ff-file-menu,.ff-channel-count,.space-tools button)[aria-expanded=true],
 .ff-library-host .ff-library .ff-meta button:enabled:hover {
   color: var(--ff-ink);
   background: var(--ff-active);
@@ -101,8 +58,8 @@ dialog:is(.lf-dialog,.file-audit) input::placeholder { color: var(--ff-muted); o
 .ff-library-host .ff-library .ff-main :is(summary,.ff-channel-count,.ff-connect > a,.ff-connect > svg),
 .ff-library-host .ff-library .ff-main .ff-table-scroll .ff-channel-count { color: var(--ff-accent); }
 .ff-library-host .ff-library .ff-main .ff-strip {
-  min-height: var(--ff-bar);
-  padding: 3px 8px;
+  min-height: var(--cg-row);
+  padding: 0 8px;
   border-color: var(--ff-hair);
   background: var(--ff-head);
   color: var(--ff-ink);
@@ -212,16 +169,7 @@ dialog.file-audit .fa-controls button.fa-query:enabled:hover,
 dialog.file-audit > footer button.fa-close:enabled:hover,
 dialog.file-audit .fa-picker footer button:last-child:enabled:hover { background: var(--ff-fill-hover); }
 
-@media (max-width: 810px) {
-  .ff-library .ff-library-title nav { flex: 1 1 100%; }
-  .ff-library-host .ff-library .ff-library-title > nav button { padding-inline: 3px; font-size: 12px; }
-  .ff-library .ff-library-title .library-workspace { margin-left: auto; }
-  .ff-library-host .ff-library .ff-library-tools > button { padding-inline: 4px; min-height: max(28px,var(--ff-row)); }
-}
 @media (max-width: 490px) {
-  .ff-library-host .ff-library .library-header { padding-inline: 2px; }
-  .ff-library-host .ff-library .library-header > button.studio-brand { padding-inline: 4px; }
-  .ff-library-host .ff-library .ff-library-title > button.library-workspace { padding-inline: 4px; font-size: 12px; }
   .ff-library .ff-tube-search .ff-search { flex: 1 1 180px; }
   .ff-library .ff-source-info details { margin-left: 0; }
 }

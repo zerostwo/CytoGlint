@@ -1,8 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { captionFileName, captionRows } from "../src/plot-clipboard-caption.ts";
+import { captionFileName, captionRows, readPlotCaption } from "../src/plot-clipboard-caption.ts";
 
 const base = {sample: "Alias 162", title: "Overview", population: "P1", count: "2,423 events"};
+
+test("copy with caption retains root population details without a visible row", () => {
+  const tile = {
+    querySelector: () => null,
+    getAttribute: (key:string) => key==="data-caption-count" ? "32,271 events" :
+      key==="data-caption-population" ? "All events" : null,
+  } as unknown as Element;
+  assert.deepEqual(captionRows(readPlotCaption(tile, "Sample")), ["Sample", "All events · 32,271 events"]);
+});
 
 test("keep projected names and visible population counts, without guessing missing fields", () => {
   assert.deepEqual(captionRows(base), ["Alias 162 · Overview", "P1 · 2,423 events"]);

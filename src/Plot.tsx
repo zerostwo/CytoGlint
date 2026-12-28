@@ -59,6 +59,7 @@ import {
 } from "react";
 import {
   axisMultiplier,
+  plotAxisMultiplier,
   axisCaptionText,
   overlayHistogramTicks,
   axisTickPixel,
@@ -403,15 +404,11 @@ export default function Plot({
     group && showsEventColor(appearance, groupStyle)
       ? gateColor(group, counts ? parentFormat : appearance, groupStyle)
       : undefined;
-  const xUnit = axisMultiplier(
-    [x0, x1],
-    settings.x_transform.type === "linear",
-  );
+  const xUnit = plotAxisMultiplier([x0, x1], settings.x_transform);
   const percentAxis = !!(profile && layers?.config.normalize);
-  const yUnit = axisMultiplier(
-    profile ? [0, profile.peak] : [y0, y1],
-    !percentAxis && (counts || settings.y_transform.type === "linear"),
-  );
+  const yUnit = profile ? axisMultiplier([0, profile.peak], !percentAxis)
+    : counts ? axisMultiplier([y0, y1], true)
+    : plotAxisMultiplier([y0, y1], settings.y_transform);
   const multipliers = useMemo(
     () => ({
       x: xNumbers.visible ? xUnit.caption : "",
@@ -687,7 +684,8 @@ export default function Plot({
           logarithmic:
             !(vertical && counts) &&
             (transform.type === "log10" || transform.type === "logicle"),
-          sourceBounds: vertical && profile ? undefined : axisBounds,
+          sourceBounds: (vertical && profile) || (!(vertical && counts) && transform.type === "log10")
+            ? undefined : axisBounds,
           percent: vertical && percentAxis && !yCaption.visible,
           maxWidth: vertical ? pad.left - 34 - extra : undefined,
           ticks,

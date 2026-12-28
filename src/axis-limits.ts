@@ -23,7 +23,7 @@ export function startLimits(plot: PlotState, axis: Axis, bounds?: PlotData["raw_
   const counts = axis === "y" && plot.kind === "histogram";
   const type = counts ? "linear" : plot.settings[axis === "x" ? "x_transform" : "y_transform"].type;
   const unit =
-    type === "log10" ? { factor: "log" as const, caption: "10ˣ" } : axisMultiplier(raw, type === "linear");
+    type === "log10" ? { factor: "log" as const, caption: "10ˣ" } : axisMultiplier(raw, type === "linear" || type === "asinh");
   return {
     ...unit,
     raw,

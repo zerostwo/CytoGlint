@@ -1,6 +1,9 @@
-/* Reuse the population row. The canvas keeps the same flex allocation with or
-   without controls, including fixed-size sheets and maximized plots. */
+/* Reuse the population row when present. On an unfiltered plot reserve
+   space above the canvas only while the compensation controls are visible. */
 .workbench .plot-tile .quick-dock { position: relative; min-width: 0; }
+.workbench .plot-tile > .plot-titlebar + .plot-tile-canvas:has(.quick-strip) {
+  margin-top: 16px;
+}
 .workbench .plots-grid .plot-tile:has(.quick-strip) .plot-population {
   margin-right: var(--quick-gap, 0px);
   container: quick-population / inline-size;

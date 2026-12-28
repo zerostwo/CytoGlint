@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {axisCaptionText,overlayHistogramTicks,axisLimitText,axisMultiplier,axisTickPixel,axisTicksForPlot,linearPreviewTicks,previewAxisTicks,formatAxisTick,layoutAxisTickLabels} from '../src/axis-ticks.ts';
+import {axisCaptionText,overlayHistogramTicks,axisLimitText,axisMultiplier,axisTickPixel,axisTicksForPlot,linearPreviewTicks,previewAxisTicks,formatAxisTick,layoutAxisTickLabels,plotAxisMultiplier} from '../src/axis-ticks.ts';
 import {belowZeroAnchor,belowZeroDrag,belowZeroSource,logicleScale,maxBelowZero,previewBelowZero,sourceLogicle} from '../src/axis-preview.ts';
 import {automaticLogicle,splitAxisReset} from '../src/axis-reset.ts';
 import type {AxisTick,PlotData,PlotState,PlotSettings,Transform} from '../src/types';
@@ -125,11 +125,40 @@ test('linear and count axes put a shared power in the title; positions remain un
   assert.equal(labels.at(-1)?.pixel,680);
 });
 
+test('raw scatter on Asinh shares units without moving its ticks or gates',()=>{
+  const transform={type:'asinh',cofactor:150} as const;
+  const ticks=[-47000, 0, 250, 608000, 3430000].map(v=>tick(v,Math.asinh(v/150)));
+  const bounds=[ticks[0].position,ticks.at(-1)!.position] as const;
+  const unit=plotAxisMultiplier(bounds,transform);
+  assert.deepEqual(unit,{factor:1e6,caption:'(10⁶)'});
+  const labels=layoutAxisTickLabels({ticks,bounds,pixels:[60,780],scale:1,extent:[0,820],measure,factor:unit.factor});
+  assert.deepEqual(labels.map(t=>t.label),['-0.047','0','0.00025','0.608','3.43']);
+  assert.deepEqual(labels.map(t=>t.pixel),ticks.map(t=>axisTickPixel(t.position,bounds,[60,780])));
+  assert.deepEqual(plotAxisMultiplier([0,1.6e6],linear),unit);
+  assert.equal(plotAxisMultiplier([0,Math.asinh(1000/150)],transform).caption,'(10³)');
+  assert.equal(layoutAxisTickLabels({ticks:[tick(.25,1)],bounds:[0,2],pixels:[60,240],
+    extent:[0,300],scale:1,measure,factor:unit.factor})[0].label,'0.00000025');
+  assert.equal(plotAxisMultiplier([0,3],transform).caption,'(10³)');
+  assert.equal(plotAxisMultiplier([0,2],transform).caption,'');
+});
+
+test('log limits use fractional decades when distinct from a regular tick',()=>{
+  const transform={type:'log10'} as const;
+  const bounds=[2.3,5.1] as const;
+  const ticks=previewAxisTicks(transform,...bounds,5);
+  const unit=plotAxisMultiplier(bounds,transform);
+  assert.deepEqual(unit,{factor:1,caption:''});
+  const labels=layoutAxisTickLabels({ticks,bounds,pixels:[60,230],scale:1,extent:[0,250],measure,logarithmic:true});
+  assert.deepEqual(labels.map(t=>t.label),['10²·³','10³','10⁴','10⁵·¹']);
+  assert.equal(formatAxisTick(10**-1.2,3,true),'10⁻¹·²');
+  assert.equal(formatAxisTick(0.999999,3,true),'10⁰');
+});
+
 test('nonlinear decade labels use raised exponents with no ambiguous zero',()=>{
   const ticks=[-1000,0,1,10,100,1000,10000,100000,1.7e7].map((x,i)=>tick(x,i));
   const labels=layoutAxisTickLabels({ticks,bounds:[0,8],pixels:[50,850],scale:1,
     extent:[0,900],measure,logarithmic:true});
-  assert.deepEqual(labels.map(t=>t.label),['-10³','0','10⁰','10¹','10²','10³','10⁴','10⁵','1.7×10⁷']);
+  assert.deepEqual(labels.map(t=>t.label),['-10³','0','10⁰','10¹','10²','10³','10⁴','10⁵','10⁷·²³']);
   assert.equal(formatAxisTick(1e-7,3,true),'10⁻⁷');
   assert.equal(formatAxisTick(2.31e6,3),'2.31×10⁶');
   assert.equal(formatAxisTick(-1e6),'-10⁶');

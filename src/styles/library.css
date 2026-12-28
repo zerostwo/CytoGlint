@@ -7,9 +7,7 @@
   background: white;
   --muted-text: #536d83;
 }
-.ff-library :is(.ff-main, .ff-library-tools, .ff-library-status) button,
-.ff-library-title > button,
-.ff-library-title nav button {
+.ff-library :is(.ff-main, .library-sidebar) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -22,7 +20,7 @@
   white-space: nowrap;
   font: inherit;
 }
-.ff-library :is(.ff-main, .ff-library-tools, .ff-library-status, nav) button:enabled:hover {
+.ff-library :is(.ff-main, .library-sidebar) button:enabled:hover {
   color: #075889;
   background: var(--ff-hover);
   border-color: #b4cde1;
@@ -36,8 +34,7 @@
   background: #00615b;
   border-color: #00615b;
 }
-.ff-library :is(.ff-main, .ff-library-tools, .ff-library-status, nav) :is(button, .ff-sync, .ff-search) svg,
-.ff-library-title > button svg {
+.ff-library :is(.ff-main, .library-sidebar) :is(button, .ff-search) svg {
   width: 14px;
   height: 14px;
   flex: none;
@@ -70,82 +67,11 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.ff-library-title,
-.ff-library-title h1,
-.ff-library-title nav,
-.ff-library-tools,
-.ff-library .ff-actions,
-.ff-library-status,
-.ff-library .ff-owner,
-.ff-library .ff-sync,
 .ff-library .ff-strip {
   display: flex;
   align-items: center;
   flex: none;
 }
-.ff-library-title {
-  min-height: 30px;
-  padding: 0 10px;
-  background: var(--nav);
-  color: #e0eaf3;
-  gap: 4px;
-}
-.ff-library .ff-library-title h1 {
-  color: white;
-  gap: 7px;
-  padding-right: 9px;
-  border-right: 1px solid #496278;
-}
-.ff-library-title > button { min-height: 24px; gap: 6px; }
-.ff-library-title nav {
-  margin-right: auto;
-  align-self: stretch;
-  gap: 2px;
-}
-.ff-library-title nav button {
-  border: none;
-  border-radius: 0;
-  padding-inline: 9px;
-  height: 100%;
-}
-.ff-library-title nav button[aria-pressed="true"] {
-  background: #25455c;
-  color: white;
-  box-shadow: inset 0 -3px #55dfca;
-}
-.ff-library-title > button.ff-settings {
-  border-left-color: #466075;
-  margin-left: 4px;
-  border-radius: 0;
-}
-.ff-library .ff-library-title nav button:enabled:hover,
-.ff-library-title > button:enabled:hover { background: #34546c; color: white; }
-.ff-library-tools {
-  min-height: 28px;
-  background: var(--ff-header);
-  padding: 2px 6px;
-  border-bottom: 1px solid var(--ff-border);
-  gap: 3px;
-}
-.ff-library-tools svg { color: #437394; }
-.ff-library .ff-actions { margin-left: auto; gap: 3px; }
-.ff-library-status {
-  min-height: 22px;
-  padding: 0 6px 0 9px;
-  gap: 12px;
-  font-size: 11px;
-  color: var(--muted-text);
-  background: var(--ff-header);
-  border-top: 1px solid var(--ff-border);
-}
-.ff-library .ff-owner { margin-left: auto; gap: 4px; }
-.ff-library .ff-owner span {
-  max-width: 24vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ff-library .ff-sync { gap: 4px; flex: 0 1 auto; }
 .ff-library .ff-main,
 .ff-library .ff-files,
 .ff-library .ff-detail {
@@ -430,16 +356,6 @@
   .ff-library .ff-table-scroll .ff-tube:is(:hover,:focus-within) { background: var(--ff-hover); }
 }
 @media (max-width: 810px) {
-  .ff-library-title, .ff-library-tools, .ff-library-status {
-    flex-wrap: wrap;
-    height: auto;
-    gap: 2px;
-  }
-  .ff-library-title nav { order: 1; flex-basis: 100%; min-height: 27px; }
-  .ff-library-title nav button { flex: 1; padding-inline: 4px; }
-  .ff-library-title nav button svg { display: none; }
-  .ff-library-title h1 { margin-right: auto; }
-  .ff-library-title { padding-inline: 5px; }
   .ff-library .ff-columns {
     grid-template-columns: minmax(0,1fr);
     grid-template-rows: minmax(145px, 27%) minmax(185px,1fr);
@@ -447,14 +363,11 @@
   }
   .ff-library .ff-files { border: none; border-bottom: 1px solid var(--ff-border); }
   .ff-library .ff-fields { grid-template-columns: minmax(0,1fr); }
-  .ff-library .ff-sync { order: 1; flex-basis: 100%; }
   .ff-library .ff-meta footer { position: static; }
   .ff-library .ff-detail > .ff-strip button { align-self: flex-start; }
 }
 
 @media (max-width: 370px) {
-  .ff-library-title > button svg, .ff-library-title h1 svg { display: none; }
-  .ff-library-tools button { padding-inline: 3px; }
   .ff-library .ff-detail > .ff-strip button svg { display: none; }
 }
 

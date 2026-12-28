@@ -396,7 +396,7 @@ export function WorkspaceSettings({
         }}
         aria-haspopup="dialog"
       >
-        {studio ? <><BrandMark/>CytoGlint<Settings aria-hidden="true" className="studio-gear" size={14}/></> : <><Settings size={15} />{title}</>}
+        {studio ? <><BrandMark/>CytoGlint</> : <><Settings size={15} />{title}</>}
       </button>
       <dialog
         className={

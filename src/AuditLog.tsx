@@ -28,7 +28,7 @@ export function AuditLogButton({disabled, initial="system", local}:Props) {
   </>;
 }
 
-function AuditLog({source,close}:{source:Source|Kind;close:()=>void}) {
+export function AuditLog({source,close}:{source:Source|Kind;close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const zh = useI18n().locale === "zh-CN";

@@ -1,7 +1,8 @@
 /* Share the analysis workspace's colors with Files, startup, and body portals.
    Keep action text and filled controls darker than the small blue indicators. */
 :root {
-  --ff-bar:24px;
+  --cg-row:24px;
+  --ff-bar:var(--cg-row);
   --ff-paper:#fff;
   --ff-chrome:#f6f8fa;
   --ff-head:#eff2f6;

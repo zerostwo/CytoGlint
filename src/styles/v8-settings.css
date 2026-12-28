@@ -1,10 +1,3 @@
-.workbench.ff-studio .workbench-brand button.studio-brand .studio-gear {
-  width: 14px;
-  height: 14px;
-  color: var(--ff-muted);
-}
-.workbench.ff-studio .studio-brand:is(:hover,:focus-visible) .studio-gear { color: var(--ff-blue) }
-
 /* Standalone retains a separate Settings button in the file actions. */
 .workbench:not(.hosted) .workbench-file-actions > .ff-settings {
   display: inline-flex;

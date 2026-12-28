@@ -191,9 +191,6 @@
   }
 }
 
-/* Keep the population and count visible even when quick controls are off.
-   The 16px strip shares their row in QuickCompensation.css. Its measured
-   width reserves horizontal space, so the title, axes and canvas stay put. */
 .ff-studio .plots-grid .plot-tile .quick-strip .quick-confirm {
   color: var(--ff-ink);
 }
@@ -330,14 +327,8 @@
   to { box-shadow: inset 0 -2px var(--ff-blue); }
 }
 
-/* The 174 worksheet keeps its population row at every zoom. Match the
-   15px controls in that row on narrow tiles and reserve at least 98px
-   for the square data area at 33% with the default font. */
+/* Keep the title aligned with the workspace bars even on narrow tiles. */
 .workbench.hosted.ff-studio .plots-grid[data-small] > .plot-tile {
-  & .plot-titlebar {
-    height: 18px;
-    flex-basis: 18px;
-  }
   & .plot-titlebar :is(.icon-button, .plot-grip) {
     height: 17px;
   }
@@ -346,4 +337,5 @@
     line-height: 15px;
   }
   & .plot-population { flex-basis: 15px; }
+  & > .plot-titlebar + .plot-tile-canvas:has(.quick-strip) { margin-top: 15px; }
 }

@@ -1,7 +1,7 @@
 /* Both docks use the same initial cut, then resize independently. */
 .ff-studio :is(.studio-left, #experiment-manager) {
   --side-size: clamp(10.8px,.81vw,13px);
-  --side-row: clamp(19px,1.58vw,28px);
+  --side-row: var(--cg-row);
   --side-pad: clamp(7px,.72vw,12px);
   --side-rule: color-mix(in srgb, var(--ff-hair) 44%, var(--ff-paper));
   --side-hover: color-mix(in srgb, var(--ff-blue) 9%, var(--ff-paper));
@@ -65,7 +65,7 @@
 .ff-studio :is(.studio-fold,.plate-toggle)[aria-expanded=true] svg {transform:rotate(90deg)}
 .ff-studio .studio-parameter,.ff-studio .studio-columns {padding-inline:var(--side-pad)}
 .ff-studio .studio-parameter {
-  grid-template-columns:max(32%,5.85em) minmax(0,1fr) max(4em,19%) repeat(var(--pulse-count,3),8%);
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(3.1em,19%) repeat(var(--pulse-count,3),minmax(1.45em,8%));
   display:grid; align-items:center; border-bottom:1px solid var(--side-rule);
 }
 .ff-studio .studio-parameter:not(.studio-columns) {min-height:var(--side-row)}
@@ -79,7 +79,7 @@
 .ff-studio .studio-parameter > span svg {vertical-align:middle}
 /* Keep the wavelength visible on tandem dyes without enlarging short rows. */
 .ff-studio .studio-parameter:not(.studio-columns) > span:first-child {
-  position:relative; padding:1px 0 1px 9px; white-space:normal; text-wrap:balance; line-height:1.05;
+  position:relative; padding-left:9px; white-space:normal; text-wrap:balance; line-height:calc((var(--side-row) - 1px) / 2);
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
 }
 .ff-studio .studio-parameter i {

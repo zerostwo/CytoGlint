@@ -14,8 +14,7 @@ export function runMenuShortcut(e: ReactKey<HTMLElement>, chord?: string) {
   return true;
 }
 
-// The File menu is adjacent to the nav, in the brand group. Keep their
-// native buttons and menu focus behavior when passing between headings.
+// The File menu sits beside the other headings in both workspaces.
 export function moveMenu(
   e: ReactKey,
   current: HTMLElement,
@@ -31,7 +30,7 @@ export function moveMenu(
   )
     return;
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  const header = current.closest(".ff-studio .workbench-titlebar");
+  const header = current.closest(".ff-studio .workbench-titlebar, .ff-library .library-header");
   if (!header) return;
   const headings = Array.from(
     header.querySelectorAll<HTMLButtonElement>(

@@ -69,6 +69,49 @@ function Divider({label}: {label: string}) {
     onDoubleClick={() => resize()}/>;
 }
 
+// Resize the lower dock from its top edge, including directly from collapsed.
+export function GateDivider({zh, expand}: {zh:boolean; expand:(open:boolean)=>void}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [percent, setPercent] = useState(0);
+  useLayoutEffect(() => {
+    const dock = ref.current!.nextElementSibling as HTMLElement;
+    const area = dock.parentElement!;
+    const observer = new ResizeObserver(() => {
+      if (area.clientHeight) setPercent(Math.round(100 * dock.offsetHeight / area.clientHeight));
+    });
+    observer.observe(dock);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+  function resize(height?: number) {
+    const area = ref.current!.parentElement!;
+    if (height == null) area.style.removeProperty("--cg-dock");
+    else if (height < 56) { expand(false); return; }
+    else area.style.setProperty("--cg-dock", Math.min(height, area.clientHeight) + "px");
+    expand(true);
+  }
+  const label = zh ? "调整门管理与统计面板高度" : "Resize Gate Manager and statistics";
+  return <div ref={ref} role="separator" aria-orientation="horizontal" aria-controls="gate-manager"
+    aria-label={label} aria-valuenow={percent} title={label} tabIndex={0} className="studio-row-divider gate-divider"
+    onDoubleClick={()=>resize()}
+    onPointerDown={e=>{if(!e.button) e.currentTarget.setPointerCapture(e.pointerId)}}
+    onPointerMove={e=>{
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+      const area = e.currentTarget.parentElement!;
+      resize(area.getBoundingClientRect().bottom - e.clientY);
+    }}
+    onKeyDown={e=>{
+      const dock = e.currentTarget.nextElementSibling as HTMLElement;
+      if (e.key === "Home") resize();
+      else if (e.key === "End") expand(false);
+      else if (e.key === "ArrowUp") resize(dock.offsetHeight + 40);
+      else if (e.key === "ArrowDown") resize(dock.offsetHeight <= 132 ? 0 : dock.offsetHeight - 40);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    }}/>;
+}
+
 function Fold({label, open, toggle}: {label: string; open: boolean; toggle: () => void}) {
   return <button type="button" className="studio-fold" aria-expanded={open} onClick={toggle}>
     <ChevronRight size={13} aria-hidden/>{label}

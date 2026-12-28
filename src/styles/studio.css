@@ -2,7 +2,7 @@
 .ff-library-host {display:contents}
 .workbench.hosted.ff-studio, .ff-library-host,
 body:has(.ff-studio,.ff-library-host) > :is(.gm-menu:has(> :is(.studio-items,.ff-file-items)),dialog.bi-parameter-menu,dialog.event-window,dialog.experiment-copy,dialog.control-plan,dialog.control-plan-review,dialog.named-gate-dialog,dialog.delete-sample-plots,dialog.remove-sample,dialog.pm-work,.quick-comparison,dialog.tree-command-dialog:has([data-tree-rename]),.plot-share-menu,.sample-ribbon-choices) {
-  --ff-bar:24px;
+  --ff-bar:var(--cg-row);
   --ff-paper:#fff;
   --ff-chrome:#f6f8fa;
   --ff-head:#eff2f6;
@@ -126,6 +126,7 @@ body:has(:is(.ff-studio,.ff-library-host)[data-theme=dark]) > :is(.gm-menu:has(>
 .ff-studio .studio-path div:last-child {flex:none}
 .ff-studio .studio-path button {display:flex;gap:4px;align-items:center;cursor:pointer;padding:2px 4px;border:0;color:inherit;background:none;height:21px;min-width:0}
 .ff-studio .studio-path button:disabled {cursor:default}
+.ff-studio .studio-path div:first-child button:disabled {opacity:1; color:var(--ff-muted)}
 .ff-studio .studio-path div:last-child button:disabled {opacity:.35}
 .ff-studio .studio-path button:enabled:hover {background:var(--ff-active)}
 .ff-studio .studio-path svg {flex:none}
@@ -223,8 +224,7 @@ body:has(:is(.ff-studio,.ff-library-host)[data-theme=dark]) > :is(.gm-menu:has(>
   .workbench.hosted.ff-studio .workbench-titlebar {padding-inline:2px}
   .workbench.hosted.ff-studio .workbench-titlebar :is(button.ff-file-menu,.studio-menu) {font-size:12px;padding-inline:4px}
   .workbench.hosted.ff-studio .workbench-titlebar .workbench-brand button.studio-brand {font-size:0;padding-inline:4px;gap:0}
-  .workbench.hosted.ff-studio .workbench-titlebar .studio-brand svg:not(.studio-gear) {display:none}
-  .workbench.hosted.ff-studio .workbench-titlebar .studio-brand svg.studio-gear {display:block;width:16px;height:16px}
+  .workbench.hosted.ff-studio .workbench-titlebar .studio-brand svg {width:17px;height:17px}
   .workbench.hosted.ff-studio .workbench-titlebar .workbench-file-actions button.ff-back {font-size:0;padding-inline:4px}
   .workbench.hosted.ff-studio .workbench-titlebar .workbench-file-actions button.ff-back::after {content:"↺";font-size:15px}
   .workbench.hosted.ff-studio .studio-path button {padding-inline:2px}

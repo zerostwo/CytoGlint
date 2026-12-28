@@ -116,6 +116,16 @@ test("reject a changed, unavailable, cross-sample or wrongly annotated frame", (
 
 import { plotFrame, thumbnailFrame } from "../src/plot-frame.ts";
 import { defaultFormat } from "../src/plot-format.ts";
+test("minimum tile retains the same data square with or without a population or controls", () => {
+  for (const height of [159, 144]) {
+    const {pad, size} = plotFrame({width: 183, height}, defaultFormat, true, true);
+    assert.equal(size.width - pad.left - pad.right, 98);
+    assert.equal(size.height - pad.top - pad.bottom, 98);
+    assert.equal(pad.top, 10);
+    assert.ok(size.height <= height);
+  }
+});
+
 test("image dimensions include the actual tick and title padding at the selected font size", () => {
   const box = { width: 420, height: 420 };
   const a = plotFrame(box, defaultFormat, true, true);

@@ -24,6 +24,16 @@ test("numeric axis edits keep the raw peer exactly, including under a shared mul
   assert.deepEqual(x.raw, [0.12345678912345678, 45678]);
 });
 
+test("Asinh unit switching keeps nonlinear display positions out of raw limit edits", () => {
+  const source = plot({ type: "asinh", cofactor: 150 });
+  const y = startLimits(source, "y", [0, 1, 47100, 3060000]);
+  const scaled = switchUnits(y, "scaled");
+  assert.equal(scaled.caption, "(10⁶)");
+  assert.deepEqual(scaled.text, ["0.0471", "3.06"]);
+  assert.deepEqual(typeLimit(scaled, 1, "3.5").raw, [47100, 3500000]);
+  assert.deepEqual(switchUnits(scaled, "raw"), y);
+});
+
 test("automatic limits stay automatic through display changes until edited", () => {
   const source = plot({ type: "log10" });
   const y = startLimits(source, "y", [0, 2, 1, 100000]);

@@ -2,8 +2,10 @@ import "./styles/studio-library.css";
 import { askConfirmation } from "./ask-confirmation";
 import { acquisitionList, emptyChoice, openAnalysis, tubeId, type AcquisitionChoice } from "./acquisition-selection";
 import SpaceBrowser from "./SpaceBrowser";
-import {spaceKey,spaceId,accountChannel} from "./space-context.ts";
-import { AuditLogButton } from "./AuditLog";
+import {spaceKey,spaceId,accountChannel,preferences} from "./space-context.ts";
+import { fileSize } from "./import-progress";
+import { StudioMenu, type Command } from "./StudioCommands";
+import { AuditLog } from "./AuditLog";
 import LocalFolderButton from "./LocalBrowser";
 import { SampleTransfer, type Transfer } from "./SampleTransfer";
 import { useI18n } from "./i18n";
@@ -23,6 +25,9 @@ import {
   FolderOpen,
   History,
   LogOut,
+  Monitor,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -296,7 +301,6 @@ type Props = {
   restore: (r: Revision) => void;
   openLocal?:import("./local-file-session").OpenLocal;
   fileMenu: React.ReactNode;
-  newBlank: () => void;
   openFiles: () => void;
   local: () => void;
   folder?: () => void;
@@ -344,7 +348,7 @@ function Acquisitions({
     type: zh ? "数据类型" : "Type",
     acquired: zh ? "采集时间" : "Acquired",
     open: zh ? "打开 NCF" : "Open NCF",
-    raw: zh ? "原始事件" : "Raw events",
+    raw: zh ? "单管原始事件" : "Raw sample",
     activate: zh ? "切换样本" : "Activate",
     actions: zh ? "操作" : "Actions",
   };
@@ -397,8 +401,8 @@ function Acquisitions({
       {ncf && (
         <p className="ff-info">
           {zh
-            ? "选行指定起始记录。原始事件不含原门和补偿。"
-            : "Select a starting row. Raw events omit saved gates and compensation."}
+            ? "打开 NCF 将导入所有可用样本。选行指定起始记录。原始事件不含原门和补偿。"
+            : "Open NCF imports all available samples. Select the starting row. Raw events omit saved gates and compensation."}
         </p>
       )}
       {!tubes.length ? (
@@ -504,6 +508,7 @@ function Acquisitions({
                             type="button"
                             className={ncf ? "" : "primary"}
                             disabled={disabled}
+                            title={ncf&&!isLoaded?(zh?"仅将这一管的原始事件加入工作区":"Add only this sample’s raw events to the workspace"):undefined}
                             onClick={() => add(file, s)}
                           >
                             {hasSamples && !isLoaded ? <Plus /> : <ArrowRight />}
@@ -550,8 +555,26 @@ function Acquisitions({
 export default function DataLibrary(p: Props) {
   const { t, locale } = useI18n();
   const zh = locale === "zh-CN";
-  const moreButton = useRef<HTMLButtonElement>(null);
-  const [showTools, toggleTools] = useState(false);
+  const [locations, setLocations] = useState<HTMLDivElement | null>(null);
+  const sidebarToggle = useRef<HTMLButtonElement>(null);
+  const [audit, showAudit] = useState(false);
+  const [narrow, setNarrow] = useState(() => matchMedia("(max-width: 680px)").matches);
+  const [expanded, setExpanded] = useState(false);
+  const [hidden, setHidden] = useState(() => preferences.getItem("ff.locations") === "hidden");
+  const collapsed = narrow ? !expanded : hidden;
+  const toggleSidebar = () => {
+    if (narrow) setExpanded(!expanded);
+    else {
+      setHidden(!hidden);
+      preferences.setItem("ff.locations", hidden ? "visible" : "hidden");
+    }
+  };
+  useLayoutEffect(() => {
+    const screen = matchMedia("(max-width: 680px)");
+    const resize = () => { setNarrow(screen.matches); setExpanded(false); };
+    screen.addEventListener("change", resize);
+    return () => screen.removeEventListener("change", resize);
+  }, []);
   const [lib, setLib] = useState<Library>(),
     [section, select] = useState(spaceId&&!new URLSearchParams(location.search).has("folder")?"空间":"实验文件"),
     [filter, search] = useState(""),
@@ -670,115 +693,123 @@ export default function DataLibrary(p: Props) {
     select(x);
     search("");
     choose("全部");
-    toggleTools(false);
+    setExpanded(false);
     if (x !== section || x === "实验文件") openFolder("");
   };
+  const sidebarLabel = collapsed ? (zh ? "展开侧边栏" : "Show sidebar") : (zh ? "收起侧边栏" : "Hide sidebar");
+  const deviceActions = (busy: boolean) => <>
+    <h2>{zh ? "本机" : "This device"}</h2>
+    <button disabled={busy} onClick={p.local}><Monitor />{zh ? "打开 FCS" : "Open FCS"}</button>
+    <LocalFolderButton lib={lib} busy={busy} open={p.openLocal} />
+    <button disabled={busy} onClick={p.project}><FileChartColumn />{zh ? "打开项目" : "Open project"}</button>
+  </>;
+  const dataCommands: Command[] = [];
+  if (p.fromExperiment) dataCommands.push({
+    title: zh ? "从实验新建…" : "New from experiment…", icon: <FileStack size={14}/>,
+    hint: zh ? "从本地项目 JSON 新建，不带事件" : "Use a local project JSON without its events",
+    disabled: p.busy, run: () => fromFile.current?.click(),
+  });
+  if (section === "实验文件" || section === "归档与旧版") dataCommands.push({
+    title: l("导出元数据"), icon: <FileSpreadsheet size={14}/>,
+    disabled: !files.length, run: () => lib && exportSheet(lib, files),
+  });
+  if (lib?.connected) dataCommands.push({
+    title: lib.scan.running ? l("同步中…") : l("同步目录"), icon: <RefreshCw size={14}/>,
+    hint: zh ? "只同步 NovoExpress 目录" : "Sync NovoExpress folder only",
+    disabled: lib.scan.running, run: () => void act(async () => {
+      await api("sync", {});
+      await refresh();
+      setTimeout(() => void act(refresh), 900);
+    }),
+  });
+  else if (lib && (!lib.space || lib.space.legacy)) dataCommands.push({
+    title: zh ? "连接 NovoExpress 目录…" : "Connect NovoExpress folder…", icon: <Cloud size={14}/>,
+    run: () => { chooseSection("实验文件"); openFolder("legacy"); },
+  });
   return (
     <main className="ff-library" data-icons={p.traditionalIcons?"traditional":"standard"} data-density={p.comfortable ? "comfortable" : "compact"}>
       <header className="library-header">
         {p.settings}
-        <div className="ff-library-title">
-          <h1>
-            {p.fileMenu}
-          </h1>
-          <nav aria-label={l("数据管理")}>
-            {spaceId&&<button aria-pressed={section==="空间"} onClick={()=>{chooseSection("空间");openFolder("")}}><FolderOpen/>{zh?"文件":"Files"}</button>}
-            {["实验文件", "分析版本", "归档与旧版"].map((x, i) => {
-              const Icon = [Database, History, Archive][i];
-              return (
-                <button key={x} aria-pressed={section === x} onClick={() => chooseSection(x)}>
-                  <Icon />
-                  {l(x)}
-                </button>
-              );
-            })}
-          </nav>
-          <button className="library-workspace" disabled={p.busy} onClick={p.back}>
-            <FlaskConical />
-            {l("分析工作区")} <span>{samples || ""}</span>
-          </button>
-        </div>
+        <nav className="studio-menus" aria-label={zh ? "菜单栏" : "Menu bar"}>
+          {p.fileMenu}
+          <StudioMenu name={zh ? "视图" : "View"} items={[
+            {title: zh ? "侧边栏" : "Sidebar", checked: !collapsed, run: toggleSidebar},
+            {title: zh ? "刷新实验库" : "Refresh library", icon: <RefreshCw size={14}/>, run: () => void act(refresh)},
+          ]}/>
+          {!!dataCommands.length && <StudioMenu name={zh ? "数据" : "Data"} items={dataCommands}/>}
+          <StudioMenu name={zh ? "工具" : "Tools"} items={[
+            {title: zh ? "仪器质控…" : "Instrument QC…", icon: <Activity size={14}/>, disabled: p.busy, run: p.instrument},
+            {title: zh ? "审计轨迹…" : "Audit trails…", icon: <History size={14}/>, disabled: p.busy, run: () => showAudit(true)},
+            null,
+            {title: t("app.demo"), icon: <BookOpen size={14}/>, disabled: p.busy, run: p.demo},
+          ]}/>
+        </nav>
+        {p.fromExperiment && <input ref={fromFile} type="file" accept=".json" hidden onChange={e=>{
+          const file=e.currentTarget.files?.[0];
+          e.currentTarget.value="";
+          if(file)p.fromExperiment?.({kind:"file",file});
+        }}/>}
       </header>
-      <div className="ff-library-tools" role="group" aria-label={l("工作区")}
-        onKeyDown={event => {
-          if (showTools && event.key === "Escape" && !event.defaultPrevented &&
-              event.currentTarget.contains(event.target as Node) && !(event.target as Element).closest("dialog")) {
-            event.stopPropagation();
-            toggleTools(false);
-            moreButton.current?.focus();
+      {audit && <AuditLog source="system" close={() => showAudit(false)}/>}
+      <div className="library-body" data-collapsed={collapsed}
+        onKeyDown={e => {
+          if (e.key === "Escape" && expanded && !e.defaultPrevented && !document.querySelector("dialog[open]")) {
+            setExpanded(false);
+            sidebarToggle.current?.focus();
           }
+        }}
+        onClick={e => {
+          if (!expanded || !(e.target instanceof Element)) return;
+          if (e.target.closest("#file-locations button")) {
+            setExpanded(false);
+            sidebarToggle.current?.focus();
+          } else if (e.target.closest(".ff-main")) setExpanded(false);
         }}>
-        {section!=="空间"&&<button disabled={p.busy} aria-keyshortcuts="Control+O Meta+O" title={l("导入本机 FCS")+" · Ctrl/⌘ + O"} onClick={p.local}>
-          <Upload />
-          {t("app.importFcs")}
-        </button>}
-        {p.folder && <button disabled={p.busy} title={zh?"按文件夹分组或导入指定标本":"Organize imports by folder or specimen"} onClick={p.folder}>
-          <FolderOpen />
-          {zh?"导入文件夹":"Import folder"}
-        </button>}
-        <button className="instrument-qc-open" disabled={p.busy} aria-haspopup="dialog" title={zh?"仪器质控报告":"Instrument QC reports"} onClick={p.instrument}>
-          <Activity />{zh?"仪器质控":"Instrument QC"}
-        </button>
-        {section!=="空间"&&<button disabled={p.busy} title={l("打开项目 JSON")} onClick={p.project}>
-          <FileChartColumn />
-          {t("app.openProject")}
-        </button>}
-        <button ref={moreButton} className="library-more" aria-expanded={showTools}
-          aria-controls="library-actions" onClick={() => toggleTools(!showTools)}>
-          <SlidersHorizontal />{zh ? "更多操作" : "More actions"}
-        </button>
-        <div id="library-actions" hidden={!showTools}>
-          {!!samples && (
-            <button
-              disabled={p.busy}
-              onClick={p.newBlank}
-            >
-              <Plus />
-              {zh?"新建空白实验 ↗":"New blank experiment ↗"}
+        <aside className="library-sidebar" aria-label={l("实验库")}>
+          <div className="sidebar-heading">
+            {!collapsed && <strong>{l("实验库")}</strong>}
+            <button ref={sidebarToggle} aria-label={sidebarLabel} title={sidebarLabel} aria-expanded={!collapsed}
+              aria-controls="file-locations" onClick={toggleSidebar}>
+              {collapsed ? <PanelLeftOpen/> : <PanelLeftClose/>}
             </button>
-          )}
-          {section!=="空间"&&<LocalFolderButton lib={lib} busy={p.busy} open={p.openLocal}/>}
-          <AuditLogButton disabled={p.busy}/>
-          {p.fromExperiment&&<>
-            <input ref={fromFile} className="experiment-copy-file" type="file" accept=".json" hidden
-              onChange={e=>{
-                const file=e.currentTarget.files?.[0];
-                e.currentTarget.value="";
-                if(file)p.fromExperiment?.({kind:"file",file});
-              }}/>
-            <button className="new-from-file" disabled={p.busy} title={zh?"从本地项目 JSON 新建，不带事件":"Use a local project JSON without its events"}
-              onClick={()=>fromFile.current?.click()}>
-              <FileStack/>{zh?"从实验新建…":"New from experiment…"}
-            </button>
-          </>}
-          <button disabled={p.busy} title={l("合成演示")} onClick={p.demo}>
-            <BookOpen />
-            {t("app.demo")}
-          </button>
-          {section !== "空间" && section !== "分析版本" && (
-            <div className="ff-actions">
-              <button disabled={!files.length} onClick={() => lib && exportSheet(lib, files)}>
-                <FileSpreadsheet />
-                {l("导出元数据")}
+          </div>
+          <div className="sidebar-scroll">
+            <nav aria-label={l("数据管理")}>
+              {([["空间", FolderOpen], ["实验文件", Database], ["分析版本", History], ["归档与旧版", Archive]] as const).map(([x, Icon]) => {
+                if (x === "空间" && !spaceId) return null;
+                const title = x === "空间" ? (zh ? "文件" : "Files") : l(x);
+                return <button key={x} aria-current={section === x ? "page" : undefined} aria-label={title} title={title}
+                  onClick={() => chooseSection(x)}><Icon/><span>{title}</span></button>;
+              })}
+              <button className="library-workspace" aria-label={l("分析工作区")} title={l("分析工作区")} disabled={p.busy} onClick={p.back}>
+                <FlaskConical/><span>{l("分析工作区")}</span>{!!samples && <small>{samples}</small>}
               </button>
-              <button
-                title={zh ? "只同步 NovoExpress 目录" : "Sync NovoExpress folder only"}
-                disabled={lib?.scan.running || !lib?.connected}
-                onClick={() =>
-                  void act(async () => {
-                    await api("sync", {});
-                    await refresh();
-                    setTimeout(() => void act(refresh), 900);
-                  })
-                }
-              >
-                <RefreshCw />
-                {lib?.scan.running ? l("同步中…") : l("同步目录")}
-              </button>
+            </nav>
+            <div id="file-locations" ref={setLocations} hidden={collapsed}>
+              {section !== "空间" && deviceActions(p.busy)}
+            </div>
+          </div>
+          {!collapsed && section === "实验文件" && lib?.connected && (
+            <div className="ff-sync" title={l("每 10 分钟检查一次")}>
+              <span>NovoExpress · {l("只读")}</span>
+              <span>{lib.scan.time ? l("上次同步 ") + stamp(lib.scan.time) : l("等待同步")}</span>
             </div>
           )}
-        </div>
-      </div>
+          {!collapsed && lib?.space && (
+            <div className="space-meter">
+              <span>{fileSize(lib.space.used)} / {fileSize(lib.space.quota)}</span>
+              <progress aria-label={zh ? "已用空间" : "Storage used"} value={lib.space.used} max={lib.space.quota}/>
+            </div>
+          )}
+          <div className="ff-owner">
+            {lib?.owner && <>
+              <span className="owner-avatar" aria-hidden="true" title={lib.owner}>{Array.from(lib.owner.trim())[0]?.toUpperCase()}</span>
+              <span className="owner-name" title={lib.owner}>{lib.owner}</span>
+            </>}
+            <button aria-label={l("退出登录")} title={l("退出登录")} disabled={p.busy}
+              onClick={event => void signOut(event.currentTarget)}><LogOut/></button>
+          </div>
+        </aside>
       <section className="ff-main" aria-label={section==="空间"?(zh?"文件":"Files"):l(section)}>
         {!lib && !error && (
           <p className="ff-info" role="status">
@@ -796,7 +827,7 @@ export default function DataLibrary(p: Props) {
           )
         )}
         {section==="空间" ? (lib?.space&&<SpaceBrowser space={lib.space} lib={lib} zh={zh} busy={p.busy} refresh={refresh} onLegacy={()=>{chooseSection("实验文件");openFolder("legacy")}}
-          local={p.local} openLocal={p.openLocal} project={p.project}
+          locations={locations} deviceActions={deviceActions}
           details={(file,shared)=><Acquisitions shared={shared} file={file} lib={lib} busy={p.busy} loaded={p.loaded} add={p.add} hasSamples={!!samples} editing={tube=>edit({file,tube})}/>}/>) : section === "分析版本" ? (
           <div className="ff-versions">
             <div className="ff-strip">
@@ -850,7 +881,7 @@ export default function DataLibrary(p: Props) {
           </div>
         ) : (
           <>
-            {section === "实验文件" && lib && (!lib.files.length || folder==="legacy" || showTools || auth ||
+            {section === "实验文件" && lib && (!lib.files.length || folder==="legacy" || auth ||
               current?.job?.code === "auth_expired") && !lib.connected && (!lib.space || lib.space.legacy) ? (
               <div className="ff-connect">
                 <Cloud size={20} />
@@ -1014,7 +1045,7 @@ export default function DataLibrary(p: Props) {
                         <>
                           <p role={current.job?.state === "error" ? "alert" : undefined}>
                             {paused ? (zh ? "已停止等待，服务器可能仍在准备文件。" : "Stopped waiting. The server may still prepare the file.") :
-                              preparationStatus(current,zh) || l("首次打开时服务器会缓存源文件，浏览器只载入选中的样本。")}
+                              preparationStatus(current,zh) || l("首次打开时，服务器会缓存源文件并读取样本列表。")}
                           </p>
                           <button
                             className="primary"
@@ -1077,27 +1108,7 @@ export default function DataLibrary(p: Props) {
           <Metadata lib={lib} {...showMeta} close={() => edit(undefined)} refresh={refresh} />
         )}
       </section>
-      <footer className="ff-library-status">
-        <span>{l("实验库")}</span>
-        {section === "实验文件" && lib?.connected && (
-          <p className="ff-sync">
-            <Cloud /> NovoExpress · {l("只读")} ·{" "}
-            {lib.scan.time ? l("上次同步 ") + stamp(lib.scan.time) : l("等待同步")} ·{" "}
-            {l("每 10 分钟检查一次")}
-          </p>
-        )}
-        <div className="ff-owner">
-          <span title={lib?.owner}>{lib?.owner}</span>
-          <button
-            aria-label={l("退出登录")}
-            title={l("退出登录")}
-            disabled={p.busy}
-            onClick={event => void signOut(event.currentTarget)}
-          >
-            <LogOut />
-          </button>
-        </div>
-      </footer>
+      </div>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { askConfirmation } from "./ask-confirmation";
 import { acquisitionList, emptyChoice, openAnalysis, type AcquisitionChoice } from "./acquisition-selection";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -16,10 +17,7 @@ import {
   CloudDownload,
   Link2,
   Unlink,
-  PanelLeftOpen,
-  PanelLeftClose,
   Database,
-  Monitor,
 } from "lucide-react";
 import {
   api,
@@ -28,9 +26,6 @@ import {
   type Library,
   type Space,
 } from "./library";
-import LocalFolderButton from "./LocalBrowser";
-import type { OpenLocal } from "./local-file-session";
-import {preferences} from "./space-context";
 import { importStatus, fileSize as size, type ImportStatus } from "./import-progress";
 import { importWindow, ImportProgress } from "./ImportWindow";
 import "./styles/SpaceBrowser.css";
@@ -52,9 +47,8 @@ type Props = {
   refresh: () => Promise<void>;
   details: (file: Entry, shared: { choice: AcquisitionChoice; change: (next: AcquisitionChoice) => void }) => ReactNode;
   onLegacy: () => void;
-  local: () => void;
-  openLocal?: OpenLocal;
-  project: () => void;
+  locations: HTMLElement | null;
+  deviceActions: (busy: boolean) => ReactNode;
 };
 
 export default function SpaceBrowser({
@@ -65,9 +59,8 @@ export default function SpaceBrowser({
   refresh,
   details,
   onLegacy,
-  local,
-  openLocal,
-  project,
+  locations,
+  deviceActions,
 }: Props) {
   const label = (cn: string, en: string) => (zh ? cn : en);
   const mine = label("我的空间", "My space");
@@ -83,7 +76,6 @@ export default function SpaceBrowser({
     [moving, move] = useState<Entry>(),
     [newFolder, create] = useState(false),
     [reading, setReading] = useState(""),
-    [collapsed, collapse] = useState(() => preferences.getItem("ff.locations") === "hidden"),
     [waiting, wait] = useState<Drive>(),
     [transfer, setTransfer] = useState<ImportStatus>();
   const [records, setRecords] = useState<{ id: string; digest: string; choice: AcquisitionChoice }>();
@@ -378,8 +370,8 @@ export default function SpaceBrowser({
     ? trail.map((r) => r.name)
     : folder.split("/").filter(Boolean);
   return (
-    <div className="space-browser" data-collapsed={collapsed}>
-      <aside id="file-locations" aria-label={label("位置", "Locations")} hidden={collapsed}>
+    <div className="space-browser">
+      {locations && createPortal(<>
         <h2>{label("位置", "Locations")}</h2>
         <button
           aria-current={!drive}
@@ -395,16 +387,7 @@ export default function SpaceBrowser({
             NovoExpress
           </button>
         )}
-        <h2>{label("本机", "This device")}</h2>
-        <button disabled={disabled} onClick={local}>
-          <Monitor />
-          {label("打开 FCS", "Open FCS")}
-        </button>
-        <LocalFolderButton lib={lib} busy={disabled} open={openLocal} />
-        <button disabled={disabled} onClick={project}>
-          <FileChartColumn />
-          {label("打开项目", "Open project")}
-        </button>
+        {deviceActions(disabled)}
         <h2>{label("云存储", "Cloud storage")}</h2>
         {(Object.keys(drives) as Drive[]).map((d) => (
           <button
@@ -419,27 +402,9 @@ export default function SpaceBrowser({
             {space.providers[d].linked && <Link2 />}
           </button>
         ))}
-        <div className="space-meter">
-          <span>
-            {size(space.used)} / {size(space.quota)}
-          </span>
-          <progress
-            aria-label={label("已用空间", "Storage used")}
-            value={space.used}
-            max={space.quota}
-          />
-        </div>
-      </aside>
+      </>, locations)}
       <div className="space-content">
         <div className="space-path">
-          <button aria-controls="file-locations" aria-expanded={!collapsed}
-            title={collapsed ? label("展开位置","Show locations") : label("收起位置","Hide locations")}
-            onClick={() => {
-              collapse(!collapsed);
-              preferences.setItem("ff.locations", collapsed ? "visible" : "hidden");
-            }}>
-            {collapsed ? <PanelLeftOpen/> : <PanelLeftClose/>}
-          </button>
           <button
             disabled={disabled}
             onClick={() => navigate(drive ? folder : "", drive)}

@@ -16,9 +16,11 @@ export function readPlotCaption(tile: Element, sample: string): Caption {
   return {
     sample: sample.trim(),
     title: visible(":scope > .plot-titlebar .plot-focus strong"),
-    population: visible(":scope > .plot-population :is(.plot-parent-name strong,.fit-tile-gate), " +
+    // An unfiltered plot omits the repeated row in the workspace. An explicit
+    // copy with caption still includes the population and the rendered count.
+    population: tile.getAttribute("data-caption-population") ?? visible(":scope > .plot-population :is(.plot-parent-name strong,.fit-tile-gate), " +
       ":scope > .fit-view-population > strong"),
-    count: visible(":scope > .plot-population > span:last-child:not(.workspace-layer-tools,.plot-parent-name)"),
+    count: tile.getAttribute("data-caption-count") ?? visible(":scope > .plot-population > span:last-child:not(.workspace-layer-tools,.plot-parent-name)"),
   };
 }
 

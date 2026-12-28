@@ -16,12 +16,16 @@ export function plotFrame<T extends { width: number; height: number }>(
     0,
     Math.max(xCaption.size, yCaption.size, xNumbers.size, yNumbers.size) - 9,
   );
+  // A 185px child tile has 144px below the title and population. Trim
+  // the bottom gutter first so its data square stays as large as its
+  // parent's (98px), retaining the full 10px top rail for compensation.
+  const trim = axes && compact ? Math.min(6, Math.max(0, 150 - box.height)) : 0;
   const pad = compact
     ? {
         left: 66 + extra * 2,
         right: 19,
         top: 10 + extra,
-        bottom: 42 + extra * 3,
+        bottom: 42 + extra * 3 - trim,
       }
     : { left: 70 + extra * 2, right: 28, top: 24, bottom: 58 + extra * 3 };
   const side = Math.max(
