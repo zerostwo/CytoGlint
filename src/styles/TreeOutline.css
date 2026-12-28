@@ -1,0 +1,102 @@
+/* Each branch draws its own elbow. A folded branch occupies one row and
+   the final sibling stops the vertical guide at its own centre. */
+#experiment-manager .experiment-tree.tree-outline {
+  --tree-row:var(--cg-row,24px);
+  --indent:16px;
+  --guide:color-mix(in srgb,var(--ff-muted,#607088) 70%,transparent);
+  --dots:repeating-linear-gradient(to right,var(--guide) 0 1px,transparent 1px 3px);
+  --stem:repeating-linear-gradient(to bottom,var(--guide) 0 1px,transparent 1px 3px);
+  padding:0 4px 6px;
+  font-variant-numeric:tabular-nums;
+
+  & .tree-children {margin-inline-start:var(--indent)}
+  & :is(.tree-children > *,.tree-views nav > button) {position:relative; min-width:0}
+  & :is(.tree-children > *,.tree-views nav > button)::before {
+    pointer-events:none; content:""; position:absolute; top:0; bottom:0;
+    left:calc(8px - var(--indent)); width:calc(var(--indent) - 6px);
+    background:var(--dots) 0 calc(var(--tree-row) / 2) / 100% 1px no-repeat,
+               var(--stem) 0 0 / 1px 100% no-repeat;
+  }
+  & .tree-children > :last-child::before {height:calc(var(--tree-row) / 2 + 1px)}
+  & .tree-children > :is(button,.experiment-models:not(:has(.tree-comp-handle)),.raw-row,.tree-blank-row,.experiment-plot-node)::before {
+    width:calc(var(--indent) + 8px);
+  }
+  & .tree-views::before {background:var(--stem) 0 0 / 1px 100% no-repeat}
+  & .tree-views nav > button::before {background:var(--dots) 0 50% / 100% 1px no-repeat}
+  & .tree-children > :is(.experiment-group,.experiment-sample,.experiment-plot-node,.legacy-gates),
+  & :is(.experiment-models,.ncf-analysis) {
+    padding:0; margin:0; border:0;
+  }
+  & :is(.experiment-root,.experiment-group > summary,.experiment-sample > summary,
+    .ncf-group-label,.ncf-tube,.raw-row button,.tree-views button,.experiment-models button,
+    [data-tree-cytometer],[data-tree-report],[data-tree-scope],.analysis-node,.experiment-plot,.experiment-gate,
+    .legacy-gates summary) {
+    display:flex; align-items:center; gap:4px; box-sizing:border-box;
+    min-height:var(--tree-row); height:var(--tree-row);
+    padding:0 2px; border:0; border-radius:2px; color:inherit; font:inherit;
+    min-width:0; white-space:nowrap; cursor:pointer;
+  }
+  & .tree-file .experiment-root {font-weight:600}
+  & .ncf-current > .ncf-tube::before {content:none}
+  & .experiment-root small {margin-left:auto}
+  & :is(.experiment-root,.experiment-group > summary) > span:first-of-type {flex:1; min-width:0}
+  & :is(.experiment-sample > summary,.ncf-tube,.ncf-group-label) > :is(span,b) {
+    min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  }
+  & .sample-sd, & .tree-location {color:var(--ff-muted,#546880); font-weight:400}
+  & :is(.sample-expander,.tree-add,.analysis-node button) {
+    min-height:0; width:16px; height:20px; border:0; padding:0; flex:none;
+    background:none; color:var(--ff-muted,#546880);
+  }
+  & .sample-expander {width:13px}
+  & :is(.sample-expander,.tree-add,.analysis-node button):hover {color:var(--ff-blue,#075bc8)}
+  & :is(button,summary):focus-visible {outline:1px solid var(--ff-blue,#075bc8); outline-offset:-1px}
+  & :is(summary,button) > :is(svg,.tree-fold) {flex:none; transform:none}
+  & :is(.tree-fold, .sample-expander .tree-fold) {
+    display:block; width:13px; height:13px; color:var(--ff-muted,#546880); transform:none;
+  }
+  & :is(.experiment-root,.experiment-group > summary,.experiment-sample > summary,
+    .ncf-group-label,.ncf-tube,.tree-views nav button,.sample-children button,.analysis-node,
+    [data-tree-scope]) > svg:not(.tree-fold) {
+    display:block; flex:none; color:var(--ff-muted,#546880); width:14px; height:14px;
+  }
+  & :is(.experiment-root,.active-sample > summary,.ncf-current > .ncf-tube) > svg:not(.tree-fold) {
+    color:var(--ff-blue,#075bc8);
+  }
+  & .tree-views, & .tree-views nav {
+    display:block; container-type:normal; max-height:none; border:0; overflow:visible;
+    background:transparent; font:inherit; color:inherit;
+  }
+  & .tree-views nav {position:static}
+  & .tree-views nav button {justify-content:flex-start; width:100%; text-align:left}
+  & .tree-views nav button:not([aria-expanded=true],[aria-pressed=true],[data-drop],:hover) {background:none}
+  & .tree-views nav [data-batch-reports]::before {width:calc(var(--indent) + 8px)}
+  & .tree-views nav .tree-children button {overflow:visible}
+  & .tree-views .tree-children button span {overflow:hidden; text-overflow:ellipsis}
+  & .sample-processing {padding:2px 0; min-height:0; line-height:1.4}
+  & :is([data-tree-scope],[data-tree-report],[data-tree-cytometer],.experiment-models button,
+    .experiment-plot,.experiment-gate,.tree-views [data-batch-reports],.raw-row button) {
+    padding-inline-start:19px;
+  }
+  & .tree-matrix .tree-comp-handle {padding:0; width:16px}
+  & .tree-matrix .tree-comp-handle + button {padding-inline-start:2px}
+  & .analysis-node {list-style:none}
+  & .analysis-node::-webkit-details-marker {display:none}
+  & .analysis-node > button {margin-left:auto}
+  & .legacy-gates summary {display:list-item; line-height:var(--tree-row)}
+  & .legacy-gates summary > button {float:right; height:var(--tree-row)}
+  & .experiment-plot small {max-width:40%; overflow:hidden; text-overflow:ellipsis}
+  & .sample-children :is(.experiment-models,.tree-matrix) {flex-wrap:nowrap}
+
+  /* The parent remains a reachable drop target on very long specimens. */
+  & :is(.experiment-specimen[open] > summary,.ncf-group-label[aria-expanded=true]) {
+    position:sticky; top:0; z-index:1; background:var(--ff-paper,#fff);
+  }
+  & :is(.experiment-specimen[open] > summary,.ncf-group-label,.raw-row button:enabled):hover {background:var(--side-hover,#eef4fa)}
+  & :is(.experiment-sample > summary,.ncf-tube,.sample-children button,.sample-children summary) {scroll-margin-top:var(--tree-row)}
+}
+
+/* Sample tools exposes advanced setup and batch actions without duplicating
+   the file report. Preserve warnings, controls and active spectral models. */
+.ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ .tree-outline
+  :is([data-advanced],.file-children:has(> [data-tree-scope]) .tree-views [data-batch-reports]) {display:none}

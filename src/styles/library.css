@@ -123,7 +123,7 @@
   pointer-events: none;
 }
 .ff-library .ff-search input[type=search] { width: 100%; padding-left: 24px; }
-.ff-library .ff-main .ff-list button {
+.ff-library .ff-main .ff-list button[aria-current] {
   display: grid;
   grid-template-columns: 16px minmax(0,1fr);
   gap: 1px 5px;
@@ -242,7 +242,7 @@
 }
 .ff-library .ff-row-actions button.primary:enabled:hover { color: white; }
 .ff-library[data-density=comfortable] .ff-tube td { padding-block: 2px; }
-.ff-library[data-density=comfortable] .ff-list button { padding-block: 9px; }
+.ff-library[data-density=comfortable] .ff-list button[aria-current] { padding-block: 9px; }
 .ff-library .ff-main [role=alert] {
   white-space: normal;
   background: #fff1e5;

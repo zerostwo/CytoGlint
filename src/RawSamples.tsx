@@ -1,4 +1,4 @@
-import {TriangleAlert} from "lucide-react";
+import {TestTube,TriangleAlert} from "lucide-react";
 import type {RawInventory, RawRecord} from "./raw-inventory";
 import {recordName,remainingRecords} from "./raw-inventory";
 import type {Tube} from "./library";
@@ -29,13 +29,13 @@ export function PendingAcquisitions({panel,zh,rows}: {
   return <>{rows.map(({tube,unavailable},i)=>{
     const name=recordName(panel.inventory.file,tube);
     const state=unavailable?(tube.error || (zh?"不可用":"Unavailable")):(zh?"点按载入":"Click to load");
-    const label="SD "+tube.id+" · "+name+" · "+state;
+    const label=["SD "+tube.id,name,state,!unavailable && tube.events.toLocaleString(zh?"zh-CN":"en-US")+(zh?" 事件":" events")].filter(Boolean).join(" · ");
     return <div key={tube.id+"-"+i} className="raw-row">
-      <span>{unavailable&&<TriangleAlert size={11}/>}</span>
       <button type="button" data-sd={tube.id} aria-label={label} title={label}
         disabled={panel.disabled||unavailable} data-unavailable={unavailable}
         onClick={()=>panel.open(tube)}>
-        <span>{tube.id}</span><b>{name}</b><span>{unavailable?"—":tube.events.toLocaleString(zh?"zh-CN":"en-US")}</span>
+        {unavailable?<TriangleAlert size={13}/>:<TestTube size={14}/>}
+        <b><span className="sample-sd">SD {tube.id} · </span>{name}</b>
       </button>
     </div>;
   })}</>;

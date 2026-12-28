@@ -1,6 +1,7 @@
 import { saveBatchFile } from "./batch-file-output";
 import { TemplateShelf } from "./TemplateShelf";
 import {
+  Fragment,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -24,6 +25,7 @@ import type { Snapshot } from "./ncf-data";
 import type { Workspace } from "./types";
 import { BatchTemplateTargets } from "./BatchTemplateTargets";
 import { sourceSlots, templateTargets, type TargetSelection } from "./batch-template-targets";
+import {TreeFold} from "./TreeOutline";
 import "./styles/BatchTree.css";
 
 export interface ViewLink {
@@ -436,58 +438,118 @@ export default function BatchTree({
       </button>
     );
   }
+  const viewList = type && (
+    <div className="tree-children">
+      <button
+        disabled={blocked}
+        onClick={() => show(newAnalysisView(type, snapshot))}
+        onContextMenu={(e) => popupAt(e, type)}
+      >
+        ＋ {label(type)}
+      </button>
+      {groups.flatMap((group) =>
+        group.model.views.map((view) => {
+          const entry = { group, view };
+          return (
+            <button
+              key={key(entry)}
+              data-batch-view={view.name}
+              aria-pressed={selection === key(entry)}
+              draggable={!blocked}
+              disabled={blocked}
+              onClick={() => select(key(entry))}
+              onDoubleClick={() => open(entry)}
+              title={
+                view.name +
+                " · " +
+                l(
+                  "Double-click to open · Drag to folder to duplicate",
+                  "双击打开 · 拖到同类目录创建副本",
+                )
+              }
+              onContextMenu={(e) => popupAt(e, type, entry)}
+              onKeyDown={(e) => keys(e, type, entry)}
+              onDragStart={(e) => {
+                drag.current = entry;
+                e.dataTransfer.setData("application/x-flowforge-batch-view", type);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onDragEnd={() => {
+                drag.current = undefined;
+                section.current
+                  ?.querySelectorAll<HTMLElement>("[data-drop]")
+                  .forEach((n) => delete n.dataset.drop);
+              }}
+            >
+              {snapshot && <small>{sourceLabel(group)}</small>}
+              <span>{view.name}</span>
+            </button>
+          );
+        }),
+      )}
+      {clipboard && (
+        <span className="view-tree-tip" role="status">
+          {l("Copied", "已复制")} · {snapshot && sourceLabel(clipboard.group) + " · "}{clipboard.view.name}
+        </span>
+      )}
+      {!action && error && <span role="alert">{error}</span>}
+    </div>
+  );
   return (
     <section ref={section} className="tree-views">
       <nav>
-        {(["table", "heat"] as const).map((t) => (
-          <button
-            key={t}
-            data-view-folder={t}
-            disabled={blocked}
-            aria-expanded={type === t}
-            aria-haspopup="menu"
-            title={label(t) + " · " + l("Right-click for options", "右键打开菜单")}
-            onClick={() => {
-              fail("");
-              if (clipboard?.group.type !== t) copy(undefined);
-              set(type === t ? undefined : t);
-            }}
-            onContextMenu={(e) => popupAt(e, t)}
-            onKeyDown={(e) => keys(e, t)}
-            onDragOver={(e) => {
-              if (drag.current?.group.type === t) {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "copy";
-                e.currentTarget.dataset.drop = "true";
-              }
-            }}
-            onDragLeave={(e) => delete e.currentTarget.dataset.drop}
-            onDrop={(e) => {
-              delete e.currentTarget.dataset.drop;
-              if (drag.current?.group.type === t) {
-                e.preventDefault();
-                duplicate(drag.current, true);
-                drag.current = undefined;
-              }
-            }}
-          >
-            {t === "table" ? (
-              <>
-                <Table2 size={13} />
-                {l("Tables", "统计表")}
-              </>
-            ) : (
-              <>
-                <Grid3x3 size={13} />
-                {l("Heat maps", "热图")}
-              </>
-            )}
-          </button>
+        {(["heat", "table"] as const).map((t) => (
+          <Fragment key={t}>
+            <button
+              data-view-folder={t}
+              disabled={blocked}
+              aria-expanded={type === t}
+              aria-haspopup="menu"
+              title={label(t) + " · " + l("Right-click for options", "右键打开菜单")}
+              onClick={() => {
+                fail("");
+                if (clipboard?.group.type !== t) copy(undefined);
+                set(type === t ? undefined : t);
+              }}
+              onContextMenu={(e) => popupAt(e, t)}
+              onKeyDown={(e) => keys(e, t)}
+              onDragOver={(e) => {
+                if (drag.current?.group.type === t) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                  e.currentTarget.dataset.drop = "true";
+                }
+              }}
+              onDragLeave={(e) => delete e.currentTarget.dataset.drop}
+              onDrop={(e) => {
+                delete e.currentTarget.dataset.drop;
+                if (drag.current?.group.type === t) {
+                  e.preventDefault();
+                  duplicate(drag.current, true);
+                  drag.current = undefined;
+                }
+              }}
+            >
+              <TreeFold open={type===t}/>
+              {t === "table" ? (
+                <>
+                  <Table2 size={13} />
+                  {l("Tables", "统计表")}
+                </>
+              ) : (
+                <>
+                  <Grid3x3 size={13} />
+                  {l("Heat maps", "热图")}
+                </>
+              )}
+            </button>
+            {type===t && viewList}
+          </Fragment>
         ))}
         {onReports && (
-          <button disabled={blocked} title={l("Reports", "报告")} onClick={onReports}>
+          <button disabled={blocked} title={l("Batch reports", "批量报告")} onClick={onReports} data-batch-reports>
             <Printer size={13} />
-            {l("Reports", "报告")}
+            {l("Batch reports", "批量报告")}
           </button>
         )}
       </nav>
@@ -501,65 +563,6 @@ export default function BatchTree({
           e.target.value = "";
         }}
       />
-      {type && (
-        <div>
-          <button
-            disabled={blocked}
-            onClick={() => show(newAnalysisView(type, snapshot))}
-            onContextMenu={(e) => popupAt(e, type)}
-          >
-            ＋ {label(type)}
-          </button>
-          {groups.flatMap((group) =>
-            group.model.views.map((view) => {
-              const entry = { group, view };
-              return (
-                <button
-                  key={key(entry)}
-                  data-batch-view={view.name}
-                  aria-pressed={selection === key(entry)}
-                  draggable={!blocked}
-                  disabled={blocked}
-                  // This list grows upwards. Removing the alert on the first
-                  // click would move a different command under the second.
-                  onClick={() => select(key(entry))}
-                  onDoubleClick={() => open(entry)}
-                  title={
-                    view.name +
-                    " · " +
-                    l(
-                      "Double-click to open · Drag to folder to duplicate",
-                      "双击打开 · 拖到同类目录创建副本",
-                    )
-                  }
-                  onContextMenu={(e) => popupAt(e, type, entry)}
-                  onKeyDown={(e) => keys(e, type, entry)}
-                  onDragStart={(e) => {
-                    drag.current = entry;
-                    e.dataTransfer.setData("application/x-flowforge-batch-view", type);
-                    e.dataTransfer.effectAllowed = "copy";
-                  }}
-                  onDragEnd={() => {
-                    drag.current = undefined;
-                    section.current
-                      ?.querySelectorAll<HTMLElement>("[data-drop]")
-                      .forEach((n) => delete n.dataset.drop);
-                  }}
-                >
-                  {snapshot && <small>{sourceLabel(group)}</small>}
-                  {view.name}
-                </button>
-              );
-            }),
-          )}
-          {clipboard && (
-            <span className="view-tree-tip" role="status">
-              {l("Copied", "已复制")} · {snapshot && sourceLabel(clipboard.group) + " · "}{clipboard.view.name}
-            </span>
-          )}
-          {!action && error && <span role="alert">{error}</span>}
-        </div>
-      )}
       {menu &&
         groups.length > 0 &&
         createPortal(

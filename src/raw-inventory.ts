@@ -49,9 +49,7 @@ export function acquisitionTree(list: RawInventory, workspace: Pick<Workspace,"s
   const matches=(text:string)=>text.toLowerCase().includes(needle);
   const tubes=new Map<string,Tube>();
   const pending:RawRecord[]=[];
-  let sdWidth=3;
   for(const row of list.rows){
-    sdWidth=Math.max(sdWidth,row.tube.id.length);
     if(row.sampleId)tubes.set(row.sampleId,row.tube);
     else if(matches("SD "+row.tube.id+" · "+recordName(list.file,row.tube)))pending.push(row);
   }
@@ -79,5 +77,5 @@ export function acquisitionTree(list: RawInventory, workspace: Pick<Workspace,"s
     samples.set(sample.id,{sd:tube?.id,name});
     for(const id of paths.get(sample.id)??[])branches.add(id);
   }
-  return {pending,samples,branches,filtering:!!needle,sdWidth:Math.min(8,sdWidth)};
+  return {pending,samples,branches,filtering:!!needle};
 }

@@ -137,11 +137,6 @@ export function StudioManagerHeading({label, zh, filtering, clear}: {
   </>;
 }
 
-export function SampleColumns({zh}: {zh: boolean}) {
-  return <div className="studio-columns"><span>{zh ? "样本" : "Sample"}</span>
-    <span>{zh ? "事件" : "Events"}</span></div>;
-}
-
 function useGainRecord(sample: Props["sample"], session: object, disabled: boolean) {
   type Reading = {session: object; key: string; detail: ReturnType<typeof gainRecord> | null};
   const [reading, setReading] = useState<Reading>();

@@ -1,4 +1,5 @@
-import { StudioManagerHeading, SampleColumns } from "./StudioPanels";
+import { StudioManagerHeading } from "./StudioPanels";
+import {TreeFold, treeArrows} from "./TreeOutline";
 import ActiveSample from "./ActiveSample";
 import {useI18n} from "./i18n";
 import {formatNumber,formatFieldValue} from "./display-number";
@@ -6,7 +7,7 @@ import {analysisOptions} from "./analysis-options";
 import { useEffect, useRef, useState, useImperativeHandle } from "react";
 import PlateOverview, { PlateViewButton } from "./PlateOverview";
 import { sourceOverview } from "./plate-overview";
-import { Tags, Info, Check, FolderOpen, Search, ChevronLeft, ChevronRight, FileChartColumn, Folder, X } from "lucide-react";
+import { Tags, Info, Check, FolderOpen, Search, ChevronLeft, ChevronRight, FileChartColumn, Folder, TestTube, TestTubes, X } from "lucide-react";
 import type { Acquisition, Snapshot } from "./ncf-data";
 import type { Sample } from "./types";
 import NcfMatrix from "./NcfMatrix";
@@ -42,7 +43,7 @@ export function compareGates(tube: Acquisition, s: Sample) {
 }
 
 export function NcfNavigator({
-  sample, plateControl, studio = false, tube, busy, groupDrop, linked, open, link, children, sampleName, rename, info, keywords, onActiveMenu,
+  sample, plateControl, studio = false, tube, busy, groupDrop, linked, open, link, children, sampleName, rename, info, keywords, onActiveMenu, views,
 }: {
   sample?: Sample;
   studio?: boolean;
@@ -59,6 +60,7 @@ export function NcfNavigator({
   open: (t: Acquisition) => void;
   link: () => void;
   children: React.ReactNode;
+  views?: React.ReactNode;
 }) {
   const {t, locale} = useI18n();
   const zh = locale === "zh-CN";
@@ -69,7 +71,8 @@ export function NcfNavigator({
     view: () => { if (!busy) showOverview(true); },
   }));
   const plate=plateControl?.open ?? localOpen, setPlate=plateControl?.change ?? setLocalOpen;
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [fileOpen,setFileOpen] = useState(true);
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const current = useRef<HTMLButtonElement>(null);
   const rowActions = sampleRowActions<Acquisition>(busy,
@@ -99,7 +102,8 @@ export function NcfNavigator({
     [s.well, s.group, sampleName(s), "SD " + s.id, fmt(s.events) + (zh?" 事件":" events")].join(" · ");
   useEffect(() => {
     setQuery("");
-    setExpanded(false);
+    setExpanded(true);
+    setFileOpen(true);
     setFolded(old => {
       const next = new Set(old);
       next.delete(tube.group);
@@ -181,12 +185,16 @@ export function NcfNavigator({
           if(e.key==="Enter"&&results.length===1&&!busy)open(results[0]);
         }}/>
     </label>
-    {studio && <SampleColumns zh={zh}/>}
-    <div className="experiment-tree ncf-tree">
-      {studio && <div className="studio-ncf-file" title={status || ncf!.name}>
-        <FileChartColumn size={12}/><b>{ncf!.name}</b>
+    <div className="experiment-tree ncf-tree tree-outline" onKeyDown={treeArrows}>
+      <div className="tree-file">
+      <button className="experiment-root" title={status || ncf!.name} aria-expanded={fileOpen||!!needle}
+        onClick={()=>{if(needle)setQuery("");setFileOpen(!(fileOpen||needle));}}>
+        <TreeFold open={fileOpen||!!needle}/><FileChartColumn size={14}/><span>{ncf!.name}</span>
         {status && <small aria-label={status}>{zh ? "只读" : "Read only"}</small>}
-      </div>}
+      </button>
+      </div>
+      <div className="tree-children file-children" hidden={!fileOpen&&!needle}>
+      {views}
       {!results.length && <p>{zh?"无匹配样本":"No matching samples"}</p>}
       {groups.map((group, i) => {
         const list = results.filter(s=>s.group===group);
@@ -214,9 +222,9 @@ export function NcfNavigator({
               if(visible)next.add(group);else next.delete(group);
               setFolded(next);
             }}>
-            <ChevronRight size={12}/><Folder size={13} data-group={i%4}/><b>{group || (zh?"未分组":"Ungrouped")}</b><small>{list.length}</small>
+            <TreeFold open={visible}/><TestTubes size={14}/><b>{i+1}: {group || (zh?"未分组":"Ungrouped")}</b>
           </button>
-          {visible && list.map(s=>{
+          {visible && <div className="tree-children">{list.map(s=>{
             const active = s.id===tube.id;
             const actions = rowActions(s);
             const draggable=!!groupDrop&&!busy&&wellGateCount(s)>0;
@@ -232,6 +240,7 @@ export function NcfNavigator({
                 }}
                 onDragEnd={()=>{drag.current=null;highlight(undefined);}}
                 ref={active?current:undefined}
+                aria-label={title(s)}
                 aria-current={active} aria-expanded={active?expanded:undefined}
                 aria-haspopup={menu ? "menu" : undefined}
                 onClick={actions.onClick}
@@ -244,15 +253,17 @@ export function NcfNavigator({
                 title={title(s)+(draggable?(zh?" · 拖到组名应用圈门":" · Drag onto a group to apply gates"):"")+(active?(zh?" · 展开或收起当前分析":" · Toggle plots and gates"):"")+
                   (menu ? (zh?" · F2 重命名 · 右键菜单":" · F2 to rename · Right-click for menu")
                     : (zh?" · F2 或右键重命名":" · F2 or right-click to rename"))}>
-                {active?<ChevronRight size={12}/>:<FileChartColumn size={12}/>}
-                <span>{s.well}</span><b>{sampleName(s)}</b><small>SD {s.id}</small><small className="tube-count">{fmt(s.events)}</small>
+                {active?<TreeFold open={expanded}/>:<i className="tree-fold" aria-hidden/>}
+                <TestTube size={14}/>
+                <b><span className="sample-sd">SD {s.id} · {s.well} · </span>{sampleName(s)}</b>
                 {hot.includes(s.id)&&<Check size={12}/>}
               </button>
               {active&&expanded&&<div className="ncf-analysis">{children}</div>}
             </div>;
-          })}
+          })}</div>}
         </div>;
       })}
+      </div>
     </div>
   </>;
 }

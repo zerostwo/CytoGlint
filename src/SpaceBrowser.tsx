@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { ResumeProgress } from "./LibraryProgress";
 import { askConfirmation } from "./ask-confirmation";
 import { acquisitionList, emptyChoice, openAnalysis, type AcquisitionChoice } from "./acquisition-selection";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -24,6 +25,7 @@ import {
   type Drive,
   type Entry,
   type Library,
+  type Progress,
   type Space,
 } from "./library";
 import { importStatus, fileSize as size, type ImportStatus } from "./import-progress";
@@ -49,6 +51,8 @@ type Props = {
   onLegacy: () => void;
   locations: HTMLElement | null;
   deviceActions: (busy: boolean) => ReactNode;
+  progress: ReadonlyMap<Entry, Progress>;
+  resume: (item: Progress) => void;
 };
 
 export default function SpaceBrowser({
@@ -61,6 +65,8 @@ export default function SpaceBrowser({
   onLegacy,
   locations,
   deviceActions,
+  progress,
+  resume,
 }: Props) {
   const label = (cn: string, en: string) => (zh ? cn : en);
   const mine = label("我的空间", "My space");
@@ -366,6 +372,7 @@ export default function SpaceBrowser({
         Number(b.folder) - Number(a.folder) ||
         a.name.localeCompare(b.name, undefined, { numeric: true }),
     );
+  const showProgress = items.some(row => row.file && progress.has(row.file));
   const crumbs = drive
     ? trail.map((r) => r.name)
     : folder.split("/").filter(Boolean);
@@ -766,15 +773,17 @@ export default function SpaceBrowser({
                 </button>
               </form>
             )}
-            <div className="space-list" ref={table} aria-busy={!!reading}>
+            <div className="space-list" ref={table} aria-busy={!!reading} data-progress={showProgress || undefined}>
               <div className="space-row headings">
                 <span>{label("名称", "Name")}</span>
                 <span>{label("来源", "Source")}</span>
                 <span>{label("大小", "Size")}</span>
+                {showProgress && <span className="space-progress">{label("自动保存", "Autosave")}</span>}
                 <span />
               </div>
               {rows.map((row) => {
                 const { file, remote: r, name } = row;
+                const draft = file && progress.get(file);
                 const ncf = !row.folder && /[.]ncf$/i.test(name);
                 const openNcf = () => {
                   if (disabled || !ncf) return;
@@ -800,7 +809,7 @@ export default function SpaceBrowser({
                     key={file?.id || r?.ticket || name}
                     data-selected={active}
                     onDoubleClick={e => {
-                      if (!(e.target as HTMLElement).closest(".space-actions")) openNcf();
+                      if (!(e.target as HTMLElement).closest(".space-actions,.space-progress")) openNcf();
                     }}
                   >
                     <button
@@ -826,6 +835,9 @@ export default function SpaceBrowser({
                     <span>
                       {row.folder ? "—" : size(file?.size || r?.size || 0)}
                     </span>
+                    {showProgress && <div className="space-progress">
+                      {draft && <ResumeProgress item={draft} busy={disabled} resume={resume}/>}
+                    </div>}
                     {r ? (
                       row.folder ? (
                         <span />

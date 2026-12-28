@@ -2,6 +2,7 @@
 // BASELINE=1 records the old bounds and gives old Chromium drag handlers
 // extra moves after crossing the row. MAX_POINTS=20000 forces a budget change.
 // PIXELS=1 checks every pixel on unrelated plots during each measured frame.
+// SUGGEST=1 checks the gated channel sequence, undo and opt-out instead.
 // Only a deterministic FCS payload and synthetic review metadata are served.
 const { chromium } = require("playwright"),
   fs = require("node:fs"),
@@ -10,8 +11,10 @@ const { resolve } = require("node:path");
 const dist = resolve(process.argv[2] || "dist"),
   out = resolve(process.argv[3] || "output/playwright/workbench");
 fs.mkdirSync(out, { recursive: true });
+const suggest = process.env.SUGGEST === "1";
 function synthetic(id, n, group) {
-  const channels = ["FSC-A", "SSC-A", "FITC-A", "PE-A", "APC-A", "DAPI-A"],
+  const channels = suggest ? ["FSC-A", "SSC-A", "FSC-H", "CD45RA-A", "CD45-A", "IFNG-A"]
+    : ["FSC-A", "SSC-A", "FITC-A", "PE-A", "APC-A", "DAPI-A"],
     well = "A" + id;
   const fields = {
     $BEGINANALYSIS: 0,
@@ -239,6 +242,7 @@ async function test() {
   const row = synthetic("1", Number(process.env.EVENTS || 100000), "Synthetic");
   row.tube.spec.plots[3].settings.x=2;
   row.tube.spec.plots[3].settings.y=3;
+  if (suggest) row.tube.spec.plots.splice(1);
   const snapshot = {theme:process.env.THEME || "Light",locale:"en-US",name:"Synthetic.ncf",size:row.bytes.length,sha:"a".repeat(64),
     library:{key:"b".repeat(64),sd:"1",compute:false},samples:[row.tube]};
   const l = s => page.locator(s);
@@ -275,7 +279,7 @@ async function test() {
     await page.addInitScript(instrument, {snapshot,delay:Number(process.env.DELAY||0),inspectPixels:!!process.env.PIXELS});
     await page.goto(origin);
     const tiles=l(".plot-tile");
-    await tiles.nth(3).waitFor();
+    await tiles.nth(suggest ? 0 : 3).waitFor();
     await frame();
     const first = await tiles.first().locator("canvas").first().boundingBox();
     const at = (u,v)=>({x:first.x+first.width*u,y:first.y+first.height*v});
@@ -284,6 +288,57 @@ async function test() {
     const baseline = !!process.env.BASELINE;
     const original = await ids();
     const shown = () => page.evaluate(()=>Object.fromEntries(view.plot_views.map(x=>[x.id, x.data.shown])));
+    if (suggest) {
+      async function drawGate(i) {
+        const box=await tiles.nth(i).locator("canvas").first().boundingBox();
+        const pt=(x,y)=>({x:box.x+box.width*x,y:box.y+box.height*y});
+        await page.keyboard.press("Control+r");
+        await drag(pt(.39,.25),pt(.74,.69));
+        await page.waitForFunction(n=>view.gates.length===n &&
+          !document.querySelector(".plot-tile[aria-busy=true]"),i+1);
+        await frame();
+        return {id:await page.evaluate(i=>view.gates[i].id,i),center:pt(.55,.47)};
+      }
+      async function checkChild(i, x, y, parent) {
+        await tiles.nth(i).waitFor();
+        await frame();
+        const plot=await page.evaluate(i=>view.samples[0].plots[i],i);
+        assert.deepEqual([plot.settings.x,plot.settings.y,plot.population_gate_id],[x,y,parent]);
+        return plot;
+      }
+      const firstGate=await drawGate(0);
+      await l('button[data-create-kind=scatter]:visible').first().click();
+      await checkChild(1,0,2,firstGate.id);
+      const {id,center:point}=await drawGate(1);
+      await page.mouse.dblclick(point.x,point.y,{delay:60});
+      const marker=await checkChild(2,4,1,id);
+      assert.equal(marker.settings.x_transform.type,"logicle");
+      assert.equal(marker.settings.y_transform.type,"linear");
+      await page.screenshot({path:out+"/cd45.png"});
+      const last=await drawGate(2);
+      await l('button[data-create-kind=scatter]:visible').first().click();
+      await tiles.nth(3).waitFor();
+      assert.equal(await page.evaluate(()=>view.samples[0].plots[3].population_gate_id),last.id);
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(()=>view.samples[0].plots.length===3);
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(()=>view.gates.length===2);
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(()=>view.samples[0].plots.length===2);
+      await l(".ff-settings").first().click();
+      await l(".settings-tabs button").filter({hasText:"Analysis"}).first().click();
+      const option=l('input[name="suggestGateAxes"]');
+      assert.ok(await option.isChecked());
+      await option.uncheck();
+      await page.screenshot({path:out+"/preference-off.png"});
+      await page.keyboard.press("Escape");
+      await frame();
+      await page.mouse.dblclick(point.x,point.y,{delay:60});
+      await checkChild(2,0,2,id);
+      assert.deepEqual(errors,[]);
+      console.log("Verified gate axis suggestions, undo and opt-out");
+      return;
+    }
     console.log("Original",original, first, await l(".tile-scale input").evaluateAll(ns=>ns.map(n=>[n.min,n.max,n.offsetWidth])));
     await page.keyboard.press("Control+r");
     await begin();
@@ -308,6 +363,22 @@ async function test() {
       return total;
     };
     results.draw.count=count(prev);
+    if (!baseline) {
+      const tile = tiles.first(), toggle = tile.locator(".ps-toggle");
+      const box = await toggle.boundingBox();
+      await toggle.hover();
+      await tile.screenshot({path:out+"/statistics-closed.png"});
+      await toggle.click();
+      await tile.locator(".ps-grid.expanded .ps-scroll").waitFor();
+      await frame();
+      assert.deepEqual(await toggle.boundingBox(),box);
+      assert.deepEqual(await tile.locator("canvas").first().boundingBox(),first);
+      assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+      await tile.screenshot({path:out+"/statistics-open.png"});
+      await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+      await tile.locator(".ps-grid:not(.expanded)").waitFor({state:"attached"});
+      assert.deepEqual(await toggle.boundingBox(),box);
+    }
     await begin();
     await drag(at(.54,.48),at(.61,.51),false);
     await page.waitForFunction(()=>document.querySelector('.gate-manager[data-gate-preview="ready"]'));
@@ -503,7 +574,45 @@ async function test() {
     await page.screenshot({path:out+"/small-gate.png"});
     const smallAudit=await checkLayout("smallDraw");
     const target=smallAudit[1];
-    assert.equal(target.grips.length,4);
+    assert.equal(target.grips.length,baseline ? 4 : 8);
+    if (!baseline) {
+      // Drag all four midpoints diagonally. The preview and committed full
+      // event count must agree, and each edit must be a single undo step.
+      const rightEdge = target.grips[5];
+      await begin();
+      await drag(rightEdge,{x:rightEdge.x+2,y:rightEdge.y-14});
+      await drag(rightEdge,{x:rightEdge.x-12,y:rightEdge.y-14},false);
+      await page.waitForFunction(()=>document.querySelector('.gate-manager[data-gate-preview="ready"]'));
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await end("cancelEdge");
+      assert.ok(!results.cancelEdge.commands.includes("set_gate"));
+      assert.deepEqual(await page.evaluate(()=>view.gates[1]),gate);
+      const sides = ["x_min","x_max","y_min","y_max"];
+      for (const [i,key] of sides.entries()) {
+        await frame();
+        const grips = await page.evaluate(()=>legibility().audit[1].grips);
+        assert.equal(grips.length,8);
+        const start = grips[4+i], end = {x:start.x+(i===0?-12:12),y:start.y+(i===3?-12:12)};
+        await move(start.x,start.y);
+        assert.equal(await small.locator("canvas").first().evaluate(c=>c.style.cursor),i<2?"ew-resize":"ns-resize");
+        await drag(start,end,false);
+        assert.equal(await small.locator("canvas").first().evaluate(c=>c.style.cursor),"grabbing");
+        await page.waitForFunction(()=>document.querySelector('.gate-manager[data-gate-preview="ready"]'));
+        const previewed = await page.evaluate(()=>preview.gates[1]);
+        if(i===1) await small.screenshot({path:out+"/resize-right.png"});
+        await page.mouse.up();
+        await page.waitForFunction(({key,value})=>view.gates[1].shape[key]!==value &&
+          !document.querySelector(".plot-tile[aria-busy=true]"),{key,value:gate.shape[key]});
+        const edited = await page.evaluate(()=>view.gates[1]);
+        assert.deepEqual(edited,previewed);
+        assert.deepEqual(edited.shape,{...gate.shape,[key]:edited.shape[key]});
+        assert.ok(count(edited)>gate.count);
+        await page.keyboard.press("Control+z");
+        await page.waitForFunction(n=>view.gates[1]?.count===n,gate.count);
+        assert.deepEqual(await page.evaluate(()=>view.gates[1]),gate);
+      }
+    }
     const bottomRight=target.grips.sort((a,b)=>(b.x+b.y)-(a.x+a.y))[0];
     await drag(bottomRight,{x:bottomRight.x-11,y:bottomRight.y-9});
     await page.waitForFunction(q=>view.gates[1].shape.x_max!==q && !document.querySelector(".plot-tile[aria-busy=true]"),gate.shape.x_max);

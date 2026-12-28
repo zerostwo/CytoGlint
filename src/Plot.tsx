@@ -7,7 +7,7 @@ import PeakGain, { type ApplyGain } from "./PeakGain";
 import {drawLayers} from "./overlay-paint";
 import {placeLegend} from "./overlay-workspace";
 import {LegendHandle,drawLegend,legendRect,type LayerDrawing} from "./WorkspaceLayers";
-import { finishFreehand, scaleGrips, scalePolygon } from "./gate-tools";
+import { finishFreehand, rectangleGrips, resizeRectangleEdge, scaleGrips, scalePolygon } from "./gate-tools";
 import { gateDropFeedback, registerPlotTitle } from "./gate-drop";
 import {
   armSegment, dividerAt, quadrant, quadrantGroup, quadrantHandles,
@@ -452,15 +452,26 @@ export default function Plot({
         [b[0] - a[0], b[1] - a[1]]);
       return vertices === shape.vertices ? shape : { ...shape, vertices };
     }
+    if (shape.type === "rectangle" && handle.current >= 4) {
+      const grip = handle.current - 4, axis = grip < 2 ? 0 : 1;
+      if (Math.abs(end[axis] - origin[axis]) <= 4) return shape;
+      return resizeRectangleEdge(shape, grip, [b[0] - a[0], b[1] - a[1]]);
+    }
     return handle.current < 0
       ? translateShape(shape, b[0] - a[0], b[1] - a[1])
       : resizeGate(shape, handle.current, b);
   };
-  function nearestHandle([x, y]: Point) {
-    let best = -1, distance = 8.01;
+  function nearestHandle([x, y]: Point, shape?: Shape) {
+    let best = -1, distance = 8.01, cornerRadius = distance;
+    // Keep the interior of tiny rectangles draggable between their corners.
+    if (shape?.type === "rectangle" && drawnHandles.current.length === 8) {
+      const [a,,b] = drawnHandles.current;
+      cornerRadius = Math.hypot(a[0]-b[0], a[1]-b[1]) / 3;
+    }
     for (const [i, [a, b]] of drawnHandles.current.entries()) {
       if (a < pad.left || b < pad.top || a > pad.left + width || b > pad.top + height) continue;
       const d = Math.hypot(a - x, b - y);
+      if (i < 4 && d > cornerRadius) continue;
       if (d < distance) { distance = d; best = i; }
     }
     return best;
@@ -1229,10 +1240,11 @@ export default function Plot({
         }
       });
       const selectedGate = !printing && showHandles && visibleGates.find(g => g.id === selected);
-      const shape = selectedGate && geometry(selectedGate);
+      const shape = selectedGate ? geometry(selectedGate) : undefined;
       const points = shape ? handles(shape) : [];
       if (shape) {
-        const grips = shape.type === "polygon" ? scaleGrips(points) : [];
+        const grips = shape.type === "polygon" ? scaleGrips(points)
+          : shape.type === "rectangle" && !quadrant(shape) ? rectangleGrips(points) : [];
         drawnHandles.current = [...points, ...grips];
       }
       const placed = layoutLabels(captions, area, shape ? drawnHandles.current : [], legendBounds,
@@ -1275,8 +1287,9 @@ export default function Plot({
         ctx.lineWidth = 1.3;
         for (const [i, [x, y]] of drawnHandles.current.entries()) {
           if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-          ctx.fillStyle = i < points.length ? "#fff" : "#a5afbc";
-          ctx.strokeStyle = i < points.length ? "#0759aa" : "#43586d";
+          const extra = shape?.type === "polygon" && i >= points.length;
+          ctx.fillStyle = extra ? "#a5afbc" : "#fff";
+          ctx.strokeStyle = extra ? "#43586d" : "#0759aa";
           ctx.fillRect(x - 3, y - 3, 6, 6);
           ctx.strokeRect(x - 3, y - 3, 6, 6);
         }
@@ -1513,7 +1526,7 @@ export default function Plot({
               }
               const active = visibleGates.find((g) => g.id === selected);
               const pos = canvasPoint(e);
-              handle.current = nearestHandle(pos);
+              handle.current = nearestHandle(pos, active?.shape);
               const hit = handle.current < 0 ? gateAt(pos) : undefined;
               const gate = handle.current >= 0 ? active : hit?.gate;
               if (gate && hit?.divider !== undefined) {
@@ -1599,7 +1612,7 @@ export default function Plot({
                 );
                 const node = e.currentTarget;
                 const active = visibleGates.find((g) => g.id === selected);
-                const n = nearestHandle(point);
+                const n = nearestHandle(point, active?.shape);
                 const grip = active?.shape.type === "polygon" ? n - active.shape.vertices.length : -1;
                 const q = active && quadrant(active.shape);
                 const divider = q && !hit && n < 0 ? quadrantLine(active,point) : -1;
@@ -1607,6 +1620,8 @@ export default function Plot({
                   !axes?.zoomTool && gateAt(point)?.gate.id === selected;
                 const cursor = canMove || (q && n === 0) ? "move" : divider >= 0
                   ? divider % 2 ? "ew-resize" : "ns-resize"
+                  : !q && active?.shape.type === "rectangle" && n >= 4
+                  ? n < 6 ? "ew-resize" : "ns-resize"
                   : grip >= 0
                   ? ["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"][grip % 4]
                   : n >= 0 ? "crosshair" : hit ? "grab" : "default";

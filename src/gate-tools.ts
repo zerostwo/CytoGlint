@@ -1,4 +1,7 @@
+import type { Shape } from "./types";
+
 type Point = [number, number];
+type Rectangle = Extract<Shape, { type: "rectangle" }>;
 
 // Coordinates are transformed display units. A null side stays fixed on that axis.
 const sides = [
@@ -15,6 +18,30 @@ function extent(vertices: Point[]) {
     high = Math.max(high, y);
   }
   return { left, right, low, high };
+}
+
+// Left, right, bottom, top. For small gates, leave room for the corners
+// and a center drag by nudging the grips outward along their resize axis.
+export function rectangleGrips(corners: Point[]): Point[] {
+  const { left, right, low: top, high: bottom } = extent(corners);
+  if (![left, right, top, bottom].every(Number.isFinite)) return [];
+  const width = right - left, height = bottom - top;
+  const cx = left + width / 2, cy = top + height / 2;
+  const dx = Math.max(0, 11 - width / 2, 18 - height);
+  const dy = Math.max(0, 11 - height / 2, 18 - width);
+  return [[left - dx, cy], [right + dx, cy], [cx, bottom + dy], [cx, top - dy]];
+}
+
+/** The drag starts anywhere in the hit area. Only its perpendicular displacement counts. */
+export function resizeRectangleEdge(shape: Rectangle, grip: number, delta: Point): Rectangle {
+  const edge = (["x_min", "x_max", "y_min", "y_max"] as const)[grip];
+  if (!edge) return shape;
+  const x = grip < 2, value = shape[edge] + delta[x ? 0 : 1];
+  const fixed = [shape.x_max, shape.x_min, shape.y_max, shape.y_min][grip];
+  if (!Number.isFinite(value) || value === shape[edge] || value === fixed) return shape;
+  return x
+    ? { ...shape, x_min: Math.min(value, fixed), x_max: Math.max(value, fixed) }
+    : { ...shape, y_min: Math.min(value, fixed), y_max: Math.max(value, fixed) };
 }
 
 /** Extra grips sit just outside the vertex handles. Screen Y increases downwards. */

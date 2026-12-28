@@ -5,8 +5,8 @@
 .ff-studio .studio-path button.raw-origin {
   color:var(--ff-ink); font-size:inherit; white-space:nowrap; gap:4px;
 }
-.ff-studio .studio-path .raw-origin svg,.ff-studio #experiment-manager .raw-row > span {color:#a36308}
-.ff-studio[data-theme=dark] :is(.studio-path .raw-origin svg,#experiment-manager .raw-row > span) {color:#ffc064}
+.ff-studio .studio-path .raw-origin svg,.ff-studio #experiment-manager .raw-row .lucide-triangle-alert {color:#a36308}
+.ff-studio[data-theme=dark] :is(.studio-path .raw-origin svg,#experiment-manager .raw-row .lucide-triangle-alert) {color:#ffc064}
 .ff-studio .studio-path .raw-origin span {color:var(--ff-muted)}
 @container (max-width:690px) {.ff-studio .studio-path .raw-origin span {display:none}}
 @container (max-width:445px) {.ff-studio .studio-path > div:first-child > :is(button,svg) {display:none}}
@@ -16,39 +16,21 @@
   box-shadow:0 5px 22px #0002; font:inherit; text-align:left; white-space:normal; line-height:1.5;
 }
 .ff-studio #raw-details p {margin:5px 0 0; color:var(--ff-muted); font:inherit}
-/* Raw acquisitions and FCS share the workspace tree. Only unavailable or
-   pending records need an extra row, with the same SD and event columns. */
+/* Only unavailable or pending records need separate buttons. */
 .ff-studio #experiment-manager[data-inventory] > .plate-manager:has(.plate-toggle[aria-expanded=false]) {display:none}
 .ff-studio #experiment-manager[data-inventory] > .plate-manager:has(.plate-toggle[aria-expanded=false]) ~ .studio-manager-head {border-top:0}
-.ff-studio #experiment-manager .raw-row button {
-  padding:0; background:none; border:0; font:inherit; color:inherit; border-radius:0; cursor:pointer; min-width:0;
-  min-height:0; white-space:nowrap;
-}
-.ff-studio #experiment-manager .raw-row:hover {background:var(--side-hover)}
 .ff-studio #experiment-manager .raw-search {padding:4px var(--side-pad); gap:6px}
 .ff-studio #experiment-manager .raw-search input {
   min-width:0; flex:1; background:var(--ff-paper); color:var(--ff-ink); border:1px solid var(--ff-hair);
   border-radius:4px; font:inherit; padding:2px 6px;
 }
-.ff-studio #experiment-manager .raw-row {
-  display:grid; grid-template-columns:39px minmax(0,1fr); align-items:center; min-height:var(--side-row);
+.ff-studio #experiment-manager .raw-row button {
+  display:flex; align-items:center; width:100%; border:0; background:none; font:inherit;
+  color:inherit; cursor:pointer; min-width:0; text-align:left;
 }
-.ff-studio #experiment-manager .raw-row > :first-child {display:grid; place-items:center; height:100%; color:var(--ff-muted)}
-.ff-studio #experiment-manager .experiment-tree .experiment-sample > summary[data-sd] {padding-left:17px}
-.ff-studio #experiment-manager .experiment-tree [data-sd] .tree-location {font-weight:400; color:var(--ff-muted)}
-.ff-studio #experiment-manager .experiment-tree .sample-sd {flex:0 0 var(--sd-width,3ch); color:var(--ff-muted); font-weight:400; overflow:hidden; text-overflow:ellipsis}
-.ff-studio #experiment-manager :is(.raw-columns.studio-columns,.raw-row > button[data-sd]) {
-  display:grid; grid-template-columns:var(--sd-width,3ch) minmax(0,1fr) auto; gap:4px; text-align:left; align-items:center;
-  padding-inline:0 var(--side-pad); font-variant-numeric:tabular-nums;
-}
-.ff-studio #experiment-manager div.raw-columns.studio-columns {padding-inline-start:39px}
-.ff-studio #experiment-manager .raw-row > button[data-sd] {height:var(--side-row)}
-.ff-studio #experiment-manager .raw-row > button:disabled {cursor:default}
-.ff-studio #experiment-manager .raw-row > button[data-unavailable=true] {color:var(--ff-muted); opacity:.65}
-.ff-studio #experiment-manager .raw-row button span {font:inherit; color:var(--ff-muted)}
+.ff-studio #experiment-manager .raw-row button:disabled {cursor:default}
+.ff-studio #experiment-manager .raw-row button[data-unavailable=true] {color:var(--ff-muted)}
 .ff-studio #experiment-manager .raw-row b {font-weight:400; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
-.ff-studio #experiment-manager .raw-row button:focus-visible {outline:2px solid var(--ff-focus); outline-offset:-2px}
-
 .ff-studio #experiment-manager .raw-search button {
   white-space:nowrap; font:inherit; color:var(--ff-accent); padding:2px 4px;
   border:1px solid var(--ff-hair); background:var(--ff-paper); border-radius:4px; cursor:pointer;

@@ -2,11 +2,36 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
 import { gateFiles, gateZip, nameGateFiles, gateFileName } from "../src/gate-archive.ts";
-import { finishFreehand, scaleGrips, scalePolygon } from "../src/gate-tools.ts";
+import { finishFreehand, rectangleGrips, resizeRectangleEdge, scaleGrips, scalePolygon } from "../src/gate-tools.ts";
 import { gatingML } from "../src/gating-ml.ts";
 import type { Sample } from "../src/types.ts";
 
 const vertices: [number,number][] = [[2,3],[4,7],[6,3]];
+test("rectangle edge grips change one bound even when the pointer drifts diagonally", () => {
+  const rect = { type: "rectangle" as const, x_min: -2, x_max: 5, y_min: 3, y_max: 8 };
+  assert.deepEqual(rectangleGrips([[10,70],[50,70],[50,10],[10,10]]),
+    [[10,40],[50,40],[30,70],[30,10]]);
+  assert.deepEqual(resizeRectangleEdge(rect, 0, [-3,9]), { ...rect, x_min: -5 });
+  assert.deepEqual(resizeRectangleEdge(rect, 1, [3,9]), { ...rect, x_max: 8 });
+  assert.deepEqual(resizeRectangleEdge(rect, 2, [9,-3]), { ...rect, y_min: 0 });
+  assert.deepEqual(resizeRectangleEdge(rect, 3, [9,3]), { ...rect, y_max: 11 });
+  assert.deepEqual(resizeRectangleEdge(rect, 1, [-10,5]), { ...rect, x_min: -5, x_max: -2 });
+  assert.equal(resizeRectangleEdge(rect, 3, [9,-5]), rect);
+  assert.equal(resizeRectangleEdge(rect, 0, [0,9]), rect);
+  assert.equal(resizeRectangleEdge(rect, 1, [NaN,9]), rect);
+  assert.equal(resizeRectangleEdge(rect, 4, [9,9]), rect);
+});
+
+test("tiny rectangle grips leave room for corner resizing and center movement", () => {
+  const corners: [number,number][] = [[10,20],[20,20],[20,10],[10,10]];
+  const grips = rectangleGrips(corners);
+  assert.equal(grips.length, 4);
+  for (const [x,y] of grips) {
+    assert.ok(Math.hypot(x-15,y-15) > 8);
+    assert.ok(corners.every(([a,b]) => Math.hypot(x-a,y-b) > 8));
+  }
+});
+
 test("scale opposite to the selected corner, do not alter the original path", () => {
   const a = scalePolygon(vertices, 2, [4,4]);
   assert.deepEqual(a, [[2,3],[6,11],[10,3]]);

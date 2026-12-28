@@ -1,6 +1,7 @@
 import { parameterTransform, scatterParameter } from "./axis-channel.ts";
 import { analysisOptions, type AnalysisOptions } from "./analysis-options.ts";
 import { loadEmissionAxisPreferences } from "./emission-axis-preferences.ts";
+import { nextGateAxes } from "./gate-axis-suggestions.ts";
 import type { CreatePlotInput, Sample, Transform } from "./types";
 
 type Scale = AnalysisOptions["fluorescenceScale"];
@@ -148,6 +149,40 @@ export function gateChildPlot(
       show_outliers: owner.show_outliers ?? true,
     } : {}),
   };
+}
+
+/** Keep the parent and plot format from the gate's own plot. A manual
+ * display range is meaningful only for the channel that supplied it. */
+export function suggestedGatePlot(
+  sample: Target, id: string, requested: Exclude<CreatePlotInput["kind"], "spectrum">,
+  preferred: Family, scale: Scale,
+): CreatePlotInput | undefined {
+  if (requested === "histogram") return;
+  const gate = sample.gates.find(g => g.id === id);
+  if (!gate?.owner_plot_id || gate.available === false) return;
+  const owner = sample.plots.find(p => p.id === gate.owner_plot_id);
+  if (!owner) return;
+  const axes = nextGateAxes(sample, gate, owner, preferred);
+  if (!axes) return;
+  const child = gateChildPlot(sample, id, requested, preferred);
+  if (!child?.settings) return;
+  const [x, y] = axes;
+  const source = (i: number) => i === owner.settings.x ? "x" : i === owner.settings.y ? "y" : undefined;
+  const transform = (i: number) => {
+    const axis = source(i);
+    return axis ? owner.settings[`${axis}_transform`]
+      : parameterTransform(sample.channels[i].name, scale) ?? referenceScale(sample, i, id);
+  };
+  const range = (i: number) => {
+    const axis = source(i);
+    return axis ? owner.axis_ranges?.[axis] ?? null : null;
+  };
+  const settings = { ...child.settings, x, y, x_transform: transform(x), y_transform: transform(y) };
+  if (scale === "auto") {
+    const { axis_ranges, ...input } = child;
+    return { ...input, settings, axis_initialization: "references" };
+  }
+  return { ...child, settings, axis_ranges: { x: range(x), y: range(y) } };
 }
 
 export function scaleNewPlot(

@@ -2,6 +2,8 @@ import "./styles/studio-library.css";
 import { askConfirmation } from "./ask-confirmation";
 import { acquisitionList, emptyChoice, openAnalysis, tubeId, type AcquisitionChoice } from "./acquisition-selection";
 import SpaceBrowser from "./SpaceBrowser";
+import { Autosaves, ResumeProgress } from "./LibraryProgress";
+import { progressListing } from "./library-progress";
 import {spaceKey,spaceId,accountChannel,preferences} from "./space-context.ts";
 import { fileSize } from "./import-progress";
 import { StudioMenu, type Command } from "./StudioCommands";
@@ -12,7 +14,7 @@ import { useI18n } from "./i18n";
 import { getLocale } from "./locale-store";
 import { libraryLabel as l } from "./library-labels";
 import { preparationStatus } from "./library-preparation";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Activity,
@@ -47,6 +49,7 @@ import {
   type Tube,
   type Entry,
   type Revision,
+  type Progress,
   type Library,
 } from "./library";
 import type { Workspace } from "./types";
@@ -299,6 +302,7 @@ type Props = {
   back: () => void;
   add: (f: Entry, s: Tube) => void;
   restore: (r: Revision) => void;
+  resume: (item: Progress, source?: Entry) => void;
   openLocal?:import("./local-file-session").OpenLocal;
   fileMenu: React.ReactNode;
   openFiles: () => void;
@@ -639,10 +643,19 @@ export default function DataLibrary(p: Props) {
   const [stopped, setStopped] = useState(new Set<string>());
   const loading = lib?.scan.running || lib?.files.some((f) => f.job?.state === "loading" && !stopped.has(f.id)) || !!auth;
   useEffect(() => {
-    void act(refresh);
-    const t = setInterval(() => void act(refresh), loading ? 1800 : 20000);
-    return () => clearInterval(t);
+    const update = () => void act(refresh);
+    update();
+    const t = setInterval(update, loading ? 1800 : 20000);
+    window.addEventListener("cytoglint-progress", update);
+    window.addEventListener("focus", update);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("cytoglint-progress", update);
+      window.removeEventListener("focus", update);
+    };
   }, [!!loading]);
+  const progress = useMemo(() => progressListing(lib), [lib]);
+  const resume = (item: Progress) => p.resume(item, progress.first(item));
   useEffect(() => {
     if (lib && !lib.connecting) connect("");
   }, [lib?.connecting, lib?.connected]);
@@ -827,9 +840,10 @@ export default function DataLibrary(p: Props) {
           )
         )}
         {section==="空间" ? (lib?.space&&<SpaceBrowser space={lib.space} lib={lib} zh={zh} busy={p.busy} refresh={refresh} onLegacy={()=>{chooseSection("实验文件");openFolder("legacy")}}
-          locations={locations} deviceActions={deviceActions}
+          locations={locations} deviceActions={deviceActions} progress={progress.byFile} resume={resume}
           details={(file,shared)=><Acquisitions shared={shared} file={file} lib={lib} busy={p.busy} loaded={p.loaded} add={p.add} hasSamples={!!samples} editing={tube=>edit({file,tube})}/>}/>) : section === "分析版本" ? (
           <div className="ff-versions">
+            <Autosaves items={progress.all} busy={p.busy} resume={resume} refresh={refresh} fail={fail}/>
             <div className="ff-strip">
               <h2>
                 {l(section)} <span>{lib?.saved.length}</span>
@@ -966,9 +980,10 @@ export default function DataLibrary(p: Props) {
                 </div>
                 <div className="ff-list">
                   {lib &&
-                    files.map((f) => (
+                    files.map((f) => {
+                      const draft = progress.byFile.get(f);
+                      return <Fragment key={f.id}>
                       <button
-                        key={f.id}
                         ref={current === f ? selectedFile : null}
                         title={f.path}
                         aria-current={current === f}
@@ -986,7 +1001,9 @@ export default function DataLibrary(p: Props) {
                           {l(find(lib, f)?.data.status || "待分析")}
                         </small>
                       </button>
-                    ))}
+                      {draft && <ResumeProgress item={draft} busy={p.busy} resume={resume}/>}
+                      </Fragment>;
+                    })}
                 </div>
               </aside>
               {current && lib ? (

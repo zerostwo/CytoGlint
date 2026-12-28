@@ -17,8 +17,6 @@
 
 /* In the compact tree, keep empty setup actions with the other sample tools.
    A configured specimen, a saved matrix or a pending review stays visible. */
-.ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ .experiment-tree
-  .experiment-specimen:not(:has(> .sample-processing)) > .experiment-models:has(> button[aria-label]:only-child):not(.tree-matrix),
 .ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ .experiment-tree :is(.experiment-root,summary) > [data-comp-status=none] {
   display:none;
 }
@@ -40,8 +38,8 @@
 }
 .ff-studio #experiment-manager .experiment-tree .tree-matrix > button[data-matrix-state=filled] {color:var(--ff-blue)}
 
-.ff-studio #experiment-manager .experiment-tree .tree-file:has(~ .experiment-group .active-sample) .experiment-root.tree-selected {
-  background:var(--ff-chrome) !important; color:var(--ff-ink);
+.ff-studio #experiment-manager .experiment-tree .tree-file:has(+ .file-children .active-sample) .experiment-root.tree-selected:not(:focus-visible) {
+  background:transparent !important; box-shadow:none; color:var(--ff-ink);
 }
 .ff-studio #experiment-manager .manager-search input::placeholder {color:var(--ff-muted)}
 .ff-studio #experiment-manager .tree-views nav button:is([aria-expanded=true],:enabled:hover) {

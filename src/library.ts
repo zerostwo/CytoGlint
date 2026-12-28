@@ -1,3 +1,4 @@
+import {localListing} from "./progress-store";
 import {spaceFetch,spaceId} from "./space-context.ts";
 import { receiveSample } from "./sample-stream";
 import type { Transfer } from "./SampleTransfer";
@@ -25,6 +26,15 @@ export type Revision = {
   stamp: number;
   sha: string;
   size: number;
+};
+export type Progress = Revision & {
+  key: string;
+  active: string;
+  gates: number;
+  plots: number;
+  samples: number;
+  local?: boolean;
+  data?: Pick<Revision,"id"|"size"|"sha">;
 };
 export type Tube = {
   id: string;
@@ -71,6 +81,7 @@ export type Library = {
   files: Entry[];
   edits: Edit[];
   saved: Revision[];
+  progress?: Progress[];
   server_compute?: boolean;
   owner: string;
   mode: string;
@@ -117,10 +128,11 @@ export async function api(path: string, body?: unknown, signal?: AbortSignal) {
         throw Error(zh ? "服务器暂时无法读取样本，请重试或联系管理员。" :
           "Server could not read the sample. Retry or contact an administrator.");
     }
+    if (reason === "progress_conflict") throw Error(zh?"另一个窗口已更改此进度，请手动另存版本。":"Autosave changed in another tab. Save a version to keep your edits.");
     if (reason === "quota") throw Error(zh?"个人空间配额不足":"Personal storage quota exceeded");
     if (reason === "duplicate") throw Error(zh?"已存在同名文件或文件夹":"This name is already in use");
     if (reason === "nonempty") throw Error(zh?"只能删除空文件夹":"Only empty folders can be deleted");
-    if (reason === "linked") throw Error(zh?"已有分析版本引用了此文件":"This file is used by a saved analysis");
+    if (reason === "linked") throw Error(zh?"已有保存版本或自动保存引用了此文件":"This file is used by a saved version or autosave");
     if (res.status === 502 && (path.startsWith("cloud/") || path.startsWith("space/import/")))
       throw Error(zh?"无法读取云盘，请检查授权或重新连接":"Could not read drive. Check access or reconnect.");
     throw new Error(
@@ -139,9 +151,14 @@ export async function api(path: string, body?: unknown, signal?: AbortSignal) {
 }
 export async function libraryListing(signal?: AbortSignal): Promise<Library> {
   const response = await api("library", undefined, signal);
-  return response.json().catch(() => { throw Error(libraryLabel("实验库响应不完整，请刷新后重试。")); });
+  const library:Library=await response.json().catch(() => { throw Error(libraryLabel("实验库响应不完整，请刷新后重试。")); });
+  if(spaceId && typeof indexedDB!=="undefined"){
+    const local=await localListing().catch(()=>[]);
+    library.progress=[...local,...library.progress??[]].sort((a,b)=>b.stamp-a.stamp);
+  }
+  return library;
 }
-async function sha(b: Blob) {
+export async function sha(b: Blob) {
   const hash = await crypto.subtle.digest("SHA-256", await b.arrayBuffer());
   return Array.from(new Uint8Array(hash), (x) =>
     x.toString(16).padStart(2, "0"),

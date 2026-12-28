@@ -1,0 +1,15 @@
+.ff-save[data-progress] {position:relative}
+.ff-save[data-progress]::after {
+  content:"";
+  position:absolute;
+  bottom:1px;
+  right:1px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--ff-blue);
+  outline:1px solid var(--ff-chrome);
+}
+.ff-save[data-progress=saved]::after {background:#189562}
+.ff-save[data-progress=error]::after {background:var(--ff-danger)}
+button.autosave-retry {color:var(--ff-danger);width:auto;padding:0 6px;white-space:nowrap}

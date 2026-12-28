@@ -635,7 +635,7 @@ test('tree marks only the supplied merged sample IDs, independently of sample na
  const html=render(new Set(['raw','missing']));
  assert.deepEqual([...html.matchAll(/data-merged-sample="([^"]+)"/g)].map(m=>m[1]),['raw']);
  assert.match(html,/aria-label="Merged sample"/);
- assert.equal((html.match(/lucide-file-chart-column/g)??[]).length,1);
+ assert.equal((html.match(/lucide-test-tube\b/g)??[]).length,1);
  assert.doesNotMatch(render(undefined), /data-merged-sample=/);
 });
 
@@ -695,7 +695,11 @@ test('raw SDs decorate the single workspace tree without duplicating imported or
  const inventory=rawInventory(file,new Map([['id/4','control']]),[{id:'id',sha:'version',sample:'4'}],workspace);
  const raw={inventory,disabled:false,loadRemaining(){},open(){}};
  const html=renderToStaticMarkup(createElement(Tree,{...common,studio:true,raw,onImport(){}}));
- assert.doesNotMatch(html,/raw-tabs|>All |>Loaded /);
+ assert.doesNotMatch(html,/raw-tabs|raw-columns|>All |>Loaded |<span>Events<\/span>/);
+ assert.match(html,/class="experiment-root [^"]*" aria-expanded="true"/);
+ assert.match(html,/class="tree-children file-children"/);
+ assert.match(html,/class="tree-children sample-children"/);
+ assert.match(html,/data-sd="4" aria-label="SD 4 · control · 0 events"/);
  assert.equal(html.match(/data-tree-sample=/g)?.length,2);
  assert.equal(html.match(/data-sd=/g)?.length,3);
  assert.match(html,/data-tree-group="Control".*data-tree-sample="control" data-sd="4"/);

@@ -23,7 +23,7 @@
   --ff-popup-shadow:0 6px 22px #10213920,0 1px 3px #10213914;
 }
 @media screen {
-  body:has(:is(.ff-studio,.ff-library-host)[data-theme=dark]), .ff-library-host[data-theme=dark] {
+  body:has(:is(.ff-studio,.ff-library-host,.cg-opening)[data-theme=dark]), .ff-library-host[data-theme=dark] {
     --ff-paper:#22272e;
     --ff-chrome:#282e36;
     --ff-head:#303741;

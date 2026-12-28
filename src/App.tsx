@@ -101,7 +101,7 @@ import AnalysisTemplates from "./AnalysisTemplates";
 import type {TemplateAction} from "./template-file";
 import {applyAndSelect, sampleDragType, sampleDrop, sampleListType} from "./template-drop";
 import {gatePlotKinds,gatePlotShortcut,canSetPlotPopulations,type GatePlotKind,duplicateTarget,gateDrop,allPopulationTargets,populationSummary} from "./gate-transfer";
-import {gateChildPlot} from "./new-plot-scale";
+import {gateChildPlot, suggestedGatePlot} from "./new-plot-scale";
 import {useRecentEvents} from "./RecentEvents";
 import GateQuickActions from "./GateQuickActions";
 import GateManager from './GateManager';
@@ -141,11 +141,15 @@ import {NcfNavigator,SourceDetails,ncf,compareGates} from "./NcfReview";
 import type {Acquisition} from "./ncf-data";
 import {SampleBrowser} from "./SampleBrowser";
 import {displaySampleNames, useSampleNames} from "./SampleNames";
-import type {Entry,Tube} from "./library";
+import type {Entry,Tube,Progress} from "./library";
+import {restoreProgress} from "./analysis-progress";
+import {useAnalysisProgress} from "./use-analysis-progress";
+import {spaceId} from "./space-context";
+import "./styles/Autosave.css";
 import {experimentPlan,type NcfExperiment} from "./ncf-experiment";
 import {rawInventory,adjacentRecord,recordName,remainingRecords} from "./raw-inventory";
 
-import {SampleTransfer,type Transfer} from "./SampleTransfer";
+import {OpeningScreen,SampleTransfer,type Transfer} from "./SampleTransfer";
 import {QuickMotion} from "./quick-motion";
 import {useQuickPreview} from "./use-quick-preview";
 import PlotMenu, {gateForCopy,pasteGate,signature,type GateCopy} from './PlotMenu';
@@ -283,7 +287,9 @@ import Plot, { formatNumber, type DrawingTool } from "./Plot";
 import type { LabelOffsets } from "./gate-labels";
 import { LatestPreviewQueue, type QuickInput } from "./quick-compensation";
 
-export default function App({experimentSession}: {experimentSession?: NcfExperiment} = {}) {
+export default function App({experimentSession:initialSession}: {experimentSession?: NcfExperiment} = {}) {
+  const [recovered,setRecovered]=useState<NcfExperiment>();
+  const experimentSession=initialSession??recovered;
   const [tube,chooseTube]=useState(()=>ncf?.library?ncf.samples.find(t=>t.id===ncf?.library?.sd):ncf?.samples[0]);
   const [sourceDetails,inspectSource]=useState(false);
   const [localNcf,linkFile]=useState<File>();
@@ -1413,7 +1419,18 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
       else void run(() => bridge.selectSample(target.id)).then(ok => { if (ok) open(); });
       return;
     }
-    const child = gate && target && gateChildPlot(target,gate.id,requestedKind,newPlotFamily);
+    // Toolbar creation can continue a single selected gate on the active
+    // canvas. A sample command or a multi-selection has no implicit parent.
+    const selectedGate = analysisPrefs.suggestGateAxes && !sampleId && !sourcePlotId &&
+      !activeFit && !outsidePlot && active?.kind !== "histogram" && requestedKind !== "histogram" &&
+      hasGateTarget && !plotSelection.multi && plotSelection.gates.length === 1 &&
+      plotSelection.gates[0].available !== false
+      ? plotSelection.gates[0] : undefined;
+    const candidate = gate ?? selectedGate;
+    const suggestion = analysisPrefs.suggestGateAxes && candidate && target
+      ? suggestedGatePlot(target,candidate.id,requestedKind,newPlotFamily,analysisPrefs.fluorescenceScale)
+      : undefined;
+    const child = suggestion ?? (gate && target && gateChildPlot(target,gate.id,requestedKind,newPlotFamily));
     if (gate && !child) {
       setToast(zh ? "门或其通道不可用" : "Gate or source channels unavailable");
       return;
@@ -1428,6 +1445,9 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
         ...(hosted?{name:'Plot '+number}:{}),
         sample_id: sampleId ?? sample?.id,
         kind,
+        // Missing or ambiguous channels keep the normal parameter picker.
+        // Its default population must not replace the selected gate.
+        ...(!child && selectedGate ? {population_gate_id:selectedGate.id} : {}),
         ...(hosted&&kind==="contour"?{contour_percent:analysisPrefs.contour,show_outliers:analysisPrefs.outliers}:{
           ...(!child&&!requestedKind&&owner?.contour_percent?{contour_percent:owner.contour_percent}:{}),
           ...(!child&&!requestedKind&&owner?.show_outliers===false?{show_outliers:false}:{})
@@ -2483,9 +2503,29 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
     disabled:busy || !!gatePlot || previewActive || !!reportEdit || !!scopeRequest || eventInk.pending || recent.pending,
     zh, presentation:()=>projectSettings(),
   });
+  const autosave=useAnalysisProgress({
+    session:viewSession.current,well:tube?.id,
+    blocked:!hosted || !spaceId || review || busy || !!transfer || !!gatePlot || previewActive || !!reportEdit ||
+      !!candidate || !!mainCompensationPreview || !!scopeRequest || signing.pending || eventInk.pending || recent.pending,
+    capture:()=>acceptedWorkspace?.samples.length ? {
+      view:acceptedWorkspace,records:signing.records,presentation:projectSettings(),sources:origins,loaded,
+      name:snapshot || origins[0]?.path?.split("/").at(-1) || "",
+      reason:experimentSession?.reason,experiment:!!experimentSession,singleWell:!!ncf?.library,
+    }:undefined,
+    saved:view=>{
+      if(view!==acceptedWorkspace)return;
+      if(experimentSession)experimentBaseline.current=view;
+      if(ncf)bridge.markWellSaved();
+    },
+  });
+  const saveLabel=ncf?.library?(zh?"保存当前孔":"Save well"):(zh?"保存版本":"Save version");
+  const progressLabel=!autosave.status?"":autosave.status.state==="saving"?(zh?"正在自动保存":"Autosaving"):
+    autosave.status.state==="error"?(zh?"自动保存失败":"Autosave failed"):
+      autosave.status.local?(zh?"已自动保存在此浏览器":"Autosaved in this browser"):(zh?"已自动保存":"Autosaved");
   const downloadProject=()=>bridge.exportProject(projectSettings(),signing.records);
   const resetProjectView = () => {
     targetClipboard(null);
+    setRecovered(undefined);
     setExplorerRevision(undefined);
     showBatch(false);
     reportLibrary.clear();scopeLibrary.clear();requestReport(undefined);requestScope(undefined);queueReportReturn(false);
@@ -2801,6 +2841,29 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
       return next;
     });
   }
+  const [resuming,setResuming]=useState<{name:string;cancel:AbortController}>();
+  const resume=async(item:Progress,file?:Entry)=>{
+    if(await replacing())void run(async()=>{
+      const cancel=new AbortController();
+      setResuming({name:item.name,cancel});
+      const result=await restoreProgress(item,cancel.signal).catch(error=>{
+        if(!cancel.signal.aborted)throw error;
+      }).finally(()=>setResuming(undefined));
+      if(!result)return;
+      const {view,loaded,reason,experiment}=result;
+      resetProjectView();
+      await restoreView(view,undefined,item.sources);
+      const source=file && item.sources.some(o=>o.id===file.id && o.sha===file.digest)?file:undefined;
+      if(experiment && source){
+        const row=source.samples.find(t=>loaded.get(source.id+"/"+t.id)===view.active_id)??source.samples[0];
+        if(row)setRecovered({file:source,tube:row,edits:[],reason});
+      }
+      autosave.resume(viewSession.current,item);
+      experimentBaseline.current=view;
+      setSourceFile(source);setLoaded(loaded);setOrigins(item.sources);setSnapshot(item.name);setLibrary(false);
+      return view;
+    });
+  };
   const restore=async(r:Revision)=>{
     if(await replacing())void run(async()=>{
       const view=await restoreVersion(r);
@@ -2939,13 +3002,21 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
     const {file}=source;
     const plan=experimentPlan(source,zh);
     const cancel=new AbortController();
+    const batchJob=(index:number):Transfer=>{
+      const {row}=plan.records[index];
+      return {cancel,name:row.name||"SD "+row.id,
+        batch:{prepared:index,total:plan.records.length,staged:true},
+        axes:row.channels?.slice(0,2)??[],events:row.events,state:{received:0,size:0}};
+    };
+    const first=batchJob(0);
+    setTransfer(first);
     try {
       const next=await bridge.importNcfExperiment(plan,({row},index)=>{
-        const job:Transfer={cancel,name:(index+1)+"/"+plan.records.length+" · "+(row.name||"SD "+row.id),
-          axes:row.channels?.slice(0,2)??[], events:row.events,state:{received:0,size:0}};
-        setTransfer(job);
+        const job=index===0 ? first : batchJob(index);
+        if(index)setTransfer(job);
         return readTube(file,row,job,file.digest);
-      },cancel.signal);
+      },cancel.signal,()=>setTransfer(job=>job?.cancel===cancel && job.batch
+        ? {...job,batch:{...job.batch,prepared:job.batch.total}} : job));
       experimentBaseline.current=next;
       setLoaded(new Map(plan.records.map(({row},i)=>[file.id+"/"+row.id,next.samples[i].id])));
       setOrigins(plan.records.map(({row})=>({id:file.id,sample:row.id,path:file.path,name:row.name,sha:file.digest})));
@@ -3008,7 +3079,8 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
     try{
       for(const tube of remaining){
         if(cancel.signal.aborted)break;
-        const job:Transfer={cancel,name:(sources.length+1)+"/"+remaining.length+" · "+(tube.name||"SD "+tube.id),
+        const job:Transfer={cancel,name:tube.name||"SD "+tube.id,
+          batch:{prepared:sources.length,total:remaining.length,staged:false},
           axes:tube.channels?.slice(0,2)??[],events:tube.events,state:{received:0,size:0}};
         setTransfer(job);
         current=await openTube(file,tube,job,true);
@@ -3176,11 +3248,26 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
       (impact.tree ? plot : plot?.querySelector<HTMLElement>(".plot-titlebar .destructive"))?.focus({preventScroll:true});
     });
   };
-  if(copyLoading)return <div className="ncf-opening" role="status"><strong>{zh?"正在新建实验…":"Creating experiment…"}</strong><progress/></div>;
+  if(copyLoading)return <OpeningScreen status={zh?"正在新建实验…":"Creating experiment…"}/>;
+  if(!workspace && !wellConfirmation.dialog && (experimentSession || (ncf?.library && tube))){
+    const name=experimentSession?.file.path ?? ncf?.name;
+    if(transfer)return <OpeningScreen name={name}><SampleTransfer full job={transfer}/></OpeningScreen>;
+    if(busy)return <OpeningScreen name={name} status={zh?"正在准备实验…":"Preparing experiment…"}/>;
+    return <OpeningScreen name={name} status={error || (zh?"载入已取消":"Sample load cancelled")}
+      retry={()=>experimentSession ? openExperiment(experimentSession) : tube && moveWell(tube)}>
+      {ncf?.library?.compute && !ncf.library.revision && tube &&
+        <a href={"/?"+new URLSearchParams({ncf:ncf.library.key,sha:ncf.sha,sd:tube.id,engine:"browser"})}>
+          {zh?"改用浏览器计算（将下载本孔全量事件）":"Use browser instead (downloads the full well)"}
+        </a>}
+    </OpeningScreen>;
+  }
   if(library)return <div className={hosted?"ff-library-host":undefined} data-theme={studioTheme}>{copyDialog}{importDialog}
     {qcReports.open&&qcReports.instrumentOpen&&<InstrumentQcReports history={qcReports} standalone close={()=>qcReports.show(false)}/>}
     {packageDialog}
-    <DataLibrary instrument={()=>qcReports.showInstrument()} traditionalIcons={display.traditionalIcons} fromExperiment={showCopy} folder={()=>showImport({kind:"root",id:null,folder:true})} comfortable={display.comfortable} settings={settings} transfer={transfer} busy={busy} error={error} workspace={workspace??null} back={enterWorkspace}
+    {resuming&&<OpeningScreen name={resuming.name} status={zh?"正在校验并恢复分析…":"Verifying and restoring analysis…"}>
+      <button type="button" onClick={()=>resuming.cancel.abort()}>{zh?"取消载入":"Cancel load"}</button>
+    </OpeningScreen>}
+    <DataLibrary resume={resume} instrument={()=>qcReports.showInstrument()} traditionalIcons={display.traditionalIcons} fromExperiment={showCopy} folder={()=>showImport({kind:"root",id:null,folder:true})} comfortable={display.comfortable} settings={settings} transfer={transfer} busy={busy} error={error} workspace={workspace??null} back={enterWorkspace}
     fileMenu={fileMenu}
     openFiles={()=>showImport({kind:"root",id:null,ordinary:true,allowProject:true})}
     local={()=>showImport({kind:"root",id:null,ordinary:true})}
@@ -3295,6 +3382,8 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
   );
   const matches=tube&&sample?compareGates(tube,sample).filter(r=>r.delta===0).length:0;
   const sourceTitle=zh?"NCF 原始数据":"NCF source";
+  const originalExperiment=experimentSession && !experimentSession.reason && (experimentSession.review || recovered)
+    ? experimentSession : undefined;
   const pasteAvailable=!!clipboard&&!!active&&!!sample&&!activeFit&&active.kind!=="spectrum"&&
     active.visible&&clipboard.axes===signature(active,sample);
   const plotCommands={
@@ -3573,11 +3662,6 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
         refit={ids=>launchImmune({k:4},ids)}
         done={count=>setToast((zh?"已应用到 "+count+" 个孔 · 仅本页":"Applied to "+count+" wells · This tab only")+
           (bridge.wellGroupUndoCount()?(zh?" · 门 → 撤销上次跨孔应用":" · Gate → Undo last well transfer"):""))}/>}
-      {experimentSession&&!workspace&&!busy&&!transfer&&<div role="alert" className="ncf-opening">
-        <strong>{error||(zh?"已取消导入":"Import cancelled")}</strong>
-        <button className="button" onClick={()=>openExperiment(experimentSession)}>{zh?"重试":"Retry"}</button>
-        <a href="/">{zh?"实验库":"Library"}</a>
-      </div>}
       {ncf&&tube&&<>
         <input ref={picker} type="file" accept=".ncf" hidden id="local-ncf" onChange={e=>{
           const file=e.target.files?.[0];e.target.value="";
@@ -3586,14 +3670,8 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
           if(pendingTube.current)moveWell(pendingTube.current,file);else {linkFile(file);setError("");}
         }}/>
         {sourceDetails&&sample&&<SourceDetails tube={tube} sample={sample} close={()=>inspectSource(false)}/>}
-        {!sample&&ncf.library&&!busy&&<div role="alert" className="ncf-opening">
-          <strong>{error||(zh?"载入已取消":"Sample load cancelled")}</strong>
-          <button className="button" onClick={()=>moveWell(tube)}>{zh?"重试":"Retry"}</button>
-          {ncf.library.compute&&!ncf.library.revision&&<a href={"/?"+new URLSearchParams({ncf:ncf.library.key,sha:ncf.sha,sd:tube.id,engine:"browser"})}>
-            {zh?"改用浏览器计算（将下载本孔全量事件）":"Use browser instead (downloads the full well)"}
-          </a>}
-          <a href="/">{zh?"实验库":"Library"}</a></div>}
-        {!sample&&busy&&!transfer&&<div className="ncf-opening" role="status"><strong>{zh?"正在打开":"Opening"} {tube.well} · {tube.name}</strong><span>{ncf.library?.compute?(zh?"服务器正在计算":"Computing on the server"):(zh?"正在核对":"Checking")} {tube.events.toLocaleString(locale)} {zh?"事件":"events"} · {tube.plots.length} {zh?"张图":"plots"} · {tube.gates.length} {zh?"个门":"gates"}</span><progress/></div>}
+        {!sample&&!ncf.library&&busy&&!transfer&&<OpeningScreen name={ncf.name}
+          status={(zh?"正在核对":"Checking")+" "+tube.well+" · "+tube.name+" · "+tube.events.toLocaleString(locale)+(zh?" 事件":" events")}/>}
       </>}
       {toast&&<div className="plot-toast" role="status">{toast}</div>}
       {recent.dialog}
@@ -4107,7 +4185,10 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
         {editingScope&&<button className="report-return" aria-label={reportButton} title={reportButton} disabled={!reportAvailable} {...whenIdle(openReport)}><FileDown size={15}/></button>}
         {active&&sample&&active.kind!=="spectrum"&&<button className="toggle-plot-stats" title={zh?"图下统计表":"Plot statistics table"} aria-label={zh?"图下统计表":"Plot statistics table"} aria-pressed={plotStats.isOpen(sample,active,!!activeLayers)}
           disabled={!statsPossible} onClick={()=>plotStats.toggle(sample,active,!!activeLayers)}><Table2 size={14}/></button>}
-        {!review&&<><i/><button className="ff-save" aria-haspopup="dialog" aria-keyshortcuts="Control+S Meta+S" title={ncf?.library?(zh?"保存当前孔":"Save well"):(zh?"保存版本":"Save version")} disabled={!hasProject||menuBlocked} onClick={save}><Save size={15}/></button></>}
+        {!review&&<><i/>{autosave.status?.state==="error"&&<button type="button" className="autosave-retry" aria-live="polite"
+          onClick={autosave.retry} title={autosave.status.error}>{progressLabel} · {zh?"重试":"Retry"}</button>}
+          <button className="ff-save" data-progress={autosave.status?.state} aria-label={saveLabel} aria-haspopup="dialog" aria-keyshortcuts="Control+S Meta+S"
+            title={progressLabel?saveLabel+" · "+progressLabel:saveLabel} disabled={!hasProject||menuBlocked} onClick={save}><Save size={15}/></button></>}
       </div>}
       <div className="workspace-commands" id="analysis-commands" hidden={hosted?!toolPanel:hideCommands}>
       {hosted&&<button type="button" className="studio-close" aria-label={zh?"收起更多工具":"Close additional tools"} onClick={closeCommands}><X size={14}/></button>}
@@ -4523,10 +4604,10 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
           {hosted?<SamplePath zh={zh} labels={sampleLabels} file={activeRecord?inventory?.file.path:ncf?.name??sourceFile?.path}
             rawReason={activeRecord?experimentSession?.reason:undefined}
             well={activeRecord?[sample?.location?.well,"SD "+activeRecord.id].filter(Boolean).join(" · "):tube?.well??(sample?locationName(sample):undefined)}
-            name={activeRecord && inventory?recordName(inventory.file,activeRecord,sample?.name):tubeName??sample?.name??t("plots.workspace")} sourceTitle={ncf&&tube?sourceTitle+(tube.gates.length?" · "+matches+"/"+tube.gates.length+(zh?" 门计数一致":" counts match"):""):experimentSession?.review?(zh?"在新标签页中查看原始孔分析":"Review original well in a new tab"):undefined} previous={previous} next={next}
-            source={ncf&&sample&&tube&&!busy?()=>inspectSource(true):experimentSession?.review&&activeRecord&&!busy?()=>{
-              const {file}=experimentSession;
-              window.open("/?"+new URLSearchParams({ncf:file.id,sha:file.digest,sd:activeRecord.id,engine:experimentSession.server?"server":"browser"}),"_blank","noopener");
+            name={activeRecord && inventory?recordName(inventory.file,activeRecord,sample?.name):tubeName??sample?.name??t("plots.workspace")} sourceTitle={ncf&&tube?sourceTitle+(tube.gates.length?" · "+matches+"/"+tube.gates.length+(zh?" 门计数一致":" counts match"):""):originalExperiment?(zh?"在新标签页中查看原始孔分析":"Review original well in a new tab"):undefined} previous={previous} next={next}
+            source={ncf&&sample&&tube&&!busy?()=>inspectSource(true):originalExperiment&&activeRecord&&!busy?()=>{
+              const {file}=originalExperiment;
+              window.open("/?"+new URLSearchParams({ncf:file.id,sha:file.digest,sd:activeRecord.id,engine:originalExperiment.server?"server":"browser"}),"_blank","noopener");
             }:undefined}/>:
           <div className="workspace-toolbar">
             <div>
@@ -5167,7 +5248,7 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
             fits={fits.records} onFit={id=>fits.select(id)} fitView={fitViews.get}
             fitLabel={(owner,id)=>{const v=fitViews.get(owner,id);return v?fitLabel(v.record.input,zh):undefined}}
             onRenameSample={names.editSample}
-            source={ncf&&tube&&sample ? (analysis,onActiveMenu) => <NcfNavigator studio={hosted} sample={sample} onActiveMenu={onActiveMenu} plateControl={plateControl}
+            source={ncf&&tube&&sample ? (analysis,onActiveMenu,views) => <NcfNavigator views={views} studio={hosted} sample={sample} onActiveMenu={onActiveMenu} plateControl={plateControl}
               info={hosted?()=>showDetails({ids:[sample.id]}):undefined}
               keywords={hosted&&!previewActive?()=>editKeywords([sample.id]):undefined}
               sampleName={names.nameFor} rename={names.editTube}
@@ -5253,7 +5334,7 @@ export default function App({experimentSession}: {experimentSession?: NcfExperim
         )}
       </div>
       </StudioLayoutReset.Provider>
-      <footer className="workbench-status" hidden={hosted&&!showStatus&&!busy&&!currentImmune&&!previewActive&&!recent.pending&&!eventInk.pending&&!(canMerge&&acceptedWorkspace&&receipt)&&!(!ncf&&ncfCount&&!restoredWell&&!activeRecord)}>
+      <footer className="workbench-status" hidden={hosted&&(!!transfer||!!loading||(!showStatus&&!currentImmune&&!previewActive&&!recent.pending&&!eventInk.pending&&!(canMerge&&acceptedWorkspace&&receipt)&&!(!ncf&&ncfCount&&!restoredWell&&!activeRecord)))}>
         {currentImmune&&!reportEdit&&<button className="ib-resume" disabled={busy||previewActive||!!gatePlot||!!modal||!!transfer} onClick={()=>showImmune(true)}>
           {zh?"返回免疫复核":"Immune review"}</button>}
         <span>

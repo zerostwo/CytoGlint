@@ -4,6 +4,7 @@ import {preferences as spacePreferences} from "./space-context.ts";
 import type { Gate, PlotState, Sample, Workspace } from "./types";
 
 export interface AnalysisOptions {
+  suggestGateAxes: boolean;
   synchronizeScale: boolean;
   showGateNames: boolean;
   showGatePercent: boolean;
@@ -27,6 +28,7 @@ export interface AnalysisOptions {
   warningLimits: { count: number; percent: number };
 }
 export const factoryOptions: AnalysisOptions = {
+  suggestGateAxes: true,
   synchronizeScale: false,
   showGateNames: true,
   showGatePercent: true,
@@ -64,6 +66,7 @@ export function parseOptions(input: unknown): AnalysisOptions {
   if (!input || typeof input !== "object") return defaults;
   const raw = input as Record<string, unknown>;
   for (const k of [
+    "suggestGateAxes",
     "synchronizeScale",
     "showGateNames",
     "showGatePercent",

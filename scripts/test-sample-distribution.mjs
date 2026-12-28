@@ -328,7 +328,33 @@ try{
   assert.equal(await sd(2).getAttribute('aria-current'),'true');
   const branches=tree.locator('.experiment-specimen');
   assert.deepEqual(await branches.evaluateAll(nodes=>nodes.map(n=>Array.from(n.querySelectorAll('summary[data-sd]'),s=>s.dataset.sd))),[['1','2'],['3','4']]);
-  assert.deepEqual(await tree.locator('.studio-manager-head,.raw-columns,.experiment-group > summary,.experiment-sample > summary')
+  assert.equal(await tree.locator('.raw-columns,.studio-columns,.experiment-sample > summary > small').count(),0);
+  const fileNode=tree.locator('.experiment-root');
+  const branch=branches.first().locator('summary[data-branch-id]');
+  const settings=tree.locator('.active-sample [data-tree-cytometer]');
+  const analysis=tree.locator('.active-sample [data-tree-analysis]');
+  await settings.waitFor();
+  await tree.locator('[data-view-folder=heat]').click();
+  await tree.locator('.tree-views nav .tree-children > button').first().waitFor();
+  await tree.locator('[data-view-folder=heat]').click();
+  await fileNode.press('ArrowLeft');
+  assert(await sd(2).isHidden());
+  await fileNode.press('ArrowRight');
+  await branch.press('ArrowLeft');
+  assert(await sd(2).isHidden());
+  await branch.press('ArrowRight');
+  await sd(2).press('ArrowLeft');
+  assert(await settings.isHidden());
+  await sd(2).press('ArrowRight');
+  await settings.waitFor();
+  await analysis.press('ArrowRight');
+  await tree.locator('.active-sample .experiment-plot').first().waitFor();
+  await shot('ncf-tree-analysis');
+  await analysis.press('ArrowLeft');
+  assert(await tree.locator('.active-sample .experiment-plot').first().isHidden());
+  const offsets=await Promise.all([fileNode,branch,sd(2),analysis].map(async node=>(await node.boundingBox()).x));
+  assert.deepEqual(offsets.slice(1).map((x,i)=>x-offsets[i]),[16,16,16]);
+  assert.deepEqual(await tree.locator('.studio-manager-head,.experiment-root,.experiment-group > summary,.experiment-sample > summary,.active-sample [data-tree-report],.active-sample [data-tree-analysis],.active-sample [data-tree-cytometer]')
     .evaluateAll(nodes=>[...new Set(nodes.map(el=>el.getBoundingClientRect().height))]),[24]);
   const divider=page.locator('.gate-divider');
   const dock=page.locator('.gate-manager');
@@ -372,6 +398,8 @@ try{
   console.log('PASS single NCF tree: all 4 SDs, two specimen branches, 24px rows, search, local switching, scoped transfer and undo');
   await page.goto(origin+'/?ncf='+sha+'&sd=1&engine=browser');
   await page.locator('.ncf-tube[aria-current=true]').waitFor();
+  await page.locator('.ncf-current [data-tree-cytometer]').waitFor();
+  await shot('single-well-tree');
   await open();
   await click('All in scope');
   assert.equal(await dialog.locator('li input:checked').count(),3);
@@ -453,6 +481,15 @@ try{
   await dialog.getByRole("button",{name:"关闭"}).click();
   assert.equal((await monitor("apply_template")).length,0);
   console.log("PASS Chinese compact dialog, cancellation");
+  // The automatic palette follows the local hour in review mode.
+  await page.setViewportSize({width:1200,height:690});
+  await page.clock.setFixedTime(new Date(await page.evaluate(()=>new Date().setHours(22))));
+  await page.goto(origin+'/?ncf='+sha+'&sha='+sha+'&sd=2');
+  await page.waitForSelector('.ff-studio[data-theme="dark"]');
+  await settings.waitFor();
+  assert.equal(await tree.locator('.tree-outline').evaluate(el=>el.scrollWidth===el.clientWidth),true);
+  await shot('ncf-tree-dark');
+  console.log("PASS narrow Chinese tree with dark theme");
 } catch(error) {
   await shot('failed');
   console.log((await page.locator('body').innerText()).slice(0,1200));

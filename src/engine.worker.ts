@@ -29,6 +29,8 @@ type Engine = {
   export_post_gain_events: (payload: string) => Uint8Array;
   export_raw_events: (format: string, gated: boolean) => Uint8Array;
   export_project: () => string;
+  export_draft: () => Uint8Array<ArrayBuffer>;
+  import_draft: (text: string, bytes: Uint8Array) => string;
   import_project: (text: string) => string;
 };
 let analyzer: Engine;
@@ -56,7 +58,7 @@ async function analyze(event: MessageEvent) {
   const { id, command, payload } = event.data;
   try {
     // A later write, owner change or second import invalidates staged files.
-    if (!["matrix_commit","matrix_discard","preview_gate","view","sample_details","export_project"].includes(command))
+    if (!["matrix_commit","matrix_discard","preview_gate","view","sample_details","export_project","export_draft"].includes(command))
       matrixImport.discard();
     if ((remote || sourceWell) && command.startsWith("matrix_"))
       throw Error("Unsupported event source.");
@@ -164,6 +166,23 @@ async function analyze(event: MessageEvent) {
       result = analyzer.export_raw_events(payload.format, payload.gated);
     else if (command === "export_events")
       result = analyzer.export_events(payload.format, payload.gated);
+    else if (command === "export_draft") {
+      const bytes=analyzer.export_draft();
+      const end=bytes.byteLength-4;
+      const offset=end-new DataView(bytes.buffer,bytes.byteOffset).getUint32(end,true);
+      if(offset<0 || offset%4)throw Error("Invalid autosave frame");
+      const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(offset,end));
+      const data=bytes.subarray(0,offset);
+      const digest=bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",data)));
+      // Only transfer event data across the worker boundary when it changed.
+      const events=digest===payload.previous?undefined:data;
+      self.postMessage({id,result:{text,events,digest}},events?[bytes.buffer]:[]);
+      return;
+    }
+    else if (command === "import_draft") {
+      result=JSON.parse(analyzer.import_draft(payload.text,new Uint8Array(payload.bytes)));
+      sourceWell=false;
+    }
     else if (command === "export_project") result = analyzer.export_project();
     else if (command === "import_project") {
       result = JSON.parse(analyzer.import_project(payload.text));

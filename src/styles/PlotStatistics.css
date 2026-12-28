@@ -29,7 +29,6 @@
   text-align: left;
 }
 .ps-grid.expanded {
-  position: relative;
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -45,7 +44,7 @@
 .ps-grid:not(.expanded) {
   height: 0;
 }
-.workbench .plots-grid > .plot-tile > .plot-tile-footer:has(+ .ps-grid:not(.expanded)) {
+.workbench .plots-grid > .plot-tile > .plot-tile-footer:has(+ .ps-grid) {
   padding-inline-end: 24px;
 }
 .plots-grid .plot-tile-footer > span {
@@ -61,7 +60,7 @@
   align-items: center;
   gap: 2px;
   min-height: 21px;
-  padding: 0 23px 0 5px;
+  padding: 0 5px;
   border-bottom: 1px solid #c9d8e4;
   background: #edf3f8;
 }
@@ -102,7 +101,16 @@
   border-color: #bcd0df;
   background: #e9f2f8;
 }
-.ps-grid.expanded button.ps-toggle,
+/* Anchor both states to the plot tile. The table extends below the canvas. */
+.plot-tile > .ps-grid button.ps-toggle {
+  bottom: calc(var(--ps-height, 0px) + 1px);
+}
+.ff-report .ps-grid.expanded {
+  position: relative;
+}
+.ff-report .ps-grid .ps-actions {
+  padding-right: 23px;
+}
 .ff-report .ps-grid.expanded button.ps-toggle {
   bottom: auto;
   top: 1px;

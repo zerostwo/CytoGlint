@@ -529,6 +529,7 @@ export function importNcfExperiment(
   plan: ReturnType<typeof import("./ncf-experiment").experimentPlan>,
   read: (record:import("./ncf-experiment").NcfRecord,index:number)=>Promise<ArrayBuffer>,
   signal: AbortSignal,
+  onPrepared?: () => void,
 ) {
   return stageWorkspace(async candidate=>{
     for(const [index,record] of plan.records.entries()){
@@ -542,6 +543,7 @@ export function importNcfExperiment(
       });
     }
     signal.throwIfAborted();
+    onPrepared?.();
     const view=await send<Workspace>(candidate,"finish_ncf",{paths:plan.paths,start:plan.start});
     signal.throwIfAborted();
     if (view.samples.length!==plan.records.length || view.samples[plan.start].id!==view.active_id)
@@ -551,15 +553,19 @@ export function importNcfExperiment(
 }
 export const replaceWithDemo=(events=50000)=>desktop() ? loadDemo(events) : stageWorkspace(
   candidate=>send<Workspace>(candidate,"demo",{events}));
-export async function readProject(source:string, staged=false, requireBoundView=false):Promise<OpenedProject>{
+export async function readProject(source:string, staged=false, requireBoundView=false, events?:ArrayBuffer, signal?:AbortSignal):Promise<OpenedProject>{
   const {project,records}=detachProofs(source);
   const {text,presentation}=splitPresentation(project);
   const checked=records.length?await verifyProofs(records,project):undefined;
   if (requireBoundView && checked?.some(p=>!p.valid)) throw Error("Project signature verification failed");
   let view: Workspace;
   if (staged && !desktop()) {
+    if(events && records.length)throw Error("Signed projects must contain their original data");
     view=await stageWorkspace(async candidate=>{
-      const next=await send<Workspace>(candidate,"import_project",{text});
+      signal?.throwIfAborted();
+      const next=events ? await send<Workspace>(candidate,"import_draft",{text,bytes:events})
+        : await send<Workspace>(candidate,"import_project",{text});
+      signal?.throwIfAborted();
       if (requireBoundView && presentation !== undefined && !boundPresentation(next,presentation))
         throw Error("Incompatible package view or sample identity");
       return next;
@@ -580,6 +586,12 @@ function projectPayload(presentation?:Presentation){
   if(!presentation)return {};
   serializePresentation(presentation);
   return {presentation};
+}
+export async function draftProject(presentation:Presentation|undefined, records:readonly ProjectProof[], previous?:string):
+    Promise<{text:string|Blob; events?:Uint8Array<ArrayBuffer>; digest?:string}> {
+  if(records.length || (worker&&sessions.has(worker)))return {text:await writeProject(presentation,records)};
+  const draft=await request<{text:string;events?:Uint8Array<ArrayBuffer>;digest:string}>("export_draft",{previous});
+  return {...draft,text:encodeWebProject(draft.text,presentation)};
 }
 export async function writeProject(presentation?:Presentation,records:readonly ProjectProof[]=[]):Promise<string|Blob>{
   const remote=!!worker&&sessions.has(worker);

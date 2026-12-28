@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowDownToLine, CircleStop, Clock, FileChartColumn, FileClock, Info, Server } from "lucide-react";
 import type { Progress } from "./sample-stream";
 import { getLocale } from "./locale-store";
+import { sampleLoad, type SampleBatch } from "./sample-load";
+import { useStudioTheme } from "./studio-theme";
+import { BrandMark } from "./WorkspaceSettings";
+import "./styles/SampleTransfer.css";
 
 export type Transfer = {
   name: string;
@@ -9,16 +13,18 @@ export type Transfer = {
   events: number;
   cancel: AbortController;
   server?: boolean;
+  batch?: SampleBatch;
   state: Progress;
   notify?: (p: Progress) => void;
 };
 
 const stages = {
   preparing: [FileClock, "Preparing sample…", "正在读取样本…"],
-  transferring: [ArrowDownToLine, "Reconstructed", "已接收并还原"],
+  transferring: [ArrowDownToLine, "Receiving sample…", "正在接收并还原样本…"],
   "awaiting-end": [Clock, "Waiting for end of stream…", "等待数据流结束…"],
   parsing: [FileChartColumn, "Parsing and computing full statistics…", "正在解析并计算全量统计…"],
   computing: [Server, "Computing full statistics on the server…", "服务器正在计算全量统计…"],
+  finishing: [FileChartColumn, "Finalizing experiment…", "正在完成实验校验…"],
   cancelling: [CircleStop, "Cancelling…", "正在取消…"],
 } as const;
 
@@ -29,7 +35,32 @@ function transferSize(received: number, size: number) {
   return `${format(received)} / ${format(size)} ${unit}`;
 }
 
-export function SampleTransfer({ job }: { job: Transfer }) {
+// A newly opened file owns the whole tab. Never overlay a live analysis or a
+// confirmation dialog when fetching another sample in an existing project.
+export function OpeningScreen({ name, status, retry, children }: {
+  name?: string;
+  status?: string;
+  retry?: () => void;
+  children?: ReactNode;
+}) {
+  const theme = useStudioTheme();
+  const zh = getLocale() === "zh-CN";
+  return <main className="cg-opening" data-theme={theme}>
+    <header>
+      <BrandMark/><strong>CytoGlint</strong>
+      {name && <span title={name} dir="auto">{name.split(/[\\/]/).at(-1)}</span>}
+      <a href="/">{zh ? "实验库" : "Library"}</a>
+    </header>
+    <div className="ncf-opening">
+      {status && <strong role={retry ? "alert" : "status"}>{status}</strong>}
+      {status && !retry && <progress aria-label={status}/>}
+      {retry && <button type="button" className="button" onClick={retry}>{zh ? "重试" : "Retry"}</button>}
+      {children}
+    </div>
+  </main>;
+}
+
+export function SampleTransfer({ job, full }: { job: Transfer; full?: boolean }) {
   const { signal } = job.cancel;
   // Read the current job immediately, including when a batch advances in place.
   const subscribe = useCallback((update: () => void) => {
@@ -46,8 +77,16 @@ export function SampleTransfer({ job }: { job: Transfer }) {
   const locale = getLocale();
   const zh = locale === "zh-CN";
   const canvas = useRef<HTMLCanvasElement>(null);
-  const data = p.preview;
-  useEffect(() => {
+  // Keep the most recent real preview stable while requesting the next SD.
+  // Its own name and axes stay attached until the next preview is available.
+  const [previous, remember] = useState<Transfer>();
+  useLayoutEffect(() => {
+    if (full && job.batch && p.preview) remember(job);
+  }, [job, p.preview, full]);
+  const preview = !p.preview && full && job.batch && previous?.cancel === job.cancel
+    ? previous : job;
+  const data = preview.state.preview;
+  useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx || !data) return;
     const x = data.filter((_, i) => !(i % 2)),
@@ -68,34 +107,64 @@ export function SampleTransfer({ job }: { job: Transfer }) {
       );
   }, [data]);
 
-  const axes = job.axes.join(" × ");
+  const axes = preview.axes.join(" × ");
   const pointCount = data && (data.length / 2).toLocaleString(locale);
   const previewDetail = zh ? `${pointCount} 点 · 线性坐标` : `${pointCount} points · Linear scale`;
-  // Receiving all bytes does not mean that the stream has closed or passed validation.
-  const stage = cancelling ? "cancelling"
-    : job.server ? "computing"
-    : p.parsing ? "parsing"
-    : !(p.size > 0) ? "preparing"
-    : p.received === p.size ? "awaiting-end" : "transferring";
+  const { batch } = job;
+  const { stage, percent, max, value, canCancel } = sampleLoad(p, batch, job.server, cancelling);
   const [Icon, en, cn] = stages[stage];
   const status = zh ? cn : en;
-  const percent = stage === "transferring" ? Math.floor((p.received * 100) / p.size) : undefined;
-
+  const prepared = batch && (zh ? `已准备 ${batch.prepared} / ${batch.total} 个样本` :
+    `${batch.prepared} / ${batch.total} samples prepared`);
+  const amount = (!batch || p.received > 0) && (stage === "transferring" || stage === "awaiting-end") && (
+    <span className="ff-transfer-amount" title={`${p.received} / ${p.size} B`}>
+      {transferSize(p.received, p.size)} {percent !== undefined && <b>{percent}%</b>}
+    </span>
+  );
+  const meter = <progress aria-label={prepared ?? `${job.name} · ${status}`}
+    aria-valuetext={prepared} max={max} value={value} />;
+  const cancel = canCancel && (
+    <button type="button" disabled={cancelling} onClick={() => job.cancel.abort()}>
+      {zh ? "取消载入" : "Cancel load"}
+    </button>
+  );
+  const plot = data && (
+    <canvas width={240} height={240} ref={canvas} role="img" title={axes}
+      aria-label={preview.name + " · " + axes + (zh ? " 线性预览，仅供参考" : " linear preview only")} />
+  );
+  const events = <span>{job.events.toLocaleString(locale)} {zh ? "事件" : "events"}</span>;
+  if (full) return (
+    <section className="ff-transfer full-transfer" data-stage={stage} aria-label={zh ? "载入样本" : "Sample load"}>
+      {plot && <figure>
+        {plot}
+        <figcaption>
+          <span title={preview.name}>{preview.name}</span>
+          <span title={axes}>{axes}</span>
+          <span>{previewDetail}</span>
+          <b>{zh ? "预览仅供参考" : "Preview only"}</b>
+        </figcaption>
+      </figure>}
+      <div className="opening-summary" role="status">
+        <strong>{batch ? (zh ? "正在打开实验" : "Opening experiment") : job.name}</strong>
+        {prepared ? <span>{prepared}</span> : events}
+      </div>
+      {meter}
+      <div className="opening-actions">
+        <div className="opening-details">
+          {batch && stage !== "finishing" && <><strong title={job.name}>{job.name}</strong>{events}</>}
+          <span className="opening-phase" role={batch && !cancelling && stage !== "finishing" ? undefined : "status"}><Icon size={14} aria-hidden="true"/>{status}</span>
+          {amount}
+        </div>
+        {cancel}
+      </div>
+    </section>
+  );
   return (
     <section className="ff-transfer" data-stage={stage} aria-label={zh ? "载入样本" : "Sample load"}>
-      {data && (
-        <canvas
-          width={240}
-          height={240}
-          ref={canvas}
-          role="img"
-          title={axes}
-          aria-label={axes + (zh ? " 线性预览，仅供参考" : " linear preview only")}
-        />
-      )}
+      {plot}
       <strong title={job.name}>{job.name}</strong>
       <div className="ff-transfer-meta">
-        <span>{job.events.toLocaleString(locale)} {zh ? "事件" : "events"}</span>
+        {events}
         {data && axes && <span title={axes}>{axes}</span>}
       </div>
       {data && (
@@ -107,18 +176,11 @@ export function SampleTransfer({ job }: { job: Transfer }) {
       )}
       <div className="ff-transfer-meter">
         <span role="status"><Icon size={14} aria-hidden="true" />{status}</span>
-        {(stage === "transferring" || stage === "awaiting-end") && (
-          <span className="ff-transfer-amount" title={`${p.received} / ${p.size} B`}>
-            {transferSize(p.received, p.size)} {percent !== undefined && <b>{percent}%</b>}
-          </span>
-        )}
-        <progress aria-label={`${job.name} · ${status}`} max={100} value={percent} />
+        {prepared && <span>{prepared}</span>}
+        {amount}
+        {meter}
       </div>
-      {!p.parsing && (
-        <button type="button" disabled={cancelling} onClick={() => job.cancel.abort()}>
-          {zh ? "取消载入" : "Cancel load"}
-        </button>
-      )}
+      {cancel}
     </section>
   );
 }

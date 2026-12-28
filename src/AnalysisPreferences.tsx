@@ -234,6 +234,14 @@ export default function AnalysisPreferences({
         )}
         {defaults && formatOpen && <DefaultFormatEditor value={defaults.value} save={saveStyle} close={() => format(false)} zh={zh}/>}
         {parameter}
+        <label title={l(
+          "For a selected gate, suggest FSC-A × FSC-H, then CD45 or another identity marker when available. Only the new plot axes change.",
+          "从所选门新建图时，优先推荐 FSC-A × FSC-H，再推荐 CD45 或其他细胞身份标记。只设置新图坐标轴，不自动圈门。",
+        )}>
+          {l("Suggest axes after gating", "圈门后推荐坐标轴")}
+          <input type="checkbox" name="suggestGateAxes" checked={o.suggestGateAxes}
+            onChange={(e) => patch({ suggestGateAxes: e.target.checked })} />
+        </label>
         {style && <>
           <label>
             {l("Histogram fill", "直方图填充")}

@@ -1,0 +1,51 @@
+.ff-library .ff-main button.resume-progress {
+  display:flex; align-items:center; gap:5px; padding:0 4px;
+  min-width:0; max-width:100%; min-height:0; height:calc(var(--cg-row) - 2px);
+  font-size:12px; color:var(--ff-accent); border:0; border-radius:2px;
+}
+.ff-library .resume-progress b {font-weight:600}
+.ff-library .resume-progress span {
+  white-space:nowrap; font-size:11px; color:var(--ff-muted);
+  overflow:hidden; text-overflow:ellipsis; min-width:0;
+}
+.ff-library .ff-list .resume-progress {margin:0 0 2px 5px}
+.ff-library .ff-list .resume-progress span {grid-column:auto}
+.ff-library .ff-list .resume-progress svg {color:var(--ff-accent)}
+.ff-library .space-row .space-progress {min-width:0}
+.ff-library .space-list[data-progress] .space-row {
+  grid-template-columns:minmax(0,1fr) minmax(86px,11%) minmax(84px,9%) 244px 64px;
+}
+.ff-library .space-list[data-progress] .space-row.headings .space-progress {padding-left:4px}
+.ff-library .ff-versions .autosave-row {
+  display:flex; align-items:center; min-height:var(--cg-row); gap:6px;
+  padding:0 6px 0 9px; border-bottom:1px solid var(--ff-divider);
+}
+.ff-library .ff-versions .autosave-row:hover {background:var(--ff-chrome)}
+.ff-library .autosave-row > :is(strong,span) {overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0}
+.ff-library .autosave-row > strong {font-weight:600; flex:0 1 auto; max-width:40%}
+.ff-library .autosave-row > small {font-size:11px; color:var(--ff-accent); flex:none}
+.ff-library .autosave-row > span {flex:1; color:var(--ff-muted)}
+.ff-library .autosave-row > button {flex:none; min-height:0; height:calc(var(--cg-row) - 2px)}
+.ff-library .autosave-row button.delete-autosave:enabled:hover {
+  color:var(--ff-danger); background:var(--ff-danger-bg);
+}
+@media (max-width:940px) {
+  .ff-library .space-list[data-progress] .space-row {
+    grid-template-columns:minmax(0,1fr) 86px 77px 64px;
+    row-gap:0;
+  }
+  .ff-library .space-row.headings .space-progress, .ff-library .space-progress:empty {display:none}
+  .ff-library .space-row .space-progress {grid-column:1/-1; grid-row:2; margin-left:4px}
+  .ff-library .space-list[data-progress] .space-actions {grid-column:4; grid-row:1}
+  .ff-library .ff-versions .autosave-row {flex-wrap:wrap; row-gap:0; padding-block:2px}
+}
+@media (max-width:640px) {
+  .ff-library .autosave-row > strong {max-width:calc(100% - 80px)}
+  .ff-library .autosave-row > span {flex-basis:100%; font-size:11px}
+  .ff-library .autosave-row > button.resume-progress {flex:1; justify-content:start; padding:0}
+}
+@media (max-width:480px) {
+  .ff-library .space-list[data-progress] .space-row {grid-template-columns:minmax(0,1fr) auto 64px}
+  .ff-library .space-row .space-progress {grid-row:3; margin-left:2px}
+  .ff-library .space-list[data-progress] .space-actions {grid-column:3; grid-row:1/3}
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { factoryOptions, parseOptions } from "../src/analysis-options.ts";
-import { gateChildPlot, scaleNewPlot } from "../src/new-plot-scale.ts";
+import { gateChildPlot, scaleNewPlot, suggestedGatePlot } from "../src/new-plot-scale.ts";
 import type { CreatePlotInput, Gate, PlotState } from "../src/types";
 
 const input: CreatePlotInput = {
@@ -37,6 +37,74 @@ const sample = (names: string[], plots: PlotState[] = []) => ({
   active_plot_id: "p1",
   gates: [{ id: "g19" }, { id: "g3" }] as Gate[],
   channels: names.map((name) => ({ name, label: "FSC-A", range: 262144 })),
+});
+
+function panel(labels: string[]) {
+  const scatter = { ...plot(1, 0), axis_ranges: { x: [0, 55], y: [5, 45] } } as PlotState;
+  const pulse = { ...plot(0, 2, "density", "g19"), id: "p2" };
+  const s = sample(["FSC-A","SSC-A","FSC-H",...labels.map((_,i) => "FL"+i+"-A")], [scatter,pulse]);
+  s.channels.forEach((c,i) => c.label = labels[i - 3] ?? "");
+  Object.assign(s.gates[0], { owner_plot_id: "p1", parent_id: null });
+  Object.assign(s.gates[1], { owner_plot_id: "p2", parent_id: "g19" });
+  return s;
+}
+
+test("gate axis suggestions are enabled by default and can be disabled independently", () => {
+  assert.equal(parseOptions({}).suggestGateAxes, true);
+  assert.equal(parseOptions({ suggestGateAxes: "false" }).suggestGateAxes, true);
+  assert.equal(parseOptions({ suggestGateAxes: false }).suggestGateAxes, false);
+});
+
+test("suggestions continue the selected branch and only reuse ranges for the same channel", () => {
+  const s = panel(["IFNG", "CD45RA", "CD45RO", "CD3", "CD45"]);
+  const first = { ...s, plots: [s.plots[0]] };
+  const before = structuredClone(s);
+  const pulse = suggestedGatePlot(first, "g19", "scatter", "area", "logicle")!;
+  assert.equal(pulse.population_gate_id, "g19");
+  assert.deepEqual(pulse.settings, {
+    x: 0, y: 2, x_transform: { type: "linear" }, y_transform: { type: "linear" }, max_points: 321,
+  });
+  assert.deepEqual(pulse.axis_ranges, { x: [5,45], y: null });
+  const marker = suggestedGatePlot(s, "g3", "contour", "area", "logicle")!;
+  assert.equal(marker.population_gate_id, "g3");
+  assert.equal(marker.kind, "contour");
+  assert.deepEqual(marker.settings, {
+    x: 7, y: 1, x_transform: { type: "logicle", t: 262144, w: .5, m: 4.5, a: 0 },
+    y_transform: { type: "linear" }, max_points: 321,
+  });
+  assert.deepEqual(marker.axis_ranges, { x: null, y: null });
+  assert.equal(scaleNewPlot(marker, s, "linear"), marker);
+  const auto = suggestedGatePlot(s,"g3",undefined,"height","auto")!;
+  assert.equal(auto.axis_initialization, "references");
+  assert.equal(auto.axis_ranges, undefined);
+  assert.deepEqual(s, before);
+});
+
+test("recommendations skip missing, hidden, conflicting and functional markers and avoid repeats", () => {
+  const recommend = (s: ReturnType<typeof panel>) => suggestedGatePlot(s,"g3",undefined,"height","log10");
+  const ambiguous = panel(["CD45", "CD45", "CD45RA", "CD45RO", "CD45.1", "IFNG", "CD45/IFNG", "CD86"]);
+  assert.equal(recommend(ambiguous), undefined);
+  const s = panel(["IFNG", "CD45RA", "NK1.1", "CD45"]);
+  assert.equal(recommend(Object.assign(structuredClone(s),{hidden_channel_indices:[6]}))?.settings?.x, 5);
+  assert.equal(recommend(Object.assign(structuredClone(s),{unavailable_channels:{6:"missing"}}))?.settings?.x, 5);
+  assert.equal(suggestedGatePlot(s,"g3","histogram","height","log10"),undefined);
+  assert.equal(suggestedGatePlot(s,"missing","density","height","log10"),undefined);
+  s.plots.push({ ...plot(1,6,"scatter","other-branch"), id:"p3" });
+  assert.equal(recommend(s)?.settings?.x,6);
+  s.plots[2].population_gate_id = "g3";
+  assert.equal(recommend(s)?.settings?.x,5);
+  s.plots.push({ ...plot(5,1,"density","g3"), id:"p4" });
+  assert.equal(recommend(s),undefined);
+  assert.deepEqual(gateChildPlot(s,"g3","density","height")?.settings,s.plots[1].settings);
+});
+
+test("only an unambiguous A/H detector pair can use the preferred measurement", () => {
+  const s = panel(["CD45", "CD45", "CD4"]);
+  s.channels[4].name = "FL0-H";
+  assert.equal(suggestedGatePlot(s,"g3","scatter","area","linear")?.settings?.x, 3);
+  assert.equal(suggestedGatePlot(s,"g3","scatter","height","linear")?.settings?.x, 4);
+  s.channels[4].name = "FL1-H";
+  assert.equal(suggestedGatePlot(s,"g3","scatter","height","linear")?.settings?.x, 5);
 });
 
 test("fresh and missing defaults use Bi while saved choices including Auto survive a reload", () => {
