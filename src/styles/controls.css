@@ -71,6 +71,11 @@
 /* Keep loading in the worksheet or Files flex column, below the sample path.
    Reserve room for the first plot header and the actual gate manager dock. */
 .analysis-workspace > .ff-transfer + .workspace-toolbar {order:-1}
+/* A cold well may need a stream. Keep its real progress and cancellation
+   reachable without pushing the current plots down and back up. */
+.hosted .analysis-workspace[data-switching] > .ff-transfer {
+  position:absolute; top:var(--ff-bar); right:0; width:min(100%, 580px); z-index:5;
+}
 .analysis-workspace > .ff-transfer {
   max-height:calc(100% - 2 * var(--ff-bar) - var(--transfer-dock,0px) - 8px);
 }

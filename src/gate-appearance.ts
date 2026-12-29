@@ -14,12 +14,36 @@ export type GateAppearance = {
 
 export type GateStyle = GateAppearance & {
   color?: string;
+  // A transferred palette entry is still automatic, not a manual ink.
+  // It follows the plot's palette switch and never enables member coloring.
+  paletteColor?: string;
   name?: boolean;
   percent?: boolean;
   colorMembers?: boolean;
   // A default outline color must not enable event coloring like a custom ink.
   blackOnCreate?: boolean;
 };
+
+const inks = [
+  "#0978bc",
+  "#cc381e",
+  "#028466",
+  "#8945bd",
+  "#ba177c",
+  "#966700",
+  "#3161ab",
+  "#279c9e",
+];
+export function gateInk(id: string) {
+  const num = Number(id.match(/\d+$/)?.[0]);
+  const key = Number.isSafeInteger(num)
+    ? num
+    : [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 0);
+  return inks[key % inks.length];
+}
+export const resolveGateColor = (id: string, f: PlotFormat, style?: GateStyle, native?: string) =>
+  style?.color ??
+  (style?.blackOnCreate ? "#000000" : f.sourceColors ? (style?.paletteColor ?? native ?? gateInk(id)) : f.gateColor);
 
 // Existing documents may rely on the original implicit event coloring.
 // A new outline edit must preserve the effective switch for each target.

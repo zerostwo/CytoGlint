@@ -1,12 +1,39 @@
 # CytoGlint 流式细胞分析
 
+[English](../README.md) · [Docker 部署](docker.md#简体中文) · [桌面预览版](../desktop/README.md#简体中文) · [文件兼容性](compatibility.md) · [参与贡献](../CONTRIBUTING.md)
+
 CytoGlint 支持导入 FCS、交互圈门、补偿、群体统计、批量复核和报告导出。可以只运行浏览器版，也可以部署服务端，使用个人空间、云盘导入、项目版本和受支持的 NCF 工作流。
+
+![使用合成数据展示 CytoGlint 圈门与群体统计](images/workbench.png)
+
+*图中展示的是含 35,720 个事件的合成样本。*
+
+## 分析与比较
+
+- 在散点图、密度图和直方图中查看事件，调整坐标变换并预览补偿结果。绘图可以抽样，门计数使用完整分析群体。
+- 嵌套门或组合逻辑门，分别查看事件数、占父群比例和占全部事件比例。
+- 将样本拖到另一样本或 specimen 行的中央，会立即替换目标的图、门和补偿。门色和标签位置随来源一起应用，目标保留原始事件和补偿后增益，统计值按各目标重新计算。可在当前工作区撤销整次拖放。
+- 导出图、群体统计表、事件子集或报告。保存项目可保留后续编辑所需的信息。
 
 ## 选择运行方式
 
 - [桌面预览版](../desktop/README.md)可在本机处理 FCS 和保存项目。通过“文件 → 连接服务器”可另外打开自建服务，使用账户、项目库及支持的 NCF 工作流。
-- [Docker Compose](docker.md#简体中文) 可从源码启动完整服务，默认监听本机 9118 端口。只在全新卷上初始化一次管理员。更换版本前请备份数据卷。
+- 服务端可使用 [Docker Hub 的 Linux/amd64 镜像](https://hub.docker.com/r/duansq/cytoglint/tags)。生产部署请按[镜像部署指南](docker.md#从-docker-hub-部署)核对并固定镜像摘要。也可按下方步骤从源码构建。
 - 仅试用浏览器工作台可按下方步骤启动开发服务。
+
+## 从源码启动服务
+
+新安装需准备 Git、Docker 和 Docker Compose 插件。在空数据卷上只初始化一次管理员。已有实例请先[备份数据并按升级步骤操作](docker.md#维护)。
+
+```sh
+git clone https://github.com/zerostwo/CytoGlint.git
+cd CytoGlint
+docker compose build web
+docker compose run --rm web init admin
+docker compose up -d --wait
+```
+
+按提示设置密码，随后访问 [127.0.0.1:9118](http://127.0.0.1:9118) 登录。默认仅监听本机回环地址。
 
 ## 在本地试用
 

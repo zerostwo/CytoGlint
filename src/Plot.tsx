@@ -235,6 +235,7 @@ export default function Plot({
   onGateContext,
   onTitleContext,
   disabled,
+  retainSelection,
   axes,
   thumbnail = false,
   exportWidth,
@@ -277,6 +278,8 @@ export default function Plot({
   };
   onGateMove?: (id: string, shape: Shape) => Promise<boolean>;
   disabled: boolean;
+  /** A temporary worker lock must not change the visible selection or label placement. */
+  retainSelection?: boolean;
   /** Scale the complete noninteractive preview, including its axes, to its host. */
   axes?: AxisActions;
   thumbnail?: boolean;
@@ -870,7 +873,10 @@ export default function Plot({
       const pixelY = (y: number) =>
         pad.top + height - ((y - bounds[2]) / spanY) * height;
       const cells = data?.event_grid && thumbnail ? data.event_grid : undefined;
-      const frame = !printing && !cells ? motionPoints : undefined;
+      // Motion ordinals (including thinned rows) are valid only for their
+      // opening drawing, never for a different event window or later solve.
+      const frame = !printing && !cells && motionPoints?.basis === data?.points
+        ? motionPoints : undefined;
       const points: [number,number,boolean,number?][] = cells && data
         ? Array.from(occupiedCells(cells,data.bounds))
         : frame?.points ?? data?.points ?? [];
@@ -1106,7 +1112,7 @@ export default function Plot({
   const showHandles = !!(
     selected &&
     onGateMove &&
-    !disabled &&
+    (!disabled || (retainSelection && data?.available !== false)) &&
     tool === "select" &&
     !axes?.pan &&
     !axes?.zoomTool

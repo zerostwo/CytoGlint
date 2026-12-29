@@ -612,7 +612,12 @@
 .hosted .experiment-tree { min-height:90px; }
 .hosted .experiment-panel { overflow:auto; }
 .hosted .analysis-workspace { position:relative; }
-.loading-sample { position:absolute; inset:0; z-index:25; display:grid; place-items:center; background:#f5f9fc; color:#155462; font-weight:600; }
+/* Keep the current sample path visible while indicating the requested target. */
+.loading-sample {
+  min-width:0; max-width:45%; margin-inline:6px; overflow:hidden;
+  white-space:nowrap; text-overflow:ellipsis; color:var(--ff-accent,#155462);
+}
+.hosted .analysis-workspace[data-switching] .gate-manager[aria-busy="true"] .manager-table-scroll {opacity:1}
 
 .plot-axis-menu footer>div { flex-wrap:wrap; }
 .plot-axis-menu button:disabled { opacity:.5; }

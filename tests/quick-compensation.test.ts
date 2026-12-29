@@ -413,6 +413,7 @@ test("motion keeps independent f64 frames and the opening membership at each sam
     plot_views:[{id:"p",sample_id:"s",data:{bounds:[0,32000,0,32000],points}}]} as unknown as Workspace;
   const project = motionPlan(base,"p",{source:0,target:1,percent:25})!.get("p")!;
   const first = project(25)!, second = project(50)!;
+  assert.equal(first.basis,points);
   assert.equal(first.points.length,20000);
   assert.equal(first.points,second.points);
   assert.equal(first.y,undefined);

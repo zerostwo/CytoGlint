@@ -181,7 +181,7 @@ function validStyle(v: unknown): v is GateStyle {
     record(v) &&
     Object.keys(v).length > 0 &&
     Object.entries(v).every(([key, value]) =>
-      key === "color"
+      key === "color" || key === "paletteColor"
         ? typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
         : ["name", "percent", "colorMembers", "blackOnCreate"].includes(key)
           ? typeof value === "boolean"

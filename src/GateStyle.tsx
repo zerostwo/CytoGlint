@@ -1,5 +1,5 @@
 import { gateLabelHint } from "./analysis-options";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { sourceInk } from "./NcfReview";
 import { useI18n } from "./i18n";
@@ -8,7 +8,8 @@ import { isGeometricGate, type Gate, type Sample, type Workspace } from "./types
 import { useDisplayChannels } from "./AliasContext";
 import { partitionNaming } from "./partition-rename";
 import { GateLabelOptions } from "./GateLabelOptions";
-import { showsEventColor, styleWithColor, type GateStyle } from "./gate-appearance";
+import { resolveGateColor, showsEventColor, styleWithColor, type GateStyle } from "./gate-appearance";
+import { copyGateStyles, copyGateOrders, type AnalysisCopy } from "./replacement-presentation";
 import { GatePresets } from "./GatePalette";
 import { archiveGateStyles, blackGateDefaults, restoreGateStyles } from "./style-archive";
 import { useStyleMap } from "./use-style-map";
@@ -16,32 +17,28 @@ import { useStyleMap } from "./use-style-map";
 export type { GateStyle } from "./gate-appearance";
 export type GateStyles = ReadonlyMap<string, GateStyle>;
 export { showsEventColor };
-const inks = [
-  "#0978bc",
-  "#cc381e",
-  "#028466",
-  "#8945bd",
-  "#ba177c",
-  "#966700",
-  "#3161ab",
-  "#279c9e",
-];
-function gateInk(id: string) {
-  const num = Number(id.match(/\d+$/)?.[0]);
-  const key = Number.isSafeInteger(num)
-    ? num
-    : [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 0);
-  return inks[key % inks.length];
-}
 export const gateColor = (id: string, f: PlotFormat, style?: GateStyle) =>
-  style?.color ??
-  (style?.blackOnCreate ? "#000000" : f.sourceColors ? (sourceInk(id) ?? gateInk(id)) : f.gateColor);
+  resolveGateColor(id, f, style, sourceInk(id));
 
 export function useGateStyles(workspace: Workspace | null | undefined, well: string | undefined, format: (plot: string) => PlotFormat) {
   const gateMap = useStyleMap<Map<string, GateStyle>>(well);
   const priorityMap = useStyleMap<string[]>(well);
   const { values: styles, update: change } = gateMap;
-  const { values: orders, update: setOrders } = priorityMap;
+  const { values: allOrders, update: setOrders } = priorityMap;
+  // Inactive IDs remain available to undo, but cannot enable the reset
+  // command on a different graph with no custom precedence.
+  const orders = useMemo(() => {
+    if (!allOrders.size) return allOrders;
+    const current = new Map<string, string[]>();
+    for (const sample of workspace?.samples ?? []) {
+      const order = allOrders.get(sample.id);
+      if (!order?.length) continue;
+      const live = new Set(sample.gates.map(g => g.id));
+      const ids = order.filter(id => live.has(id));
+      if (ids.length) current.set(sample.id, ids);
+    }
+    return current;
+  }, [allOrders, workspace?.samples]);
   const [dialog, select] = useState<{ gate: Gate; well?: string }>();
   const target = dialog?.well === well ? dialog?.gate : undefined;
   const edit = (gate?: Gate) => select(gate ? { gate, well } : undefined);
@@ -55,8 +52,16 @@ export function useGateStyles(workspace: Workspace | null | undefined, well: str
       if (workspace) change(prev => blackGateDefaults(prev, workspace, after));
       return after;
     },
+    copyAnalysis(replacement: AnalysisCopy) {
+      change(old => copyGateStyles(old, replacement, sourceInk));
+      setOrders(old => copyGateOrders(old, replacement));
+    },
     order: (sample: string, ids: string[]) =>
-      setOrders((old) => new Map(old).set(sample, ids)),
+      setOrders(old => {
+        const live = new Set(workspace?.samples.find(s => s.id === sample)?.gates.map(g => g.id));
+        const inactive = old.get(sample)?.filter(id => !live.has(id)) ?? [];
+        return new Map(old).set(sample, [...ids, ...inactive]);
+      }),
     patch: (sample: string, ids: string[], patch: GateStyle) =>
       change((prev) => {
         const map = new Map(prev.get(sample));

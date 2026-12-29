@@ -11,11 +11,30 @@ async function fixture() {
   const a = new engine.Analyzer();
   const run = (name, payload) => JSON.parse(a.dispatch(name, JSON.stringify(payload)));
   const w = run("demo", {events:10000});
-  const plot = run("create_plot", {name:"Plot 2", kind:"scatter", settings:{...w.settings,x:2,y:3,
+  // Both earlier plots have a selected gate, and neither uses the target
+  // detector. Their event layer, outlines, handles and labels must stay put.
+  const gate = (plot, name, parent_id=null) => run("add_gate", {name,parent_id,plot_id:plot.active_plot_id,
+    shape:{type:"rectangle",x_min:1,x_max:6,y_min:1,y_max:5.5}});
+  const firstGate = gate(w, "First").gates[0];
+  const parent = process.argv.includes("--child") ? firstGate.id : null;
+  gate(run("create_plot", {name:"Plot 2",kind:"scatter",settings:{...w.settings,x:0,y:2},
+    population_gate_id:parent, axis_initialization:"explicit"}), "Second", parent);
+  const plot = run("create_plot", {name:"Plot 3", kind:"scatter", settings:{...w.settings,x:2,y:3,
     x_transform:{type:"linear"}, y_transform:{type:"linear"}}, axis_initialization:"explicit"});
   const gated = run("add_gate", {name:"Gate 1",parent_id:null,plot_id:plot.active_plot_id,
     shape:{type:"rectangle",x_min:0,x_max:33500,y_min:0,y_max:32000}});
-  return {project:a.export_project(), gated, plot};
+  if(parent) {
+    assert.equal(gated.gates[1].parent_id,parent);
+    assert.ok(gated.gates[1].count>0 && firstGate.count<10000);
+  }
+  const {encodeWebProject,presentationFor} = await import("../src/project-presentation.ts");
+  const gateStyles={version:1,priorities:[],gates:gated.gates.slice(0,2).map((g,i)=>({
+    sample:gated.active_id, gate:g.id, style:{color:i?"#ac3322":"#241677",colorMembers:true},
+  }))};
+  // Exercise both the ordinary selected gate and explicit event coloring.
+  const project=zh ? encodeWebProject(a.export_project(),presentationFor(gated,{gateStyles})) : a.export_project();
+  a.free();
+  return {project, gated, plot};
 }
 
 const origin = "http://127.0.0.1:42297";
@@ -34,7 +53,7 @@ const track = bar + ".quick-track";
     const corrected = y - pct * x / 100;
     return x >= 0 && x <= 33500 && corrected >= 0 && corrected <= 32000;
   }).length;
-  assert.equal(gated.gates[0].count, expected(0));
+  assert.equal(gated.gates[2].count, expected(0));
   const errors = [];
   const browser = await chromium.launch();
   const p = await browser.newPage({viewport:{width:1360,height:810},serviceWorkers:"block"});
@@ -50,7 +69,7 @@ const track = bar + ".quick-track";
       return +q(track)?.ariaValueNow === pct && !!q(".quick-reading") === preview &&
         (!preview || q(".quick-preview-status.pending > b")?.textContent.endsWith("%")) &&
         label.includes((count/100).toFixed(1).replace(/\.0$/, "")+"%") &&
-        parseFloat(q(".experiment-gate small")?.textContent)===Number((count/100).toFixed(1)) &&
+        parseFloat(document.querySelectorAll(".experiment-gate small")[2]?.textContent)===Number((count/100).toFixed(1)) &&
         q(".gate-manager")?.innerText.replaceAll(",","").includes(String(count));
     }, {track,pct,count,preview});
     await settle();
@@ -74,6 +93,19 @@ const track = bar + ".quick-track";
     await p.addInitScript(zh => {
       localStorage.setItem("flowforge.locale",zh ? "zh-CN" : "en-US");
       window.commands = [];
+      // Record controls actually drawn, including a temporary disappearance
+      // with an unchanged selected_gate_id and unchanged ARIA attributes.
+      const handles=new WeakMap(), ctx=CanvasRenderingContext2D.prototype;
+      const clear=ctx.clearRect, stroke=ctx.strokeRect;
+      ctx.clearRect=function(...args) {
+        handles.set(this.canvas,0);
+        return clear.apply(this,args);
+      };
+      ctx.strokeRect=function(x,y,w,h) {
+        if (w===6 && h===6) handles.set(this.canvas,(handles.get(this.canvas)??0)+1);
+        return stroke.call(this,x,y,w,h);
+      };
+      window.grips=c=>handles.get(c);
       const post = Worker.prototype.postMessage, seen = new WeakSet();
       Worker.prototype.postMessage = function(m,...rest) {
         if (!seen.has(this)) {
@@ -85,7 +117,7 @@ const track = bar + ".quick-track";
             const view = w.plot_views.find(v => v.id === w.active_plot_id);
             if (model && view?.data.points) {
               window.solution = {pct:model.matrix[model.channels.indexOf(3)][model.channels.indexOf(2)]*100,
-                points:view.data.points, count:w.gates[0]?.count};
+                points:view.data.points, count:w.gates[2]?.count};
             }
           });
         }
@@ -109,7 +141,7 @@ const track = bar + ".quick-track";
     assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehavior), "none");
     await l("#experiment-manager .sample-expander").click();
     await l("summary[data-tree-analysis]").click();
-    await l(".experiment-gate small").waitFor();
+    await l(".experiment-gate small").nth(2).waitFor();
     await l(tile+".ps-toggle").click();
     await l(tile+".ps-grid.expanded .ps-scroll").waitFor();
     const dock = l("#gate-manager .dock-heading button");
@@ -129,9 +161,20 @@ const track = bar + ".quick-track";
       const tree=treeText();
       window.baseline=layout();
       const ref=JSON.stringify(baseline);
+      const earlier=[...document.querySelectorAll(".plot-tile")].slice(0,2)
+        .flatMap(t=>Array.from(t.querySelectorAll(".plot-frame > canvas")));
+      const original=earlier.map(c=>c.getContext("2d").getImageData(0,0,c.width,c.height).data);
+      const intact=(c,i)=>{
+        if (!c.isConnected) return false;
+        const data=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+        if (data.length!==original[i].length) return false;
+        for(let j=0;j<data.length;j++) if(data[j]!==original[i][j]) return false;
+        return true;
+      };
       window.frames=[];
       window.collect=()=>{
-        frames.push({time:Math.round(performance.now()),label:canvas.getAttribute("aria-description"),
+        frames.push({grips:earlier.filter(c=>c.matches(".gate-overlay")).map(grips),
+          intact:earlier.map(intact),time:Math.round(performance.now()),label:canvas.getAttribute("aria-description"),
           stable:workbench===q(".workbench") && document.querySelectorAll(".workbench").length===1 &&
             canvas===q(".plot-tile.active canvas") && treeText()===tree &&
             JSON.stringify(layout())===ref});
@@ -179,8 +222,16 @@ const track = bar + ".quick-track";
     await until(end,false);
     assert.equal(Number(await l(bar+".quick-number input").inputValue()), end);
     await checkScatter(end);
+    if(zh) await p.waitForFunction(()=>commands.includes("gate_display_masks") && !document.querySelector(".loading-sample"));
+    await settle();
     const trace = await p.evaluate(()=>{cancelAnimationFrame(tick);return {frames,baseline,commands};});
     fs.writeFileSync(resolve(out,"drag.json"),JSON.stringify(trace,null,2));
+    const {frames}=trace;
+    assert.ok(frames[0].grips.length===2 && frames[0].grips.every(n=>n>0));
+    assert.ok(frames.every(f=>f.grips.every((n,i)=>n===frames[0].grips[i])),
+      "selected gate handles disappeared on an earlier plot");
+    assert.ok(frames.every(f=>f.intact.length===4 && f.intact.every(Boolean)),
+      "an unrelated gate or scatter changed pixels during compensation");
     assert.ok(trace.frames.every(f=>f.stable),"workspace, canvas, tree or layout changed");
     assert.ok(trace.frames.slice(first).every(f=>f.label && !f.label.includes("42.1%")),"stale gate label");
     assert.ok(new Set(trace.frames.slice(first,last).map(f=>f.label)).size>1,"no gate updates in motion");
@@ -202,13 +253,14 @@ const track = bar + ".quick-track";
     await l(tile+".quick-input-warning").waitFor();
     await number.press("Escape");
     await number.fill("12.34"); await number.press("Enter"); await until(12.34,false);
-    await actions.first().click(); await l(".compensation-modal").waitFor();
+    await actions.first().click();
+    await l(".compensation-modal .modal-heading-actions button:enabled").first().waitFor();
     await p.keyboard.press("Escape"); await l(".compensation-modal").waitFor({state:"hidden"});
     // A drag starting on an inactive chart must activate it without losing capture.
-    const second = l(".plot-tile").nth(1);
+    const lastTile = l(".plot-tile").nth(2);
     await l(".plot-tile").first().locator(".plot-focus").click();
     await l(".plot-tile:first-child.active").waitFor();
-    const inactive = await second.locator(".quick-slider.vertical .quick-thumb").boundingBox();
+    const inactive = await lastTile.locator(".quick-slider.vertical .quick-thumb").boundingBox();
     const cx=inactive.x+inactive.width/2, cy=inactive.y+inactive.height/2;
     await p.mouse.move(cx,cy); await p.mouse.down();
     await p.mouse.move(cx,cy+13,{steps:10});

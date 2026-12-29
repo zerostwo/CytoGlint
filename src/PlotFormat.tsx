@@ -33,6 +33,7 @@ import {
   changeTitleVisibility, titleVisibility, restoreWorkspaceTitle, type WorkspaceTitles,
 } from "./style-archive";
 import { useStyleMap } from "./use-style-map";
+import { copyGateFormats, type AnalysisCopy } from "./replacement-presentation";
 import {
   applyPlotFormat, preserveLinkedFormats, sameDefaults, formatSelection, formatOptions, namedFormats, formatTargets, type FormatChoice, type FormatPlan,
   type FormatScope, type PlotChoice, objectLeaves, type ObjectSelection,
@@ -167,6 +168,7 @@ export function useAppearance(
         );
       });
     },
+    copyAnalysis: (replacement: AnalysisCopy) => setCustom(old => copyGateFormats(old, replacement, base)),
     archive: () => archiveAppearance(workspace, custom),
     restore(raw: unknown, workspace: Workspace, destination?: string, title?: unknown) {
       const { custom, invalid } = restoreAppearance(raw, workspace);

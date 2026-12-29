@@ -1,3 +1,4 @@
+import { applyWithPresentation } from "./replacement-presentation";
 import { gateArchiveScope } from "./gate-archive-scope";
 import { gateLabelHint } from "./analysis-options";
 import { selectedSpecimenAction, specimenAction, specimenScope } from "./ordinary-tree-links";
@@ -843,7 +844,9 @@ export function useTreeCommands({
     const ids = approval.targets.map((s) => s.id);
     if (!ids.length || approval.targets.some((s) => incompatibleTarget(active, s, zh))) return;
     approve(undefined);
-    void onRun(() => applyTemplate(active.id, ids)).then((ok) => {
+    void onRun(() => applyWithPresentation(applyTemplate(active.id, ids), active.id, {
+      mode: "append", targets: ids,
+    })).then((ok) => {
       if (ok) {
         copy(undefined);
         announce(

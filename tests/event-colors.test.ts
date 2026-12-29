@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  drawingColors,
   indexRows,
   rowColors,
   validateMasks,
@@ -84,4 +85,58 @@ test("large drawings are batched on aligned boundaries and cancelled requests di
     undefined,
   );
   assert.equal(requests.length, 1);
+});
+
+test("quick compensation joins the current drawing by acquisition row and color priority", () => {
+  const plots = [
+    {id:"a", kind:"scatter", selected_gate_id:"first"},
+    {id:"b", kind:"density", selected_gate_id:"second"},
+    {id:"c", kind:"scatter"},
+  ];
+  const view = (id: string, indices: number[], members: number[], sample_id="one") => ({
+    id, sample_id, data:{indices, points:indices.map(i => [0,0,members.includes(i)])},
+  });
+  const solve = (members: number[], rows=[0,1,2], source="one") => {
+    const target = view("c",rows,[]);
+    const second = view("b",[2,1,0],members);
+    Object.assign(second.data,{sample_id:source});
+    const workspace = {
+      samples:[{id:"one", plots, events:5, gates:[{id:"first"},{id:"second"}]}],
+      plot_views:[view("a",[1,0,2],[0,2]), second, target, view("b",[0,1,2],[0,1,2],"another")],
+    } as unknown as import("../src/types").Workspace;
+    const colors = drawingColors(workspace, "one",
+      [["c",[{id:"second",color:"blue"},{id:"first",color:"red"}]]]);
+    const data = workspace.plot_views[2].data;
+    assert.equal(colors.has({...data}), false, "another window cannot consume these ordinals");
+    return colors.get(data);
+  };
+  assert.deepEqual(solve([1,2]), ["red","blue","blue"]);
+  // Identical counts and coordinates can have different memberships.
+  assert.deepEqual(solve([2,0]), ["blue",undefined,"blue"]);
+  assert.equal(solve([1,2],[1,2,4]), undefined, "an unobserved row needs a full mask");
+  assert.equal(solve([1,2],[-1]), undefined);
+  assert.equal(solve([1,2],[0],"another"), undefined, "missing higher priority gate");
+  assert.deepEqual(solve([1,2],[]), []);
+  assert.deepEqual(rowColors({},[{id:"first",color:"red"}],0), []);
+});
+
+test("a child drawing can exclude rows outside its parent but cannot guess missing positive rows", () => {
+  const child = {id:"child",parent_id:"first",count:2};
+  const workspace = {
+    samples:[{id:"s",events:8,gates:[{id:"first",count:4},child],plots:[
+      {id:"p",kind:"scatter",selected_gate_id:"first"},
+      {id:"c",kind:"scatter",population_gate_id:"first",selected_gate_id:"child"},
+    ]}],
+    plot_views:[
+      {id:"p",sample_id:"s",data:{indices:[0,1,2],points:[[0,0,false],[1,0,true],[2,0,true]]}},
+      {id:"c",sample_id:"s",data:{indices:[1,2],points:[[1,0,true],[2,0,false]]}},
+    ],
+  } as unknown as import("../src/types").Workspace;
+  const data = workspace.plot_views[0].data;
+  const draw = () => drawingColors(workspace,"s",[["p",[{id:"child",color:"blue"}]]]).get(data);
+  assert.deepEqual(draw(), [undefined,"blue",undefined]);
+  data.points[0][2] = true;
+  assert.equal(draw(), undefined);
+  child.count = 1;
+  assert.deepEqual(draw(), [undefined,"blue",undefined]);
 });

@@ -1,3 +1,4 @@
+import { applyWithPresentation } from "./replacement-presentation";
 import { useEffect, useRef, useState } from "react";
 import type { Acquisition, Snapshot } from "./ncf-data";
 import { readTube } from "./library";
@@ -325,7 +326,7 @@ export function WorkspaceGroupDialog({
       disabled={stale || !review || !!problem}
       apply={() => {
         if (review && !stale)
-          void run(() => importTemplate(review.plan)).then((ok) => {
+          void run(() => applyWithPresentation(importTemplate(review.plan), action.source, review.plan)).then((ok) => {
             if (ok) close?.();
           });
       }}

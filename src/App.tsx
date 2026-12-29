@@ -101,6 +101,7 @@ import AbsoluteSettings,{useAbsolute} from "./AbsoluteSettings";
 import AnalysisTemplates from "./AnalysisTemplates";
 import type {TemplateAction} from "./template-file";
 import {checkReplacement, sampleDragType, sampleDrop, sampleListType} from "./template-drop";
+import {analysisIds, copyLabelOffsets, takePresentationCopy, type AnalysisCopy} from "./replacement-presentation";
 import {gatePlotKinds,gatePlotShortcut,canSetPlotPopulations,type GatePlotKind,duplicateTarget,gateDrop,allPopulationTargets,populationSummary} from "./gate-transfer";
 import {gateChildPlot, suggestedGatePlot} from "./new-plot-scale";
 import {useRecentEvents} from "./RecentEvents";
@@ -488,7 +489,6 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const [windows,setWindows]=useState<PlotWindows>("current");
   const compare=windows!=="current";
   const showAll=(all:boolean)=>setWindows(all?"all":"current");
-  const [loading,loadingSample]=useState('');
   const [menu,setMenu]=useState<{id:string;x:number;y:number;gateId?:string;header?:boolean;keyboard?:boolean;spectrum?:GateMenuPoint & {detector:number|null;types?:boolean}}>();
   const [applyMany,setApplyMany]=useState<{sampleId:string;gateId:string}>();
   const [template,openTemplate]=useState<TemplateAction>();
@@ -522,6 +522,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const [zoomed,zoom]=useState(false);
   const openPlotAxis=useRef<OpenPlotAxis>(null);
   const gridRef=useRef<HTMLDivElement>(null);
+  const [loading,loadingSample]=usePlotProgress(gridRef);
   const scroll=useRef<{left:number;top:number}|null>(null);
   useLayoutEffect(()=>{
     if(zoomed||!scroll.current)return;
@@ -986,12 +987,18 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       }
       return next;
   };
+  // Keep the current sample and all of its readouts together until the worker
+  // accepts the next one. Preserve the native disabled state under the lock.
+  const changeSample=(name:string, load:()=>Promise<Workspace|void>)=>{
+    if(lock.current)return;
+    loadingSample(name);
+    void run(load).finally(()=>loadingSample());
+  };
   const moveWell=(dest:Acquisition,file=localNcf)=>{
     if(busy||!ncf||previewActive||lock.current)return;
     if(!ncf.library&&!file&&dest.id!=="1"){pickNcf(dest);return;}
     if(dest===tube&&sample)return;
-    loadingSample(dest.well+" · "+names.nameFor(dest));
-    void run(()=>visitWell(dest,file)).finally(()=>loadingSample(""));
+    changeSample(dest.well+" · "+names.nameFor(dest),()=>visitWell(dest,file));
   };
   const immuneTargets:ImmuneTarget[]=ncf?ncf.samples.map(t=>({
     id:t.id,name:names.nameFor(t),well:t.well,events:t.events,group:t.group,tube:t
@@ -1014,8 +1021,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     if(!workspace||id===workspace.active_id||lock.current)return;
     const next=workspace.samples.find(s=>s.id===id);
     if(!next)return;
-    loadingSample(locationName(next,plateLabels)+" "+next.name);
-    void run(()=>bridge.selectSample(id)).finally(()=>loadingSample(""));
+    changeSample([locationName(next,plateLabels),next.name,id].filter(Boolean).join(" · "),()=>bridge.selectSample(id));
   };
   const blocked=useMemo(()=>dependentGates(sample?.gates??[],active?.id??''),[sample,active]);
   const exportUnavailable=exportUnavailableReason(sample,scope,exportAll,exportRaw);
@@ -1737,8 +1743,9 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const tileScale=plotScale(tileSize,active && visible.length ? tileWidth.width : 0);
   const reducedTile=compactTile(tileScale.pixels);
   const smallTiles=tiled && tileScale.pixels>0 && tileScale.pixels<230;
+  const motionBasis=candidate ?? (recent.rendered && recent.rendered!==dataBasis ? recent.rendered : linkedWorkspace);
   const eventInk=useEventColors(recent.pending ? null : recent.rendered,
-    visible,appearance.get,gateStyles.styles,gateStyles.orders);
+    visible,appearance.get,gateStyles.styles,gateStyles.orders,candidate);
   // Drafts feed drawing and readouts only. Tools, exports and persistence
   // always refer to the accepted workspace and never read a preview.
   const dragFrame=dragPreview.frame;
@@ -1755,6 +1762,11 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     dragFrame.status==="updating"?(zh?"上次预览 · 更新中":"Previous preview · updating"):
     dragFrame.status==="applying"?(zh?"预览 · 正在提交":"Preview · applying"):(zh?"预览":"Preview");
   const dragHint=dragLabel && [dragLabel,draggedGate && (draggedGate.name+" "+formatAvailableNumber(draggedGate.count,draggedGate.available,0)),zh?"Esc 取消":"Esc cancels"].filter(Boolean).join(" · ");
+  const sampleStatus=loading && !transfer && !wellConfirmation.dialog
+    ? (zh?"正在载入":"Loading")+" · "+loading+"…"
+    : recent.pending ? (zh?"载入最近事件…":"Loading recent events…")
+    : eventInk.pending ? (zh?"门着色中…":"Coloring gates…") : undefined;
+  const loadingNote=sampleStatus && <span className="loading-sample" role="status" title={sampleStatus}>{sampleStatus}</span>;
   const canPreviewGates=hosted&&!previewActive&&!busy&&!recent.pending&&!eventInk.pending&&!mainCompensationPreview;
   const button = (key: string, action: () => void, disabled = false) => (
     <button
@@ -2181,9 +2193,16 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     applyOverlay(next);
     if (fallback) setToast(label);
   };
-  const runTemplate=(apply:()=>Promise<Workspace>)=>run(async()=>{
+  const copyAnalysisDisplay = (copy: AnalysisCopy) => {
+    appearance.copyAnalysis(copy);
+    gateStyles.copyAnalysis(copy);
+    setLabelOffsets(old => copyLabelOffsets(old, copy, tube?.id));
+  };
+  const runTemplate=(apply:()=>Promise<Workspace|void>)=>run(async()=>{
     const next=await apply();
-    if(template?.distribute)setToast(zh?"已应用 · 可按目标样本逐个撤销":"Applied · Undo per target sample");
+    const copy = next && takePresentationCopy(next);
+    if (copy) copyAnalysisDisplay(copy);
+    if(copy && template?.distribute)setToast(zh?"已应用 · 可按目标样本逐个撤销":"Applied · Undo per target sample");
     return next;
   });
   const replacing=()=>!hasProject||askConfirmation(
@@ -3021,7 +3040,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       if(!cancel.signal.aborted)throw error;
     } finally {setTransfer(null)}
   });
-  const openTubeInWorkspace=(file:Entry,tube:Tube)=>void run(async()=>{
+  const openTubeInWorkspace=(file:Entry,tube:Tube)=>{
+    const loadedId=loaded.get(file.id+"/"+tube.id);
+    const existing=workspace?.samples.find(s=>s.id===loadedId);
+    const load=async()=>{
       await ensureBrowserEngine();
       const key=file.id+"/"+tube.id;
       const rememberFile=()=>{
@@ -3031,9 +3053,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       if((experimentSession?.file.id===file.id && file.digest!==experimentSession.file.digest) ||
           (origin?.sha && origin.sha!==file.digest))
         throw Error(zh?"文件版本已变更，请重新打开。":"Source version changed. Reopen the file.");
-      const loadedId=loaded.get(key);
-      if(loadedId && workspace?.samples.some(s=>s.id===loadedId)){
-        const w=await bridge.selectSample(loadedId);
+      if(existing){
+        const w=await bridge.selectSample(existing.id);
         if(experimentSession&&experimentBaseline.current===acceptedWorkspace)experimentBaseline.current=w;
         rememberFile();
         setSourceFile(file);setLibrary(false);return w;
@@ -3053,7 +3074,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       rememberFile();
       setOrigins(old=>[...old,{id:file.id,sample:tube.id,path:file.path,name:tube.name,sha:file.digest}]);
       setLibrary(false);return w;
-    });
+    };
+    if(existing && !library)changeSample(existing.name+" · SD "+tube.id,load);
+    else void run(load);
+  };
   const rawDisabled=busy||previewActive||!!gatePlot||!!transfer||!!reportEdit||pendingReportReturn;
   // Decode one SD at a time. Each successful import has a single, unambiguous
   // sample ID, even if names repeat. Preserve completed work on cancel/error.
@@ -3217,6 +3241,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     void run(async () => {
       checkReplacement(workspace, source, targets, aliases.current, deletionContext, zh);
       const next = await bridge.replaceSampleAnalysis(source, targets);
+      copyAnalysisDisplay(analysisIds(next, source, targets));
       setToast(zh ? `已替换 ${targets.length} 个样本的分析和补偿 · 可撤销`
         : `Analysis and compensation replaced · ${targets.length} sample${targets.length === 1 ? "" : "s"} · Undo available`);
       return next;
@@ -4604,17 +4629,16 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         </StudioPanels>}
         {hosted&&<PanelDivider side="left" zh={zh}/>}
         {hosted&&inspector}
-        <main className="analysis-workspace" aria-busy={!!loading||!!transfer}>
+        <main className="analysis-workspace" aria-busy={!!loading||!!transfer} data-switching={!!loading||undefined}>
           {transfer&&!wellConfirmation.dialog&&<SampleTransfer job={transfer}/>}
-          {loading&&!transfer&&!wellConfirmation.dialog&&<div className="loading-sample" role="status">{zh?'正在载入':'Loading'} · {loading}…</div>}
-          {hosted?<SamplePath zh={zh} preview={previewActive && (
+          {hosted?<SamplePath zh={zh} preview={previewActive ? (
             <span className="quick-reading" role="status">
               {readout && draftChannels && sample ? <>
                 {(draftPending ? (zh ? "上次统计 · 更新中 " : "Last statistics · updating ") : "") + formatNumber(draftPercent)}% · <CompensationDelta sample={sample} target={draftChannels.target}
                   before={linkedWorkspace?.statistics} after={readout.statistics} zh={zh} decimals={analysisPrefs.decimals}/>
               </> : (zh ? "预览 · 上次统计" : "Preview · previous stats")}
             </span>
-          )} labels={sampleLabels} file={activeRecord?inventory?.file.path:ncf?.name??sourceFile?.path}
+          ) : loadingNote} labels={sampleLabels} file={activeRecord?inventory?.file.path:ncf?.name??sourceFile?.path}
             rawReason={activeRecord?experimentSession?.reason:undefined}
             well={activeRecord?[sample?.location?.well,"SD "+activeRecord.id].filter(Boolean).join(" · "):tube?.well??(sample?locationName(sample):undefined)}
             name={activeRecord && inventory?recordName(inventory.file,activeRecord,sample?.name):tubeName??sample?.name??t("plots.workspace")} sourceTitle={ncf&&tube?sourceTitle+(tube.gates.length?" · "+matches+"/"+tube.gates.length+(zh?" 门计数一致":" counts match"):""):originalExperiment?(zh?"在新标签页中查看原始孔分析":"Review original well in a new tab"):undefined} previous={previous} next={next}
@@ -4628,7 +4652,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
               <strong>{t("plots.workspace")}</strong>
               <span>{t("plots.visibleCount", { count: visible.length })}</span>
             </div>
-            <span>{t("plots.activePlot", { name: active?.name ?? "—" })}</span>
+            {loadingNote || <span>{t("plots.activePlot", { name: active?.name ?? "—" })}</span>}
           </div>}
           <div
             className="plots-grid" data-multirow={visible.length>columns} ref={gridRef}
@@ -4899,7 +4923,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                       onMotion={input => {
                         setPreviewOwner(p.id);
                         if (hosted) moveDraft();
-                        if (hosted && linkedWorkspace) quickMotion.move(candidate ?? linkedWorkspace, p.id, input);
+                        if (hosted && motionBasis) quickMotion.move(motionBasis, p.id, input);
                       }}
                       onPreview={(input, pair, resolved) => {
                         setPreviewOwner(p.id);
@@ -4910,8 +4934,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                           queue.current?.enqueue(request);
                           return;
                         }
-                        const projected = input.interaction && linkedWorkspace &&
-                          quickMotion.move(candidate ?? linkedWorkspace, p.id, {...input, percent: resolved ?? input.percent});
+                        const projected = input.interaction && motionBasis &&
+                          quickMotion.move(motionBasis, p.id, {...input, percent: resolved ?? input.percent});
                         requestDraft(pair ? {...request,comparison_gate_ids:pair} : request, !projected);
                       }}
                       onCommit={(input) =>
@@ -4932,7 +4956,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                         data={data}
                         settings={p.settings}
                         format={appearance.get(p.id)} plotFormat={appearance.get} gateStyles={gateStyles.styles.get(s.id)}
-                        eventColors={previewActive && s.id===sample?.id ? undefined : eventInk.colors?.get(p.id)}
+                        eventColors={(data===view.data ? eventInk.colors?.get(p.id) : undefined) ?? eventInk.live?.get(data)}
                         axes={{openAxis:hosted&&isActive&&s.id===sample?.id?openPlotAxis:undefined,
                           compact:tiled,plot:p,sample:s,editAliases:hosted?focus=>showAliases({id:s.id,focus}):undefined,clearPostGain:(owner,c)=>applySingleGain(owner,c,1,false),busy:busy||previewActive||!!gatePlot,pan:rangeTool==="pan",zoomTool:rangeTool==="pan"?undefined:rangeTool,onExitTool:exitViewTool,
                           changeKind:hosted?(kind,settings)=>changeKind(kind,p,settings):undefined,
@@ -4994,6 +5018,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                             catch(error){if(activated)setWorkspace(activated);throw error;}
                           },"","local")
                         }
+                        retainSelection={(hosted || isActive) && (!!loading || previewActive)}
                         disabled={busy || (!hosted&&!isActive) || previewActive}
                       />
                     </QuickCompensation>}
@@ -5285,7 +5310,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
             workspace={workspace}
             busy={busy||previewActive}
             error={error}
-            onRun={run}
+            onRun={runTemplate}
             onModel={(target,kind,tab)=>{void run(()=>bridge.selectSample(target.id)).then(ok=>{
               if(!ok)return;
               setInverseSample(kind==="compensation"&&tab==="inverse"?target.id:undefined);
@@ -5294,11 +5319,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
             onSample={(id) => {
               if(hosted && window.innerWidth<1000)toggleTree(true);
               if(hosted){showAll(false);toggleFocus(false);zoom(false);}
-              if(id!==sample?.id&&!lock.current){
-                const next=workspace.samples.find(s=>s.id===id);
-                loadingSample(locationName(next,plateLabels)+' '+next?.name+' · '+id);
-                void run(()=>bridge.selectSample(id)).finally(()=>loadingSample(''));
-              }
+              switchSample(id);
             }}
             onPlot={async (p, owner) => {
               if (hosted && window.innerWidth < 1000) toggleTree(true);
@@ -5356,7 +5377,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         )}
       </div>
       </StudioLayoutReset.Provider>
-      <footer className="workbench-status" hidden={hosted&&(!!transfer||!!loading||(!showStatus&&!currentImmune&&!recent.pending&&!eventInk.pending&&!(canMerge&&acceptedWorkspace&&receipt)&&!(!ncf&&ncfCount&&!restoredWell&&!activeRecord)))}>
+      <footer className="workbench-status" hidden={hosted&&!showStatus&&!currentImmune&&!(canMerge&&acceptedWorkspace&&receipt)&&!(!ncf&&ncfCount&&!restoredWell&&!activeRecord)}>
         {currentImmune&&!reportEdit&&<button className="ib-resume" disabled={busy||previewActive||!!gatePlot||!!modal||!!transfer} onClick={()=>showImmune(true)}>
           {zh?"返回免疫复核":"Immune review"}</button>}
         <span>
@@ -5367,8 +5388,6 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           key={receipt.size} workspace={acceptedWorkspace} receipt={receipt} run={run}
           busy={busy || previewActive || !!modal} />}
         {!ncf&&origins.length>0&&<span title={origins.map(s=>s.path+' · '+s.sample).join('\n')}>{ncfCount?(restoredWell?(zh?'NCF 已保存分析':'NCF saved analysis'):(zh?'含 NCF 解码数据 · 未恢复原补偿':'NCF decoded · saved matrix not restored')):(zh?'实验库样本':'Library samples')} × {ncfCount||origins.length}</span>}
-        {recent.pending&&<span role="status">{zh?"载入最近事件…":"Loading recent events…"}</span>}
-        {eventInk.pending&&<span role="status">{zh?"门着色中…":"Coloring gates…"}</span>}
         <span title={t("plots.previewBudget")}>
           {display.hints?t("plots.previewBudget"):zh?"预览绘图 · 全量统计":"Preview · Full statistics"} ·{" "}
           {zh?"引擎":"Engine"} {formatNumber(workspace?.elapsed_ms ?? 0, 1)} ms
@@ -5467,7 +5486,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       {template&&workspace&&<AnalysisTemplates action={template} samples={workspace.samples} hierarchy={workspace.experiment_hierarchy} busy={busy} error={error} zh={zh} run={runTemplate} close={()=>openTemplate(undefined)}/>}
       {multiGate&&sample&&<ApplyGateDialog sample={sample} gate={multiGate} batch={gateBatch(multiGate)} busy={busy||previewActive} onClose={()=>setApplyMany(undefined)}
         onApply={ids=>run(()=>bridge.setPlotPopulations(sample.id,ids,multiGate.id))}/>}
-      {batch&&fieldWorkspace&&fieldSample&&<BatchAnalysis commands={batchCommands} onDock={setDockedHeat} onMerge={mergeFrom} absolute={absolute} fitRecords={fits.records} fitViews={fitViews.index} initialFit={batch==="cycle"||batch==="proliferation"?batch:undefined} onShowFits={openFits} scope={viewScope} session={viewSession.current} initialView={typeof batch==="object"?batch:undefined} allowMerge={canMerge&&!previewActive} workspace={fieldWorkspace} snapshot={batchSnapshot} initialTab={typeof batch==="object"?batch.type:batch==="heat"?"heat":"table"} samples={fieldWorkspace.samples} source={fieldSample} run={run} close={()=>showBatch(false)} busy={busy} error={error}/>}
+      {batch&&fieldWorkspace&&fieldSample&&<BatchAnalysis commands={batchCommands} onDock={setDockedHeat} onMerge={mergeFrom} absolute={absolute} fitRecords={fits.records} fitViews={fitViews.index} initialFit={batch==="cycle"||batch==="proliferation"?batch:undefined} onShowFits={openFits} scope={viewScope} session={viewSession.current} initialView={typeof batch==="object"?batch:undefined} allowMerge={canMerge&&!previewActive} workspace={fieldWorkspace} snapshot={batchSnapshot} initialTab={typeof batch==="object"?batch.type:batch==="heat"?"heat":"table"} samples={fieldWorkspace.samples} source={fieldSample} run={runTemplate} close={()=>showBatch(false)} busy={busy} error={error}/>}
       {batchQc&&batchQc.base===acceptedWorkspace&&<QcBatch samples={batchQc.samples} plate={batchQc.plate} historySize={qcReports.rows.length}
         close={()=>setBatchQc(undefined)} save={entries=>{
           prepareQcHistory([...qcReports.rows,...entries])();
@@ -5607,6 +5626,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           sample={workspace.samples.find(s=>s.id===logicalEditor.sampleId)!}
           gate={logicalEditor.gate} busy={busy} error={error}
           color={logicalEditor.gate&&gateStyles.styles.get(logicalEditor.sampleId)?.get(logicalEditor.gate.id)?.color}
+          paletteColor={logicalEditor.gate&&gateStyles.styles.get(logicalEditor.sampleId)?.get(logicalEditor.gate.id)?.paletteColor}
           blackDefault={logicalEditor.gate?gateStyles.styles.get(logicalEditor.sampleId)?.get(logicalEditor.gate.id)?.blackOnCreate:!display.colorNewGates}
           format={appearance.get(workspace.samples.find(s=>s.id===logicalEditor.sampleId)?.active_plot_id??"")}
           onClose={()=>setLogicalEditor(null)}

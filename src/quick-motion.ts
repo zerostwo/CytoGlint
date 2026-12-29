@@ -6,7 +6,7 @@ import type { QuickInput } from "./quick-compensation";
 type Points = PlotData["points"];
 // Each animation frame owns only the changed axes. The opening drawing
 // supplies membership and any unchanged axis without per-event allocations.
-export type MotionFrame = { points: Points; x?: Float64Array; y?: Float64Array };
+export type MotionFrame = { basis: Points; points: Points; x?: Float64Array; y?: Float64Array };
 type Projection = (percent: number) => MotionFrame | undefined;
 
 // A change d to A[target,source] updates the accepted solution z of A z = raw
@@ -98,7 +98,7 @@ export function motionPlan(base: Workspace, id: string, {source, target}: QuickI
       const y = fy ? new Float64Array(count) : undefined;
       if (x) for (let i = 0; i < count; i++) x[i] = sx.forward(xs[i] - fx * k * signal[i]);
       if (y) for (let i = 0; i < count; i++) y[i] = sy.forward(ys[i] - fy * k * signal[i]);
-      return {points: openingPoints, x, y};
+      return {basis: points, points: openingPoints, x, y};
     });
   }
   return plans.has(id) ? plans : undefined;

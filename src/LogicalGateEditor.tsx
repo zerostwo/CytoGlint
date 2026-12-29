@@ -9,10 +9,11 @@ import type {LogicalGate, LogicalExpression, Sample} from './types';
 import {availableLogicalOperands, logicalName, logicalParent, otherOperand} from './logical-expression';
 export {availableLogicalOperands, logicalOperands} from './logical-expression';
 
-export default function LogicalGateEditor({sample,gate,color,blackDefault,format,busy,error,onClose,onSave}:{
+export default function LogicalGateEditor({sample,gate,color,paletteColor,blackDefault,format,busy,error,onClose,onSave}:{
   sample:Sample;
   gate?:LogicalGate;
   color?:string;
+  paletteColor?:string;
   blackDefault?:boolean;
   format:PlotFormat;
   busy:boolean;
@@ -58,7 +59,7 @@ export default function LogicalGateEditor({sample,gate,color,blackDefault,format
   const [ink,setInk]=useState(color??"");
   const hex=ink.trim()?"#"+ink.trim().replace(/^#/,"").toLowerCase():"";
   const validInk=!hex || /^#[0-9a-f]{6}$/.test(hex);
-  const fallback=blackDefault ? "#000000" : gate ? gateColor(gate.id,format) : format.gateColor;
+  const fallback=blackDefault ? "#000000" : gate ? gateColor(gate.id,format,{paletteColor}) : format.gateColor;
   const parent=logicalParent(sample.gates,op,left,right);
   const valid=validInk&&!nameError&&name.trim().length<=32&&candidates.some(g=>g.id===right)
     &&(op==='not'||(left!==right&&candidates.some(g=>g.id===left)));

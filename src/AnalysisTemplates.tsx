@@ -1,3 +1,4 @@
+import { applyWithPresentation } from "./replacement-presentation";
 import { WorkspaceGroupDialog } from "./GroupGates";
 import { TemplateShelf } from "./TemplateShelf";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -666,7 +667,8 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
           onClick={async () => {
             if (!plan || !preview) return;
             clear();
-            if (await run(() => importTemplate(plan))) {
+            const from = distribute || ("source_id" in plan && !plan.plot_id) ? source.id : undefined;
+            if (await run(() => applyWithPresentation(importTemplate(plan), from, plan))) {
               select([]);
               resetKeywords();
               tell(l("Applied", "已套用") + " × " + targets.length);

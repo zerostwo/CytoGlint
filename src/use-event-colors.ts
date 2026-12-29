@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import type { PlotView, Workspace } from "./types";
+import type { PlotData, PlotView, Workspace } from "./types";
 import { gateDisplayMasks } from "./bridge";
 import { gatePriority } from "./gate-manager";
 import { gateColor, showsEventColor, type GateStyles } from "./GateStyle";
 import type { PlotFormat } from "./plot-format";
 import {
+  drawingColors,
   fetchMasks,
   indexRows,
   rowColors,
@@ -30,6 +31,7 @@ export function useEventColors(
   getFormat: (id: string) => PlotFormat,
   styles: ReadonlyMap<string, GateStyles>,
   orders: ReadonlyMap<string, string[]>,
+  projection?: Workspace | null,
 ) {
   const [result, setResult] = useState<Result>();
   // A lookup is scoped to a particular immutable workspace. Never apply a late
@@ -40,7 +42,7 @@ export function useEventColors(
       (v) =>
         v.sample_id === sample.id &&
         v.data.available !== false &&
-        v.data.points?.length,
+        v.data.points,
     );
     if (!views.length) continue;
     if (
@@ -170,5 +172,19 @@ export function useEventColors(
     }
     return colors;
   }, [match, normalized]);
-  return { colors, pending: !!key && !match, error: match?.error };
+  // Drafts cannot query the committed worker for masks. Use only membership
+  // from the actual drawing. This also bridges the brief wait after commit
+  // without allowing an interim result into a report or export.
+  const drawing = projection === undefined || match?.error
+    ? null : projection ?? (!match ? workspace : null);
+  const live = useMemo(() => {
+    if (!drawing || !normalized.length) return;
+    const byData = new Map<PlotData, (string | undefined)[]>();
+    for (const { sample, plots } of normalized) {
+      for (const [data, colors] of drawingColors(drawing, sample, plots))
+        byData.set(data, colors);
+    }
+    return byData;
+  }, [drawing, normalized]);
+  return { colors, live, pending: !!key && !match, error: match?.error };
 }

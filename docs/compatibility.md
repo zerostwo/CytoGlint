@@ -17,6 +17,8 @@ Supported saved analyses retain each sample’s own plots, gates and compensatio
 
 In Experiment Manager, **dropping a single sample on the center of another sample row immediately replaces the target's plots, gates and compensation**, even across specimens. Dropping it on the center of a specimen row applies the same replacement to every sample there except the source. Row edges are reserved for reordering. If the source has no compensation, replacement clears target compensation.
 
+Gate colors and label positions follow the source analysis. CytoGlint recalculates counts and percentages from each target’s events, including the parent population for each child gate. Save the project to retain the transferred appearance. Older browser tabs may skip transferred palette settings when reopening a newer project. Open a fresh tab after upgrading and keep the original project before saving a copy.
+
 Each target keeps its original events and post gain. Incompatible channels, marker labels or matrices block the entire replacement. Use **Undo** in the current workspace to reverse the whole drop.
 
 To review the targets first and keep their compensation, choose **Apply gates to specimen** from the sample menu. This separate action includes the plots that own the gates and asks for confirmation.
