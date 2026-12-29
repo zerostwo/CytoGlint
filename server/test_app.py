@@ -301,6 +301,39 @@ class LibraryTests(unittest.TestCase):
         for flag in ["Secure", "__Host-ff", "HttpOnly", "SameSite=Strict"]:
             self.assertIn(flag, res.headers["Set-Cookie"])
 
+    def test_public_hosts_keep_separate_origins_and_cookies(self):
+        first, second = "https://flow.example.test", "https://alias.example.test"
+        proxy = {"X-Forwarded-Proto": "https", "X-FlowForge": "1"}
+        client = self.app.app.test_client()
+        client.environ_base["HTTP_X_FLOW_CLIENT"] = "ff174-r1"
+        with patch.object(self.app, "PUBLIC_HOSTS", {"flow.example.test", "alias.example.test"}):
+            self.assertEqual(client.get("/login", base_url=second).status_code, 403)
+            self.assertEqual(client.get(
+                "/login", base_url=second + ".invalid", headers=proxy
+            ).status_code, 403)
+            for host, other in [(first, second), (second, first)]:
+                self.assertEqual(client.get(
+                    "/api/library", base_url=host, headers=proxy
+                ).status_code, 401)
+                res = client.post(
+                    "/login", base_url=host, headers={**proxy, "Origin": host},
+                    data={"username": "tester", "password": "test-fixture"},
+                )
+                self.assertEqual(res.status_code, 303)
+                self.assertIn("Strict-Transport-Security", res.headers)
+                cookie = res.headers["Set-Cookie"]
+                self.assertNotIn("Domain=", cookie)
+                for flag in ["__Host-ff=", "Secure", "HttpOnly", "SameSite=Strict"]:
+                    self.assertIn(flag, cookie)
+                self.assertEqual(client.post(
+                    "/api/logout", base_url=host, headers={**proxy, "Origin": other}
+                ).status_code, 403)
+            res = client.post("/api/logout", base_url=first, headers={**proxy, "Origin": first})
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("Secure", res.headers["Set-Cookie"])
+            self.assertEqual(client.get("/api/library", base_url=first, headers=proxy).status_code, 401)
+            self.assertEqual(client.get("/api/library", base_url=second, headers=proxy).status_code, 200)
+
     def test_ncf_and_metadata(self):
         src = FIXTURES / "ncf-live-spectral/all-dyes-publish.ncf"
         path = self.root / "example.ncf"

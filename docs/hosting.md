@@ -32,7 +32,7 @@ Initialize the owner only once, in an empty state directory. The command reads t
 
 | Setting | Use |
 | --- | --- |
-| `FLOW_PUBLIC_HOST` | Exact external host name for a trusted HTTPS proxy. Keep the service on loopback. Forward the original Host and set X-Forwarded-Proto to https. |
+| `FLOW_PUBLIC_HOST` | One exact host name or a comma-separated list for a trusted HTTPS proxy. Keep the service on loopback. Forward the original Host and set X-Forwarded-Proto to https. Each host uses separate browser storage and login cookies. Register cloud provider callbacks for each host where needed. |
 | `FLOW_DAV_ORIGIN`, `FLOW_DAV_USER`, `FLOW_DAV_FOLDER` | Owner Nextcloud HTTPS origin, permanent DAV user ID and folder. Unset FLOW_ROOT to use this connector. Preserve the user ID across upgrades. |
 | `FLOW_NEXTCLOUD_URL` | Nextcloud endpoint for personal cloud connections. |
 | `FLOW_CLOUD_KEY` | Persistent Fernet key for cloud credentials. Supply from a private store and protect it with backups. |

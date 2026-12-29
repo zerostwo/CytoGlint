@@ -84,7 +84,9 @@ def source_path(key):
 
 PROJECTS = LocalProxy(lambda: home() / "projects")
 PROJECTS.mkdir(mode=0o700, exist_ok=True)
-HOST = os.environ.get("FLOW_PUBLIC_HOST", "")
+PUBLIC_HOSTS = frozenset(
+    host.strip() for host in os.environ.get("FLOW_PUBLIC_HOST", "").split(",") if host.strip()
+)
 account = json.loads((STATE / "account.json").read_text())
 scan_lock = threading.Lock()
 cache_lock = threading.Lock()
@@ -189,13 +191,13 @@ def origin():
     port = os.getenv("FLOW_PORT", "9118")
     if request.host in ("127.0.0.1:" + port, "localhost:" + port):
         return "http://" + request.host
-    if request.host == HOST and request.headers.get("X-Forwarded-Proto") == "https":
-        return "https://" + HOST
+    if request.host in PUBLIC_HOSTS and request.headers.get("X-Forwarded-Proto") == "https":
+        return "https://" + request.host
     abort(403)
 
 
 def cookie():
-    return "__Host-ff" if request.host == HOST else "ff-local"
+    return "__Host-ff" if request.host in PUBLIC_HOSTS else "ff-local"
 
 
 def session_id():
@@ -271,7 +273,7 @@ def headers(response):
             "Content-Security-Policy": "default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'",
         }
     )
-    if request.host == HOST:
+    if request.host in PUBLIC_HOSTS:
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if request.endpoint == "oauth_callback":
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -321,7 +323,7 @@ def login():
     response.set_cookie(
         cookie(),
         key,
-        secure=request.host == HOST,
+        secure=request.host in PUBLIC_HOSTS,
         httponly=True,
         samesite="Strict",
         max_age=43200,
@@ -336,7 +338,7 @@ def logout():
     revoke(session_id())
     response = jsonify(ok=True)
     response.delete_cookie(
-        cookie(), secure=request.host == HOST, httponly=True, samesite="Strict"
+        cookie(), secure=request.host in PUBLIC_HOSTS, httponly=True, samesite="Strict"
     )
     return response
 
@@ -772,7 +774,7 @@ def sample_data(key, sample):
                 abort(409)
             length = tmp.tell()
             if request.args.get("wire") == "planes1" and (
-                request.host == HOST or os.getenv("FLOW_PACK_LOCAL") == "1"
+                request.host in PUBLIC_HOSTS or os.getenv("FLOW_PACK_LOCAL") == "1"
             ):
                 layout = sample_wire.layout(tmp, length, sample_row)
                 if layout:
