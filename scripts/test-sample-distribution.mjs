@@ -373,6 +373,26 @@ try{
   await divider.press('End');
   await sd(1).click();
   await page.waitForFunction(()=>new URL(location.href).searchParams.get('sd')==='1');
+  // Follow the selected branch down to its gate, then back to the plot.
+  // The plot's expander must not double as its activation/drag target.
+  assert.equal(await branch.locator('.tree-count').innerText(),'2');
+  assert.equal(await sd(1).locator('.tree-location').innerText(),'A1');
+  await analysis.press('ArrowRight');
+  const plotNode=tree.locator('.active-sample .experiment-plot-node').first();
+  const plotRow=plotNode.locator('.experiment-plot');
+  const gateRow=plotNode.locator('.experiment-gate');
+  const gateFold=plotNode.locator('.tree-plot-fold');
+  await gateRow.waitFor();
+  await plotRow.press('ArrowRight');
+  assert(await gateRow.evaluate(el=>el===document.activeElement));
+  await gateRow.press('ArrowLeft');
+  assert(await plotRow.evaluate(el=>el===document.activeElement));
+  await plotRow.press('ArrowLeft');
+  assert.equal(await gateFold.getAttribute('aria-expanded'),'false');
+  assert(await gateRow.isHidden());
+  await gateFold.click();
+  await gateRow.waitFor();
+  await analysis.press('ArrowLeft');
   await sd(3).press('Enter');
   await page.waitForFunction(()=>new URL(location.href).searchParams.get('sd')==='3');
   await page.waitForFunction(()=>!document.querySelector('summary[data-sd].tree-selected:not([aria-current=true])'));

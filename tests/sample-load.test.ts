@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sampleLoad } from "../src/sample-load.ts";
+import { openingLayout, sampleLoad } from "../src/sample-load.ts";
+
+function record(id:string, well:string, plate="1", saved=well) {
+  const row = { id, name:"A1", events:30 };
+  return { row, analysis:{ well, spec:{plate, well:saved} } };
+}
+
+test("map verified wells to actual import order, even for sparse plates and duplicate sample names", () => {
+  const layout = openingLayout([record("9","H12"), record("14","A1"), record("2","F8")]);
+  assert.deepEqual([...layout.wells!], [["H12",0],["A1",1],["F8",2]]);
+  assert.equal(layout.wells!.has("A2"), false);
+});
+
+test("use the queue for missing, conflicting or ambiguous plate positions", () => {
+  const first = record("5","A1");
+  for (const other of [
+    { row:record("4","C1").row }, record("4","A1"), record("4","A13"),
+    record("4","B2","2"), record("4","B2","1","B3"), record("4","",""),
+  ]) {
+    const layout = openingLayout([first,other]);
+    assert.equal(layout.wells,undefined);
+    assert.deepEqual(layout.rows,[first.row,other.row]);
+  }
+});
 
 test("single sample progress counts reconstructed bytes only, before stream validation", () => {
   const waiting = { received: 0, size: 0 };

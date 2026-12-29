@@ -1,7 +1,7 @@
 import "./styles/studio-library.css";
 import { askConfirmation } from "./ask-confirmation";
-import { acquisitionList, emptyChoice, openAnalysis, tubeId, type AcquisitionChoice } from "./acquisition-selection";
-import SpaceBrowser from "./SpaceBrowser";
+import { acquisitionList, emptyChoice, openAnalysis, tubeId } from "./acquisition-selection";
+import SpaceBrowser, { type SpaceSelection } from "./SpaceBrowser";
 import { Autosaves, ResumeProgress } from "./LibraryProgress";
 import { progressListing } from "./library-progress";
 import {spaceKey,spaceId,accountChannel,preferences} from "./space-context.ts";
@@ -26,6 +26,7 @@ import {
   FileStack,
   FolderOpen,
   History,
+  Info,
   LogOut,
   Monitor,
   PanelLeftClose,
@@ -322,7 +323,7 @@ function Acquisitions({
   editing,
   hasSamples,
 }: Pick<Props, "busy" | "add" | "loaded"> & {
-  shared?: { choice: AcquisitionChoice; change: (next: AcquisitionChoice) => void };
+  shared?: SpaceSelection;
   file: Entry;
   lib: Library;
   editing: (tube: Tube) => void;
@@ -356,9 +357,20 @@ function Acquisitions({
     activate: zh ? "切换样本" : "Activate",
     actions: zh ? "操作" : "Actions",
   };
+  const openNcfButton = ncf && (
+    <button className={shared?.resume ? "open-source-ncf" : "primary open-source-ncf"} disabled={busy || !start} aria-label={labels.open}
+      aria-description={start ? tubeId(start) : undefined}
+      title={start ? (zh ? "起始记录" : "Start at") + " · " + tubeId(start)
+        : (zh ? "没有可打开的记录" : "No available record")}
+      onClick={open}>
+      <ExternalLink />{labels.open}
+      {start && <span className="ff-start-id">{tubeId(start)}</span>}
+    </button>
+  );
   return (
     <>
       <div className="ff-strip ff-tube-search">
+        {shared && <h2 title={file.path}>{basename(file.path)}</h2>}
         <h3>
           {l("采集样本")}{" "}
           <span>
@@ -366,16 +378,7 @@ function Acquisitions({
             {file.samples.length}
           </span>
         </h3>
-        {ncf && (
-          <button className="primary open-source-ncf" disabled={busy || !start} aria-label={labels.open}
-            aria-description={start ? tubeId(start) : undefined}
-            title={start ? (zh ? "起始记录" : "Start at") + " · " + tubeId(start)
-              : (zh ? "没有可打开的记录" : "No available record")}
-            onClick={open}>
-            <ExternalLink />{labels.open}
-            {start && <span className="ff-start-id">{tubeId(start)}</span>}
-          </button>
-        )}
+        {!shared && openNcfButton}
         {file.samples.length > 1 && (
           <label className="ff-search">
             <Search />
@@ -397,13 +400,25 @@ function Acquisitions({
               }}
               aria-keyshortcuts={ncf ? "Control+Enter Meta+Enter" : undefined}
               title={ncf ? (zh ? "↓ 定位记录 · Ctrl/⌘ + Enter 打开" : "↓ Focus record · Ctrl/⌘ + Enter to open") : undefined}
-              placeholder={l("查找样本、SD 编号或标记")}
+              placeholder={shared && !zh ? "Sample, SD or marker" : l("查找样本、SD 编号或标记")}
             />
           </label>
+        )}
+        {shared && openNcfButton}
+        {shared?.resume && (
+          <button className="primary" disabled={shared.resume.disabled} onClick={shared.resume.run}>
+            <History />{zh ? "继续分析" : "Resume analysis"}
+          </button>
+        )}
+        {shared && (
+          <button className="space-close" aria-label={zh ? "收起" : "Close"} title={zh ? "收起" : "Close"} onClick={shared.close}>
+            <X />
+          </button>
         )}
       </div>
       {ncf && (
         <p className="ff-info">
+          {shared && <Info size={14} aria-hidden />}
           {zh
             ? "打开 NCF 将导入所有可用样本。选行指定起始记录。原始事件不含原门和补偿。"
             : "Open NCF imports all available samples. Select the starting row. Raw events omit saved gates and compensation."}
@@ -779,14 +794,13 @@ export default function DataLibrary(p: Props) {
           } else if (e.target.closest(".ff-main")) setExpanded(false);
         }}>
         <aside className="library-sidebar" aria-label={l("实验库")}>
-          <div className="sidebar-heading">
-            {!collapsed && <strong>{l("实验库")}</strong>}
-            <button ref={sidebarToggle} aria-label={sidebarLabel} title={sidebarLabel} aria-expanded={!collapsed}
-              aria-controls="file-locations" onClick={toggleSidebar}>
-              {collapsed ? <PanelLeftOpen/> : <PanelLeftClose/>}
-            </button>
-          </div>
           <div className="sidebar-scroll">
+            <div className="sidebar-heading">
+              <button ref={sidebarToggle} aria-label={sidebarLabel} title={sidebarLabel} aria-expanded={!collapsed}
+                aria-controls="file-locations" onClick={toggleSidebar}>
+                {collapsed ? <PanelLeftOpen/> : <PanelLeftClose/>}
+              </button>
+            </div>
             <nav aria-label={l("数据管理")}>
               {([["空间", FolderOpen], ["实验文件", Database], ["分析版本", History], ["归档与旧版", Archive]] as const).map(([x, Icon]) => {
                 if (x === "空间" && !spaceId) return null;

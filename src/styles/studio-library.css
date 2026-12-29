@@ -6,7 +6,7 @@
 .ff-library-host[data-theme=dark] .ff-library {--library-link:var(--ff-blue)}
 .ff-library-host .ff-library .library-header {
   display:flex; align-items:center; flex:none; overflow:auto; scrollbar-width:none;
-  height:var(--cg-row); padding:0 6px; background:var(--ff-paper); border-bottom:1px solid var(--ff-hair);
+  height:var(--cg-row); padding:0 6px; background:var(--ff-paper); border-bottom:1px solid var(--ff-divider);
 }
 .ff-library .library-header .studio-menus {display:flex; flex:none; align-items:center; height:100%}
 .ff-library .library-header :is(.studio-menu,.ff-file-menu,button.studio-brand) {
@@ -20,39 +20,39 @@
 .ff-library .library-header > .studio-brand svg {width:19px; height:19px; color:var(--ff-blue)}
 .ff-library .library-body {
   display:flex; position:relative; flex:1; min-height:0;
-  --sidebar-width:clamp(188px,16vw,238px);
+  --sidebar-width:clamp(188px,15vw,218px);
 }
 .ff-library .library-sidebar {
   display:flex; flex-direction:column; flex:none; width:var(--sidebar-width); min-height:0;
-  background:var(--ff-chrome); border-right:1px solid var(--ff-hair);
+  background:var(--ff-chrome); border-right:1px solid var(--ff-divider);
 }
-.ff-library .sidebar-heading {
-  display:flex; flex:none; align-items:center; justify-content:space-between;
-  padding:0 3px 0 10px; height:var(--cg-row); background:var(--ff-head); border-bottom:1px solid var(--ff-hair);
-}
-.ff-library .sidebar-heading strong {font-weight:600; font-size:13px}
-.ff-library .sidebar-scroll {flex:1; overflow:auto; overscroll-behavior:contain}
-.ff-library .sidebar-scroll nav {border-bottom:1px solid var(--ff-hair)}
+.ff-library .sidebar-scroll {position:relative;flex:1;overflow:auto;overscroll-behavior:contain;padding:8px}
+.ff-library .sidebar-heading {display:flex;align-items:center;height:var(--cg-row)}
+.ff-library [data-collapsed=false] .sidebar-heading {position:absolute;top:8px;right:8px}
+.ff-library [data-collapsed=false] .sidebar-scroll nav > button:first-child {width:calc(100% - 30px)}
 .ff-library .sidebar-scroll h2 {
-  display:flex; align-items:center; height:var(--cg-row); margin:6px 0 0; padding:0 10px;
-  font-size:11px; font-weight:600; color:var(--ff-muted); letter-spacing:.025em;
+  display:flex; align-items:center; height:var(--cg-row); margin:14px 0 3px; padding:0 10px;
+  font-size:12px; font-weight:600; color:var(--ff-muted);
 }
 .ff-library .library-sidebar button {
   min-height:0; height:calc(var(--cg-row) - 2px); border:0; color:inherit;
 }
-.ff-library .library-sidebar .sidebar-scroll button {
+.ff-library .library-sidebar .sidebar-scroll :where(nav,#file-locations) button {
   display:flex; width:100%; justify-content:start; height:var(--cg-row);
-  gap:8px; padding:0 10px; border-radius:0; font-size:12px;
+  gap:10px; padding:0 10px; border-radius:4px; font-size:13px;
 }
 .ff-library .sidebar-scroll button span {white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
 .ff-library .sidebar-scroll button :is(small,svg:nth-child(2)) {margin-left:auto}
-.ff-library .sidebar-scroll button[aria-current]:not([aria-current=false]) {
-  background:var(--ff-active); color:var(--ff-ink); font-weight:600; box-shadow:inset 3px 0 var(--ff-blue);
+.ff-library .sidebar-scroll nav button[aria-current=page] {
+  background:var(--ff-active); color:var(--ff-accent); font-weight:600;
 }
-.ff-library .library-sidebar svg {color:var(--ff-accent)}
+.ff-library .sidebar-scroll button[aria-current=true] {font-weight:600}
+.ff-library .library-sidebar svg {color:var(--ff-muted)}
+.ff-library .library-sidebar .sidebar-scroll svg {width:16px;height:16px}
+.ff-library .sidebar-scroll button[aria-current]:not([aria-current=false]) svg {color:var(--ff-accent)}
 .ff-library .library-sidebar .ff-sync {display:grid; padding:3px 10px; font-size:11px; color:var(--ff-muted)}
 .ff-library .library-sidebar .ff-owner {
-  display:flex; align-items:center; gap:7px; border-top:1px solid var(--ff-hair); padding:6px 5px 6px 10px;
+  display:flex; align-items:center; gap:9px; border-top:1px solid var(--ff-divider); padding:10px 10px 10px 16px; font-size:13px;
 }
 .ff-library .ff-owner .owner-name {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600}
 .ff-library .ff-owner .owner-avatar {
@@ -61,13 +61,14 @@
 }
 .ff-library .ff-owner button {margin-left:auto}
 .ff-library .library-body[data-collapsed=true] {--sidebar-width:36px}
-.ff-library [data-collapsed=true] .library-sidebar :is(.sidebar-heading,.sidebar-scroll button,.ff-owner) {
+.ff-library [data-collapsed=true] .sidebar-scroll {padding-inline:0}
+.ff-library [data-collapsed=true] .library-sidebar :is(.sidebar-heading,.sidebar-scroll nav button,.ff-owner) {
   padding-inline:0; justify-content:center;
 }
 .ff-library [data-collapsed=true] .ff-owner {flex-direction:column}
 .ff-library [data-collapsed=true] .ff-owner button {margin:0}
 .ff-library [data-collapsed=true] :is(.sidebar-scroll button span,.sidebar-scroll button small,.owner-name) {display:none}
-.ff-library-host .ff-library .ff-main :is(.space-tools,.space-row,.space-path,.ff-strip,.ff-table-scroll) :is(button,input,select) {
+.ff-library-host .ff-library .ff-main :is(.space-tools,.space-row,.space-header,.ff-strip,.ff-table-scroll) :is(button,input,select) {
   min-height:0; height:calc(var(--cg-row) - 2px); padding-block:0;
 }
 .ff-library-host .ff-library .ff-table-scroll th {height:var(--cg-row)}

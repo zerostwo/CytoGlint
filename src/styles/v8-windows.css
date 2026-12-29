@@ -37,7 +37,7 @@
     --ff-danger-bg:#fff0ed;
     color-scheme:light;
   }
-  :is(.workbench,.ff-library-host,dialog,.gm-menu,.tree-context,.ps-grid,.ncf-opening)
+  :is(.workbench,.ff-library-host,dialog,.gm-menu,.tree-context,.ps-grid)
   :is(button,a,summary,select,input,textarea,[tabindex]):focus-visible {
     outline:2px solid var(--ff-focus);
     outline-offset:-2px;
@@ -46,7 +46,7 @@
   :is(button[type=submit],button.primary):focus-visible {
     outline-offset:2px;
   }
-  :is(.workbench,.ff-library-host,dialog,.gm-menu,.ncf-opening)
+  :is(.workbench,.ff-library-host,dialog,.gm-menu)
   :is(input[type=checkbox],input[type=radio],input[type=range],progress) {
     accent-color:var(--ff-fill);
   }
@@ -126,18 +126,6 @@
     color:white;
     background:#a22920;
   }
-  .ncf-opening {
-    background:var(--ff-chrome);
-    color:var(--ff-ink);
-    font:13px/1.5 var(--ff-font);
-    padding:20px;
-    overflow:auto;
-    overflow-wrap:anywhere;
-  }
-  .ncf-opening strong { font-size:16px; max-width:44ch }
-  .ncf-opening a, .ncf-opening button.button { color:var(--ff-accent); font-weight:600 }
-  .ncf-opening a:hover { text-decoration:underline }
-
   /* This dialog is in the browser's modal top layer, including when invoked from a menu. */
   dialog.save-version {
     padding:0;

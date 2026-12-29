@@ -41,13 +41,19 @@ type Remote = { ticket: string; name: string; folder: boolean; size: number };
 type Row = { name: string; folder: boolean; file?: Entry; remote?: Remote };
 const leaf = (path: string) => path.split("/").at(-1)!;
 const parent = (path: string) => path.split("/").slice(0, -1).join("/");
+export type SpaceSelection = {
+  choice: AcquisitionChoice;
+  change: (next: AcquisitionChoice) => void;
+  close: () => void;
+  resume?: { run: () => void; disabled: boolean };
+};
 type Props = {
   lib: Library;
   space: Space;
   zh: boolean;
   busy: boolean;
   refresh: () => Promise<void>;
-  details: (file: Entry, shared: { choice: AcquisitionChoice; change: (next: AcquisitionChoice) => void }) => ReactNode;
+  details: (file: Entry, shared: SpaceSelection) => ReactNode;
   onLegacy: () => void;
   locations: HTMLElement | null;
   deviceActions: (busy: boolean) => ReactNode;
@@ -91,6 +97,7 @@ export default function SpaceBrowser({
   };
   const listing = useRef<AbortController | undefined>(undefined);
   const table = useRef<HTMLDivElement>(null);
+  const path = useRef<HTMLDivElement>(null);
   const [chosen, choose] = useState("");
   const [approval, setApproval] = useState("");
   const picker = useRef<HTMLInputElement>(null);
@@ -99,6 +106,16 @@ export default function SpaceBrowser({
   const current = lib.files.find(
     (f) => f.id === selected && f.origin && parent(f.path) === folder,
   );
+  const draft = current && progress.get(current);
+  useLayoutEffect(() => {
+    // The acquisition pane reduces the list's viewport when a file opens.
+    if (current && !drive) {
+      table.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest" });
+    }
+  }, [current?.id, drive, query]);
+  useLayoutEffect(() => {
+    if (path.current) path.current.scrollLeft = path.current.scrollWidth;
+  }, [drive, folder, trail]);
   const choice = records && current?.id === records.id && current.digest === records.digest ? records.choice : emptyChoice;
   const act = async (fn: () => Promise<void>) => {
     work(label("处理中…", "Working…"));
@@ -373,6 +390,19 @@ export default function SpaceBrowser({
         a.name.localeCompare(b.name, undefined, { numeric: true }),
     );
   const showProgress = items.some(row => row.file && progress.has(row.file));
+  const fileCount = rows.filter(row => !row.folder).length;
+  const folderSearch = (
+    <label className="ff-search">
+      <Search />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        aria-label={label("搜索当前文件夹", "Search this folder")}
+        placeholder={label("搜索当前文件夹", "Search this folder")}
+      />
+    </label>
+  );
   const crumbs = drive
     ? trail.map((r) => r.name)
     : folder.split("/").filter(Boolean);
@@ -411,29 +441,67 @@ export default function SpaceBrowser({
         ))}
       </>, locations)}
       <div className="space-content">
-        <div className="space-path">
-          <button
-            disabled={disabled}
-            onClick={() => navigate(drive ? folder : "", drive)}
-          >
-            {drive ? drives[drive] : mine}
-          </button>
-          {crumbs.map((name, i) => (
-            <span key={i}>
-              <ChevronRight size={13} />
+        <div className="space-header">
+          <div className="space-path" ref={path}>
+            <button
+              disabled={disabled}
+              onClick={() => navigate(drive ? folder : "", drive)}
+            >
+              {drive ? drives[drive] : mine}
+            </button>
+            {crumbs.map((name, i) => (
+              <span key={i}>
+                <ChevronRight size={13} />
+                <button
+                  disabled={disabled}
+                  onClick={() =>
+                    drive
+                      ? navigate(folder, drive, trail.slice(0, i + 1))
+                      : navigate(crumbs.slice(0, i + 1).join("/"))
+                  }
+                >
+                  {name}
+                </button>
+              </span>
+            ))}
+            {!drive && <small>{zh ? fileCount+" 个文件" : fileCount+(fileCount===1 ? " file" : " files")}</small>}
+          </div>
+          {!drive && (
+            <div className="space-tools">
+              <button
+                className="primary"
+                disabled={disabled}
+                onClick={() => picker.current?.click()}
+              >
+                <Upload />
+                {label("上传文件", "Upload files")}
+              </button>
+              <input
+                type="file"
+                hidden
+                multiple
+                accept=".fcs,.ncf"
+                ref={picker}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  e.target.value = "";
+                  void act(() => upload(files));
+                }}
+              />
               <button
                 disabled={disabled}
-                onClick={() =>
-                  drive
-                    ? navigate(folder, drive, trail.slice(0, i + 1))
-                    : navigate(crumbs.slice(0, i + 1).join("/"))
-                }
+                aria-expanded={newFolder}
+                onClick={() => {
+                  move(undefined);
+                  create(!newFolder);
+                }}
               >
-                {name}
+                <FolderPlus />
+                {label("新建文件夹", "New folder")}
               </button>
-            </span>
-          ))}
-          <div />
+              {folderSearch}
+            </div>
+          )}
           {reading && <small className="folder-loading" role="status">{label("读取中","Loading")} · {reading}</small>}
           <button
             title={label("刷新", "Refresh")}
@@ -618,84 +686,39 @@ export default function SpaceBrowser({
           </div>
         ) : (
           <>
-            <div className="space-tools">
-              {drive ? (
-                <>
-                  <label>
-                    {label("复制到", "Copy to")}{" "}
-                    <select
-                      value={folder}
-                      disabled={disabled}
-                      onChange={(e) => go(e.target.value)}
-                    >
-                      <option value="">{mine}</option>
-                      {space.folders.map((p) => (
-                        <option key={p}>{p}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <small>{label("双击 NCF 打开整份文件，源文件只读，副本保存在个人空间。","Double-click NCF to open. A copy stays in your space. Source is read-only.")}</small>
-                  <button
+            {drive && (
+              <div className="space-tools">
+                <label>
+                  {label("复制到", "Copy to")}{" "}
+                  <select
+                    value={folder}
                     disabled={disabled}
-                    onClick={() =>
-                      void act(async () => {
-                        listing.current?.abort();
-                        await api("cloud/" + drive + "/disconnect", {});
-                        await refresh();
-                        navigate(folder);
-                      })
-                    }
+                    onChange={(e) => go(e.target.value)}
                   >
-                    <Unlink />
-                    {label("断开", "Disconnect")}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="primary"
-                    disabled={disabled}
-                    onClick={() => picker.current?.click()}
-                  >
-                    <Upload />
-                    {label("上传文件", "Upload files")}
-                  </button>
-                  <input
-                    type="file"
-                    hidden
-                    multiple
-                    accept=".fcs,.ncf"
-                    ref={picker}
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files || []);
-                      e.target.value = "";
-                      void act(() => upload(files));
-                    }}
-                  />
-                  <button
-                    disabled={disabled}
-                    aria-expanded={newFolder}
-                    onClick={() => {
-                      move(undefined);
-                      create(!newFolder);
-                    }}
-                  >
-                    <FolderPlus />
-                    {label("新建文件夹", "New folder")}
-                  </button>
-                </>
-              )}
-              <label className="ff-search">
-                <Search />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                  aria-label={label("搜索当前文件夹", "Search this folder")}
-                  placeholder={label("搜索当前文件夹", "Search this folder")}
-                />
-              </label>
-            </div>
+                    <option value="">{mine}</option>
+                    {space.folders.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <small>{label("双击 NCF 打开整份文件，源文件只读，副本保存在个人空间。","Double-click NCF to open. A copy stays in your space. Source is read-only.")}</small>
+                <button
+                  disabled={disabled}
+                  onClick={() =>
+                    void act(async () => {
+                      listing.current?.abort();
+                      await api("cloud/" + drive + "/disconnect", {});
+                      await refresh();
+                      navigate(folder);
+                    })
+                  }
+                >
+                  <Unlink />
+                  {label("断开", "Disconnect")}
+                </button>
+                {folderSearch}
+              </div>
+            )}
             {newFolder && (
               <form
                 className="space-tools"
@@ -911,13 +934,12 @@ export default function SpaceBrowser({
             </div>
             {current && !drive && rows.some(row => row.file === current) && (
               <article className="ff-detail" key={current.id + ":" + current.digest}>
-                <div className="ff-strip">
-                  <h2>{current.path}</h2>
-                  <button onClick={() => pick("")}>
-                    {label("收起", "Close")}
-                  </button>
-                </div>
-                {details(current, { choice, change: next => setRecords({ id: current.id, digest: current.digest, choice: next }) })}
+                {details(current, {
+                  choice,
+                  change: next => setRecords({ id: current.id, digest: current.digest, choice: next }),
+                  close: () => pick(""),
+                  resume: draft && { run: () => resume(draft), disabled },
+                })}
               </article>
             )}
           </>

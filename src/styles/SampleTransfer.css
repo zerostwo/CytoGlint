@@ -1,108 +1,161 @@
-/* First open owns the viewport. When adding to a live workspace, the strip
-   still lives in the worksheet's flow beside the existing plots. */
+/* Only the full-tab opening view. In-workspace transfers stay in controls.css. */
 .cg-opening {
-  position:fixed; inset:0; z-index:99; display:flex; flex-direction:column;
-  background:var(--ff-chrome); color:var(--ff-ink);
-  font:13px/1.4 var(--ff-font); font-variant-numeric:tabular-nums;
+  position:fixed; inset:0; z-index:99; overflow:auto;
+  display:flex; flex-direction:column; background:var(--ff-paper); color:var(--ff-ink);
+  font:14px/1.4 var(--ff-font); font-variant-numeric:tabular-nums;
 }
+.cg-opening[data-theme=dark] {color-scheme:dark}
 .cg-opening > header {
-  display:flex; align-items:center; flex:none; gap:6px; padding:0 13px;
-  height:var(--cg-row); background:var(--ff-paper); border-bottom:1px solid var(--ff-hair);
+  flex:none; display:flex; align-items:center; gap:6px;
+  height:var(--cg-row); padding:0 14px; border-bottom:1px solid var(--ff-divider);
 }
-.cg-opening > header svg {width:19px; height:19px; flex:none}
-.cg-opening > header strong {font-size:14px; font-weight:650; letter-spacing:-.22px}
-.cg-opening > header span {
-  padding-inline-start:12px; margin-inline-start:7px; border-inline-start:1px solid var(--ff-hair);
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ff-muted);
+.cg-opening > header strong {font-size:15px; font-weight:650; letter-spacing:-.25px}
+.cg-opening > header a {
+  display:flex; align-items:center; gap:6px; margin-left:auto;
+  height:100%; font-size:13px; color:var(--ff-ink);
 }
-.cg-opening > header a {margin-left:auto; flex:none}
-.cg-opening a {color:var(--ff-accent); text-decoration:none}
-.cg-opening a:hover {text-decoration:underline}
-.cg-opening .ncf-opening {
-  position:static; display:flex; flex-direction:column; justify-content:safe center; align-items:start;
-  flex:1; min-width:0; min-height:0; padding:clamp(12px,4vw,72px); overflow:auto; gap:12px;
-  text-align:start; background:transparent; color:inherit; font:inherit;
+.cg-opening a {text-decoration:none; color:var(--ff-accent)}
+.cg-opening a:hover {color:var(--ff-accent); text-decoration:underline}
+.cg-opening :is(a,button):focus-visible {outline:2px solid var(--ff-focus); outline-offset:2px}
+.cg-opening .opening-center {
+  display:flex; justify-content:center; flex:1 0 auto; align-items:flex-start;
+  padding:max(24px,50dvh - 145px) 28px 24px;
 }
-.cg-opening .ncf-opening > strong {font-size:17px; max-width:none; font-weight:600}
-.cg-opening .ncf-opening > button {align-self:end}
-.cg-opening .ncf-opening button {
-  appearance:none; background:var(--ff-paper); color:var(--ff-ink);
-  border:1px solid var(--ff-edge); border-radius:3px; box-shadow:none;
-  font:500 12px/1.3 var(--ff-font); min-height:var(--cg-row); padding:3px 11px; cursor:pointer;
+/* Anchor the cancel button while the first streamed preview arrives. */
+.cg-opening .opening-center:has(.full-transfer) {padding-top:max(24px,50dvh - 282px)}
+.cg-opening .opening-center:has(.full-transfer[data-batch=false]) {padding-top:max(24px,50dvh - 175px)}
+.cg-opening .opening-panel {width:min(610px,100%); min-width:0}
+.cg-opening .opening-panel[data-batch=true] {width:min(870px,100%)}
+.cg-opening .opening-title {display:flex; align-items:flex-end; justify-content:space-between; gap:16px}
+.cg-opening .opening-title > div {min-width:0}
+.cg-opening .opening-title span {display:block; margin-bottom:4px; color:var(--ff-muted)}
+.cg-opening h1 {
+  margin:0; color:var(--ff-ink); font-size:26px; font-weight:650; line-height:1.2; letter-spacing:-.65px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.cg-opening .ncf-opening button:enabled:hover {background:var(--ff-active); border-color:var(--ff-blue)}
-.cg-opening .ncf-opening button:disabled {opacity:.55; cursor:wait}
-.cg-opening :is(a,button):focus-visible {outline:2px solid var(--ff-focus); outline-offset:1px}
-.cg-opening .full-transfer {display:grid; grid-template-columns:minmax(0,1fr); gap:10px; width:100%}
-.cg-opening .opening-summary, .cg-opening .opening-actions {
-  display:flex; justify-content:space-between; align-items:center; gap:8px 14px; min-width:0;
+.cg-opening .opening-panel button {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; gap:6px;
+  padding:4px 12px; min-height:29px; white-space:nowrap; cursor:pointer;
+  border:1px solid var(--ff-hair); border-radius:4px; color:var(--ff-ink); background:var(--ff-paper);
+  font:500 13px/1.35 var(--ff-font);
 }
-.cg-opening .opening-summary {align-items:baseline; flex-wrap:wrap}
-.cg-opening .opening-summary strong {font-size:17px; font-weight:600; overflow-wrap:anywhere}
-.cg-opening .opening-summary span {color:var(--ff-accent); font-weight:600}
-.cg-opening .opening-actions {min-height:var(--cg-row)}
-.cg-opening .opening-actions button {white-space:nowrap; flex:none}
-.cg-opening .opening-details {
-  display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
-  color:var(--ff-muted); min-width:0; font-size:12px;
+.cg-opening .opening-panel button:enabled:hover {background:var(--ff-chrome); border-color:var(--ff-edge)}
+.cg-opening .opening-panel button:disabled {opacity:.55; cursor:wait}
+.cg-opening .opening-options {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:14px;
+  margin-top:24px; font-size:13px;
 }
-.cg-opening .opening-details strong {
-  font-size:13px; max-width:min(42vw,100%); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ff-ink);
+.cg-opening .opening-options a {margin-right:auto}
+.cg-opening .opening-panel[data-retry=true] button {
+  background:var(--ff-fill); color:white; border-color:transparent;
 }
-.cg-opening .opening-phase {display:flex; align-items:center; gap:5px}
-.cg-opening .opening-phase svg {flex:none}
-.cg-opening .opening-details .ff-transfer-amount {margin:0}
-.cg-opening .ncf-opening progress {
-  flex:none; margin:0; height:5px; width:100%; min-width:0; border:0; appearance:none;
-  accent-color:var(--ff-blue); background:var(--ff-divider); border-radius:2px;
+.cg-opening .opening-panel[data-retry=true] button:enabled:hover {background:var(--ff-fill-hover)}
+.cg-opening .opening-message {margin-top:24px; color:var(--ff-muted); overflow-wrap:anywhere}
+.cg-opening .opening-panel progress {
+  display:block; width:100%; margin:22px 0 10px; height:6px; border:0; border-radius:2px;
+  overflow:hidden; appearance:none; accent-color:var(--ff-blue); background:var(--ff-head);
 }
-.cg-opening progress::-webkit-progress-bar {background:transparent}
-.cg-opening progress::-webkit-progress-value {background:var(--ff-blue)}
-.cg-opening progress::-moz-progress-bar {background:var(--ff-blue)}
-.cg-opening .ncf-opening progress:indeterminate {
-  background:repeating-linear-gradient(115deg,var(--ff-active) 0 5px,var(--ff-hair) 5px 7px);
+.cg-opening .opening-panel progress:indeterminate {
+  background:repeating-linear-gradient(115deg,var(--ff-active) 0 6px,var(--ff-hair) 6px 8px);
 }
+.cg-opening .opening-panel progress::-webkit-progress-bar {background:transparent}
+.cg-opening .opening-panel progress::-webkit-progress-value {background:var(--ff-blue)}
+.cg-opening .opening-panel progress::-moz-progress-bar {background:var(--ff-blue)}
+.cg-opening .opening-summary, .cg-opening .opening-current {
+  display:flex; align-items:baseline; justify-content:space-between; gap:10px; color:var(--ff-muted);
+}
+.cg-opening .opening-summary b {font-weight:600; color:var(--ff-accent)}
+.cg-opening .opening-content {margin-top:30px; display:flex; justify-content:center}
+.cg-opening .opening-content:has(> :nth-child(2)) {
+  display:grid; grid-template-columns:minmax(0,1.57fr) minmax(0,1fr); gap:38px;
+}
+.opening-plate {width:min(100%,510px); min-width:0}
+.opening-wells {
+  display:grid; grid-template-columns:repeat(13,minmax(0,1fr)); grid-auto-rows:32px;
+  justify-items:center; align-items:center; font-size:13px; color:var(--ff-muted);
+}
+.opening-plate i {
+  width:21px; height:21px; border-radius:50%; display:block;
+  border:1px solid var(--ff-hair); background:var(--ff-head);
+}
+.opening-plate i[data-state=ready] {background:var(--ff-fill); border-color:var(--ff-fill)}
+.opening-plate i[data-state=current] {background:var(--ff-active); border:2px solid var(--ff-blue); position:relative}
+.opening-plate i[data-state=current]::after {content:""; position:absolute; inset:22%; border-radius:50%; background:var(--ff-blue)}
+.opening-plate i[data-state=empty] {border-style:dashed; background:none}
+.opening-legend, .opening-legend span {display:flex; align-items:center; justify-content:center}
+.opening-legend {flex-wrap:wrap; gap:5px 22px; margin-top:16px; font-size:12.5px; color:var(--ff-muted)}
+.opening-legend i {width:11px; height:11px; margin-right:6px}
+.opening-queue {width:min(100%,610px); table-layout:fixed; border-collapse:collapse; text-align:left}
+.opening-queue th, .opening-queue td {
+  border-bottom:1px solid var(--ff-divider); height:32px; padding:0 10px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.opening-queue th {font-size:12.5px; font-weight:600; color:var(--ff-muted); background:var(--ff-chrome)}
+.opening-queue td {font:14px/1.4 var(--ff-font); color:var(--ff-ink)}
+.opening-queue th:first-child {width:14%}
+.opening-queue th:nth-child(3) {width:24%}
+.opening-queue :is(th,td):nth-child(3) {text-align:right}
+.opening-queue th:last-child {width:106px}
+.opening-queue td:last-child {font-size:13px}
+.opening-queue td:last-child svg {vertical-align:middle; margin-right:5px}
+.opening-queue tr[data-state=queued] td, .opening-queue td:first-child, .opening-queue td:last-child {color:var(--ff-muted)}
+.opening-queue tr[data-state=current] td {background:var(--ff-active); color:var(--ff-accent); font-weight:600}
+.opening-queue tr[data-state=current] td:first-child {box-shadow:inset 2px 0 var(--ff-blue)}
 .cg-opening .full-transfer figure {
-  display:flex; gap:15px; align-items:center; margin:0 0 12px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  margin:0; min-width:0; width:100%; max-width:330px; gap:12px;
 }
-/* Anchor the progress track while real previews arrive and long stage names wrap. */
-@media (min-height:420px) {
-  .cg-opening .full-transfer {position:relative}
-  .cg-opening .full-transfer figure {
-    position:absolute; bottom:100%; left:0; width:100%; justify-content:center;
-    padding-bottom:6px;
-  }
-  .cg-opening .opening-actions {min-height:32px}
+.cg-opening .full-transfer figure:not(:first-child) {padding-left:36px; border-left:1px solid var(--ff-divider)}
+.cg-opening .opening-current {width:100%; font-size:13px}
+.opening-current strong,.opening-phase strong {
+  min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  color:var(--ff-ink); font-size:14px; font-weight:600;
 }
-@media (min-height:420px) and (max-width:620px) {
-  .cg-opening .opening-actions {min-height:102px}
-  .cg-opening .full-transfer figure {padding-bottom:16px}
+.opening-current span {flex:none}
+.cg-opening .opening-axes {
+  display:grid; grid-template-columns:20px minmax(0,1fr); align-items:center;
+  width:min(100%,248px); row-gap:5px; text-align:center; font-size:12px;
 }
-.cg-opening .ncf-opening > button.button {align-self:start}
+.cg-opening .opening-axes span {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cg-opening .opening-axes span:first-child {writing-mode:vertical-rl; transform:rotate(180deg); max-height:150px}
+.cg-opening .opening-axes span:last-child {grid-column:2}
 .cg-opening .full-transfer canvas {
-  display:block; width:clamp(72px,22dvh,190px); height:auto; margin:0;
-  color:var(--ff-accent); border:1px solid var(--ff-hair); background:var(--ff-paper);
+  grid-area:auto; display:block; width:100%; height:auto; margin:0;
+  color:var(--ff-accent); background:var(--ff-paper); border:1px solid var(--ff-edge);
 }
-.cg-opening .full-transfer figcaption {
-  display:grid; gap:3px; min-width:0; color:var(--ff-muted); font-size:12px;
+.cg-opening .full-transfer figcaption {color:var(--ff-muted); font-size:12.5px; text-align:center}
+.cg-opening .opening-phase {
+  display:flex; align-items:center; gap:7px; color:var(--ff-muted); font-size:13px;
+  border-top:1px solid var(--ff-divider); margin-top:24px; padding-top:14px;
 }
-.cg-opening .full-transfer figcaption span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
-.cg-opening .full-transfer figcaption b {font-weight:600; color:var(--ff-accent)}
-@media (max-width:620px) {
-  .cg-opening .opening-actions {align-items:start}
-  .cg-opening .opening-details {display:grid; grid-template-columns:minmax(0,1fr)}
-  .cg-opening .opening-details strong {max-width:100%}
-  .cg-opening .opening-summary {gap:3px}
-  .cg-opening .full-transfer figure {gap:10px; margin:0}
-  .cg-opening .full-transfer canvas {width:min(29vw,120px)}
+.cg-opening .opening-phase :is(svg, span) {flex:none}
+.cg-opening .ff-transfer-amount {white-space:nowrap}
+@media (max-width:840px) {
+  .cg-opening .opening-content:has(> :nth-child(2)) {gap:18px}
+  .cg-opening .full-transfer figure:not(:first-child) {padding-left:18px}
+  .opening-wells {grid-auto-rows:29px}
+  .opening-wells i {width:17px; height:17px}
+  .opening-legend {column-gap:12px; font-size:12px}
+  .opening-queue :is(th,td) {padding-inline:5px; font-size:13px}
+  .opening-queue th:last-child {width:89px}
 }
-@media (max-height:350px) {
-  .cg-opening .ncf-opening {padding-block:8px}
-  .cg-opening .full-transfer {gap:6px}
-  .cg-opening .full-transfer canvas {width:60px}
-  .cg-opening .full-transfer figure {margin:0}
-  .cg-opening .full-transfer figcaption {gap:0}
-}
-@media (pointer:coarse) {
-  .cg-opening .ncf-opening button {min-height:34px}
+@media (max-width:700px) {
+  .cg-opening .opening-center, .cg-opening .opening-center:has(.full-transfer[data-batch]) {padding:24px 16px}
+  .cg-opening .opening-title {gap:10px}
+  .cg-opening h1 {font-size:20px}
+  .cg-opening .opening-panel progress {margin:16px 0 8px}
+  .cg-opening .opening-summary, .cg-opening .opening-title span {font-size:13px}
+  .cg-opening .opening-content, .cg-opening .opening-content:has(> :nth-child(2)) {display:contents}
+  .cg-opening .full-transfer {display:flex; flex-direction:column}
+  .cg-opening .full-transfer progress {flex:none}
+  .cg-opening .opening-plate, .cg-opening .opening-queue {align-self:center; margin-top:16px}
+  .opening-wells {grid-auto-rows:25px; font-size:12px}
+  .opening-wells i {width:15px; height:15px}
+  .opening-queue :is(th,td) {height:26px}
+  .cg-opening .opening-phase {flex-wrap:wrap; margin-top:14px; padding-top:10px; font-size:12px}
+  .opening-phase strong {max-width:calc(100% - 25px); font-size:13px}
+  .cg-opening .full-transfer figure, .cg-opening .full-transfer figure:not(:first-child) {
+    align-self:center; padding:0; margin-top:18px; border:none; gap:8px; order:1;
+  }
+  .cg-opening .opening-axes {max-width:200px}
 }

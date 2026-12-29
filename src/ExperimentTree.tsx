@@ -30,7 +30,7 @@ import {
   ChartSpline, Ellipsis, FileInput, FileClock, Link2, Link2Off, CircleDashed,
   FileChartColumn, FileText, Grid2X2, SlidersHorizontal,
   Folder, FolderPlus, TestTube, TestTubes,
-  Layers3,
+  Layers3, Combine,
   Square,
   Eye,
   EyeOff,
@@ -46,6 +46,7 @@ import {treeExpansion} from './tree-operations';
 import {fileScope, type ScopeTools} from './scope-tree';
 
 type LinkCounts = {linked:number; total:number};
+const plotBranch = (sample:string, plot:string) => "plot:"+JSON.stringify([sample,plot]);
 // Compute eligibility once and roll up counts to each ancestor. A control
 // specimen reports its own published links in the enclosing scope.
 function compensationCounts(workspace:Workspace) {
@@ -222,13 +223,27 @@ export default function ExperimentTree({
   };
   const [selection, setSelection] = useState<TreeSelection & {report?:boolean;analysis?:boolean}>({kind:'root'});
   const [organizing,setOrganizing]=useState(false);
-  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   const hierarchy=workspace.experiment_hierarchy;
+  const [expanded,setExpanded]=useState<Record<string,boolean>>(()=>{
+    const initial:Record<string,boolean>={};
+    // For large imports, show the active path and keep sibling specimens
+    // within reach. Never re-fold a branch the user subsequently opened.
+    if (studio && raw && workspace.active_id && workspace.samples.length >= 5) {
+      for (const node of hierarchy?.nodes ?? []) {
+        if (node.kind==="specimen" && node.sample_ids.length && !node.sample_ids.includes(workspace.active_id))
+          initial["node:"+node.id]=false;
+      }
+    }
+    return initial;
+  });
   const pending = useMemo(() => pendingBranches(blank?.rows ?? [], hierarchy), [blank?.rows, hierarchy]);
   const expand=(target:TreeSelection,ids:string[],open:boolean)=>{
     const patch=treeExpansion(workspace,target,ids,open);
     if(open)patch.file=true;
-    for(const id of ids)patch["analysis:"+id]=open;
+    for(const id of ids) {
+      patch["analysis:"+id]=open;
+      for (const plot of sampleById.get(id)?.plots ?? []) patch[plotBranch(id,plot.id)]=open;
+    }
     for (const [parent, groups] of pending.virtual) {
       if (target.kind === "root" || (parent && ("node:" + parent) in patch))
         for (const name of groups.keys()) patch[pendingKey(parent, name)] = open;
@@ -420,6 +435,10 @@ export default function ExperimentTree({
   };
   const sampleAnalysis=(s:Sample)=>{
     const analysisOpen=expanded['analysis:'+s.id]??!studio;
+    const logical = s.gates.filter(isLogicalGate);
+    const logicalKey = 'logical:'+s.id;
+    const logicalProps = commands.props({kind:"other",id:logicalKey,sample:s,logical:true});
+    const addLogical = t('logic.createFor',{name:s.name});
     return <div className="tree-children sample-children">
                   <div className="sample-processing" data-advanced={!s.ordinary_control && !s.ordinary_source &&
                     !s.compensation_control && !s.compensation_source_id && !spectralOutputsInactive(s.compensation_state) || undefined}>
@@ -488,8 +507,17 @@ export default function ExperimentTree({
                     </button>
                   </summary>
                   <div className="tree-children">
-                  {s.plots?.map((plot) => (
-                    <div className="experiment-plot-node" key={plot.id}>
+                  {s.plots?.map((plot) => {
+                    const gates = s.gates?.filter(g => g.owner_plot_id === plot.id);
+                    const key = plotBranch(s.id,plot.id);
+                    const showGates = expanded[key] ?? true;
+                    return <div className="experiment-plot-node" key={plot.id}>
+                      {!!gates?.length && <button type="button" className="tree-plot-fold"
+                        aria-expanded={showGates}
+                        aria-label={(showGates ? (zh?"收起门":"Collapse gates") : (zh?"展开门":"Expand gates"))+" · "+plot.name}
+                        onClick={event=>toggle(event,key)}>
+                        <TreeFold open={showGates}/>
+                      </button>}
                       <button
                         disabled={busy}
                         title={
@@ -520,13 +548,15 @@ export default function ExperimentTree({
                         <small>{fitLabel?.(s.id,plot.id)??t(`plots.kind.${plot.kind}`)}</small>
                       </button>
                       {commands.plotEditor(s,plot)}
-                      <div className="tree-children">{s.gates
-                        ?.filter((g) => g.owner_plot_id === plot.id)
-                        .map((g) => gateRow(s, g))}</div>
-                    </div>
-                  ))}
+                      {!!gates?.length && showGates &&
+                        <div className="tree-children">{gates.map(g=>gateRow(s,g))}</div>}
+                    </div>;
+                  })}
                   {fits.some(r=>r.input.sample_id===s.id)&&<details className="legacy-gates fit-nodes" open={expanded['fits:'+s.id]??true}>
-                    <summary onClick={event=>toggle(event,'fits:'+s.id)}>{locale==="zh-CN"?"拟合结果":"Fit results"}</summary>
+                    <summary onClick={event=>toggle(event,'fits:'+s.id)}>
+                      <TreeFold open={expanded['fits:'+s.id]??true}/>{locale==="zh-CN"?"拟合结果":"Fit results"}
+                    </summary>
+                    <div className="tree-children">
                     {fits.filter(r=>r.input.sample_id===s.id).map(r=><button key={r.id} disabled={busy}
                       draggable={!busy} onDragStart={e=>{
                         e.stopPropagation();
@@ -535,24 +565,30 @@ export default function ExperimentTree({
                       }}
                       data-issue={r.status!=="ok"} title={[r.name,r.channel,r.population].join(" · ")} onClick={()=>onFit?.(r.id)}>
                       <ChartSpline size={13}/>{r.name} · {r.channel}{r.status==="ok"?"":" ⚠"}</button>)}
+                    </div>
                   </details>}
-                  <details className="legacy-gates logical-gates" open={expanded['logical:'+s.id]??true}>
-                    <summary {...commands.props({kind:"other",id:"logical:"+s.id,sample:s,logical:true})}
+                  {logical.length ? <details className="legacy-gates logical-gates" open={expanded[logicalKey]??true}>
+                    <summary {...logicalProps}
                       data-logical-group={s.id} aria-haspopup="menu"
-                      onClick={event=>toggle(event,'logical:'+s.id)}>
-                      {t('logic.folder')}
-                      <button className="icon-button" disabled={busy||!s.gates.length}
-                        aria-label={t('logic.createFor',{name:s.name})}
+                      onClick={event=>toggle(event,logicalKey)}>
+                      <TreeFold open={expanded[logicalKey]??true}/><Combine size={14}/>{t('logic.folder')}
+                      <button className="icon-button" disabled={busy} aria-label={addLogical}
                         onClick={event=>{event.preventDefault();onLogicalGate(s);}}><Plus size={12}/></button>
                     </summary>
-                    {s.gates?.filter(isLogicalGate).map(g=>gateRow(s,g))}
-                  </details>
+                    <div className="tree-children">{logical.map(g=>gateRow(s,g))}</div>
+                  </details> : <button type="button" {...logicalProps} className="tree-create-logic"
+                      data-logical-group={s.id} disabled={busy||!s.gates.length}
+                      title={addLogical} aria-label={addLogical} onClick={()=>onLogicalGate(s)}>
+                    <Combine size={14}/>{t('logic.folder')}<Plus size={12}/>
+                  </button>}
                   {s.gates?.some((g) => !g.owner_plot_id&&!isLogicalGate(g)) && (
                     <details className="legacy-gates" open={expanded['legacy:'+s.id]??true}>
-                      <summary onClick={event=>toggle(event,'legacy:'+s.id)}>{t("plots.legacyGates")}</summary>
-                      {s.gates
+                      <summary onClick={event=>toggle(event,'legacy:'+s.id)}>
+                        <TreeFold open={expanded['legacy:'+s.id]??true}/>{t("plots.legacyGates")}
+                      </summary>
+                      <div className="tree-children">{s.gates
                         .filter((g) => !g.owner_plot_id&&!isLogicalGate(g))
-                        .map((g) => gateRow(s, g))}
+                        .map((g) => gateRow(s, g))}</div>
                     </details>
                   )}
                   </div>
@@ -568,6 +604,8 @@ export default function ExperimentTree({
     const name=record?.name ?? s.name;
     const open=expanded['sample:'+s.id]??defaultExpanded(s.id);
     const position = platePosition(s.location,plateInfo);
+    const location = (hosted || position) && s.location
+      ? (record?.sd ? s.location.well : position?.short ?? locationName(s)) : undefined;
     const manual = manualRows(s);
     const drag=commands.dragProps(s);
     const title = [record?.sd && "SD "+record.sd, position?.full ?? (s.location && locationName(s)), name,
@@ -609,10 +647,8 @@ export default function ExperimentTree({
                     {mergedIds?.has(s.id)
                       ? <GitMerge size={13} role="img" aria-label={locale==="zh-CN"?"合并样本":"Merged sample"} data-merged-sample={s.id} />
                       : <TestTube size={14} aria-hidden/>}
-                    <span data-manual-compensation={manual.length>0||undefined} title={title}>
-                      {record?.sd && <b className="sample-sd">SD {record.sd} · </b>}
-                      {(hosted||position)&&s.location&&<b className="tree-location">{record?.sd?s.location.well:position?.short ?? locationName(s)} · </b>}{name}
-                    </span>
+                    <span data-manual-compensation={manual.length>0||undefined} title={title}>{name}</span>
+                    {(location || record?.sd) && <span className="tree-location">{location || "SD "+record?.sd}</span>}
                   </summary>
                   {(!inventory || open) && sampleAnalysis(s)}
                 </details>
@@ -676,12 +712,14 @@ export default function ExperimentTree({
     const next=new Set(ancestors);next.add(node.id);
     const status = links?.counts.get(node.id);
     const number = node.kind === "specimen" ? numberLabels.get(ownerKey({specimen_id: node.id})) : undefined;
+    const nameNumber = /^(?:specimen|标本)\s*(\d+)$/i.exec(node.name)?.[1];
     const planned = node.kind === "specimen" && controlPlanIds?.includes(node.id);
     const control = node.control?.kind === "ordinary" && links?.byId.get(node.control.source_id);
     const aggregate = node.control?.kind==="ordinary_specimen"?node.control.specimen_id:undefined;
     const aggregateState = aggregate ? workspace.ordinary_specimens?.find(g=>g.id===aggregate) : undefined;
     const aggregateBadge=aggregate && status ? linkBadge(status,zh) : undefined;
     const manual = control ? manualRows(control).length>0 : aggregateState?.donors.some(d=>d.manual);
+    const count = node.sample_ids.filter(id=>acquisitions ? acquisitions.samples.has(id) : sampleById.has(id)).length;
     const open=acquisitions?.filtering || (expanded['node:'+node.id]??true);
     return <details key={node.id} data-tree-group={node.id} open={open} className={`experiment-group experiment-${node.kind}`}>
       <summary {...commands.props({kind:"node",id:node.id})} {...commands.specimenDrag(node)}
@@ -700,7 +738,9 @@ export default function ExperimentTree({
           } else toggle(event,'node:'+node.id);
         }}>
        <TreeFold open={open}/>{node.kind==="specimen"?<TestTubes size={14}/>:<Folder size={14}/>}
-       <span data-manual-compensation={manual||undefined} title={node.name+(manual?(zh?" · 手动补偿":" · Manual compensation"):"")}>{numberPrefix(number)}{node.name}</span>
+       <span data-manual-compensation={manual||undefined} title={node.name+(manual?(zh?" · 手动补偿":" · Manual compensation"):"")}>
+         {number!==nameNumber && numberPrefix(number)}{node.name}
+       </span>
        {status && linkBadge(status,zh).icon}{planned && <small>{zh ? "自动补偿" : "Auto comp."}</small>}
        {node.kind==="specimen" && !node.control && onImport && <button className="tree-add" type="button"
          aria-label={(zh?"导入 FCS 文件至 ":"Import FCS files into ")+node.name}
@@ -708,6 +748,7 @@ export default function ExperimentTree({
            event.stopPropagation();event.preventDefault();
            onImport({kind:"specimen",id:node.id,folder:false});
          }}><FileInput size={13}/></button>}
+       {node.kind==="specimen" && <small className="tree-count" title={zh?"样本数":"Samples"}>{count}</small>}
       </summary>
       <div className="tree-children">
       {node.kind==="specimen"&&scopeRow(node.id,node.name)}

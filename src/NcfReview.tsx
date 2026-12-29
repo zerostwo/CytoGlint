@@ -196,7 +196,7 @@ export function NcfNavigator({
       <div className="tree-children file-children" hidden={!fileOpen&&!needle}>
       {views}
       {!results.length && <p>{zh?"无匹配样本":"No matching samples"}</p>}
-      {groups.map((group, i) => {
+      {groups.map(group => {
         const list = results.filter(s=>s.group===group);
         if(!list.length)return null;
         const visible = needle !== "" || !folded.has(group);
@@ -222,7 +222,8 @@ export function NcfNavigator({
               if(visible)next.add(group);else next.delete(group);
               setFolded(next);
             }}>
-            <TreeFold open={visible}/><TestTubes size={14}/><b>{i+1}: {group || (zh?"未分组":"Ungrouped")}</b>
+            <TreeFold open={visible}/><TestTubes size={14}/><b>{group || (zh?"未分组":"Ungrouped")}</b>
+            <small className="tree-count" title={zh?"样本数":"Samples"}>{list.length}</small>
           </button>
           {visible && <div className="tree-children">{list.map(s=>{
             const active = s.id===tube.id;
@@ -255,7 +256,8 @@ export function NcfNavigator({
                     : (zh?" · F2 或右键重命名":" · F2 or right-click to rename"))}>
                 {active?<TreeFold open={expanded}/>:<i className="tree-fold" aria-hidden/>}
                 <TestTube size={14}/>
-                <b><span className="sample-sd">SD {s.id} · {s.well} · </span>{sampleName(s)}</b>
+                <b>{sampleName(s)}</b>
+                <span className="tree-location">{s.well || "SD "+s.id}</span>
                 {hot.includes(s.id)&&<Check size={12}/>}
               </button>
               {active&&expanded&&<div className="ncf-analysis">{children}</div>}

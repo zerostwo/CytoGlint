@@ -105,6 +105,103 @@ dialog:is(.lf-dialog,.file-audit) input::placeholder { color: var(--ff-muted); o
 .ff-library .ff-versions article > div > p { margin: 2px 0; }
 .ff-library .ff-versions article details[open] { background: var(--ff-chrome); padding: 4px; }
 
+/* Keep Files controls on one row when space permits. Cloud instructions
+   and the other library views have their own layouts. */
+.ff-library-host .ff-library .space-header .space-tools button:not(.primary),
+.ff-library-host .ff-library .ff-tube-search .open-source-ncf:not(.primary) {
+  background: var(--ff-paper);
+  border-color: var(--ff-hair);
+  border-radius: 4px;
+}
+.ff-library .open-source-ncf:not(.primary) .ff-start-id { border-color: var(--ff-divider); }
+.ff-library-host .ff-library .space-content .ff-search input {
+  border-color: var(--ff-hair);
+  border-radius: 4px;
+}
+.ff-library-host .ff-library .space-content .ff-search svg,
+.ff-library-host .ff-library .space-actions svg { color: var(--ff-muted); }
+.ff-library-host .ff-library .space-actions .space-remove svg { color: inherit; }
+.ff-library-host .ff-library .space-content .ff-tube-search {
+  padding: 5px 12px;
+  border: 0;
+  background: var(--ff-chrome);
+  justify-content: flex-start;
+  font-size: 13px;
+}
+.ff-library .space-content .ff-tube-search h2 {
+  min-width: 0;
+  max-width: min(44%, 34em);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.ff-library .space-content .ff-tube-search h3 {
+  color: var(--ff-muted);
+  font-weight: 400;
+  padding-left: 9px;
+  border-left: 1px solid var(--ff-divider);
+}
+.ff-library .space-content .ff-tube-search .ff-search { width: min(216px,100%); }
+.ff-library .space-content .ff-tube-search .space-close { padding: 0 3px; }
+.ff-library-host .ff-library .space-content .ff-detail .ff-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 1px 12px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--ff-divider);
+  font-size: 12px;
+  color: var(--ff-muted);
+}
+.ff-library .space-content .ff-info svg { color: inherit; margin-top: 1px; }
+.ff-library-host .ff-library .space-content .ff-table-scroll th {
+  border-right: 0;
+  background: var(--ff-chrome);
+  border-color: var(--ff-divider);
+  color: var(--ff-muted);
+}
+.ff-library-host .ff-library .space-content .ff-tube:not([aria-selected=true]) {
+  background: var(--ff-paper);
+}
+.ff-library .space-content .ff-tube:not([aria-selected=true]) strong { font-weight: 400; }
+.ff-library-host .ff-library .space-content .ff-tube[aria-selected=true] {
+  box-shadow: inset 2px 0 var(--ff-blue);
+}
+.ff-library .space-content .ff-tube[aria-selected=true] strong,
+.ff-library .space-content .ff-row-actions button:not(.primary) { color: var(--ff-accent); }
+@container (min-width: 840px) {
+  .ff-library .space-content .ff-table-scroll td { font-size: 13px; }
+  .ff-library .space-content .ff-table-scroll :is(th,td):first-child { padding-left: 18px; }
+  .ff-library .space-content .ff-table-scroll :is(th,td):last-child { padding-right: 12px; }
+  .ff-library .space-content .ff-table-scroll .number { padding-right: 24px; }
+}
+@media (min-width: 941px) {
+  .ff-library .space-progress .resume-progress b { display: none; }
+  .ff-library .space-progress .resume-progress span { font-size: 12px; }
+}
+@media (max-width: 980px) {
+  .ff-library-host .ff-library .space-content .ff-tube-search { gap: 5px; }
+  .ff-library .space-content .ff-tube-search .ff-search { flex: 1 1 172px; }
+  .ff-library .space-content .ff-tube-search .space-close { margin-left: auto; }
+}
+@media (max-width: 880px) {
+  .ff-library-host .ff-library .space-content .ff-tube-search { padding: 5px; font-size: 12px; }
+  .ff-library .space-content .ff-tube-search .space-close { order: -1; margin-left: 0; }
+  .ff-library .space-content .ff-tube-search h3 { flex: 1 0 48%; }
+  .ff-library .space-content .ff-tube-search .space-close svg { display: inline; }
+  .ff-library-host .ff-library .space-content .ff-detail .ff-info { padding-inline: 6px; }
+  .ff-library .space-content article.ff-detail { max-height: 62%; }
+}
+
+@media (min-width: 511px) and (max-width: 880px) {
+  .ff-library .space-content .ff-tube-search h2 { max-width: 32%; }
+  .ff-library .space-content .ff-tube-search h3 { flex-basis: 60%; }
+}
+@media (max-width: 510px) {
+  .ff-library .space-content .ff-tube-search .ff-search { flex-basis: 100%; }
+}
+
 /* Local folder and audit windows render under body, outside the library. */
 dialog.lf-dialog,
 dialog.ff-preferences:is(.file-audit,.fa-picker) {

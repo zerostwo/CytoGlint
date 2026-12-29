@@ -150,6 +150,7 @@ import {experimentPlan,type NcfExperiment} from "./ncf-experiment";
 import {rawInventory,adjacentRecord,recordName,remainingRecords} from "./raw-inventory";
 
 import {OpeningScreen,SampleTransfer,type Transfer} from "./SampleTransfer";
+import {openingLayout} from "./sample-load";
 import {QuickMotion} from "./quick-motion";
 import {useQuickPreview} from "./use-quick-preview";
 import PlotMenu, {gateForCopy,pasteGate,signature,type GateCopy} from './PlotMenu';
@@ -3001,11 +3002,13 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const openExperiment=(source:NcfExperiment)=>void run(async()=>{
     const {file}=source;
     const plan=experimentPlan(source,zh);
+    const layout=openingLayout(plan.records);
     const cancel=new AbortController();
     const batchJob=(index:number):Transfer=>{
-      const {row}=plan.records[index];
+      const {row,analysis}=plan.records[index];
       return {cancel,name:row.name||"SD "+row.id,
-        batch:{prepared:index,total:plan.records.length,staged:true},
+        well:layout.wells ? analysis?.well : undefined,
+        batch:{prepared:index,total:plan.records.length,staged:true,layout},
         axes:row.channels?.slice(0,2)??[],events:row.events,state:{received:0,size:0}};
     };
     const first=batchJob(0);
@@ -3251,7 +3254,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   if(copyLoading)return <OpeningScreen status={zh?"正在新建实验…":"Creating experiment…"}/>;
   if(!workspace && !wellConfirmation.dialog && (experimentSession || (ncf?.library && tube))){
     const name=experimentSession?.file.path ?? ncf?.name;
-    if(transfer)return <OpeningScreen name={name}><SampleTransfer full job={transfer}/></OpeningScreen>;
+    if(transfer)return <OpeningScreen name={name} job={transfer}/>;
     if(busy)return <OpeningScreen name={name} status={zh?"正在准备实验…":"Preparing experiment…"}/>;
     return <OpeningScreen name={name} status={error || (zh?"载入已取消":"Sample load cancelled")}
       retry={()=>experimentSession ? openExperiment(experimentSession) : tube && moveWell(tube)}>

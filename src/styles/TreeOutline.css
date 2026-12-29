@@ -1,28 +1,43 @@
-/* Each branch draws its own elbow. A folded branch occupies one row and
-   the final sibling stops the vertical guide at its own centre. */
+/* Keep the trunk in the gutter, directly below the parent's fold control.
+   A sibling owns the trunk beside its entire subtree, even when folded. */
 #experiment-manager .experiment-tree.tree-outline {
   --tree-row:var(--cg-row,24px);
   --indent:16px;
-  --guide:color-mix(in srgb,var(--ff-muted,#607088) 70%,transparent);
-  --dots:repeating-linear-gradient(to right,var(--guide) 0 1px,transparent 1px 3px);
-  --stem:repeating-linear-gradient(to bottom,var(--guide) 0 1px,transparent 1px 3px);
-  padding:0 4px 6px;
+  --guide:color-mix(in srgb,var(--ff-muted,#546478) 48%,var(--ff-paper,#fff));
+  --stem:linear-gradient(var(--guide) 0 0);
+  --mid:calc(var(--tree-row) / 2);
+  --trunk:calc(8px - var(--indent));
+  padding:2px 6px 6px;
   font-variant-numeric:tabular-nums;
 
-  & .tree-children {margin-inline-start:var(--indent)}
+  & .tree-children {position:relative; margin-inline-start:var(--indent)}
+  & .tree-children:not(:empty)::before {
+    content:""; pointer-events:none; position:absolute;
+    left:var(--trunk); bottom:100%; height:calc(var(--mid) - 5px);
+    border-left:1px solid var(--guide);
+  }
   & :is(.tree-children > *,.tree-views nav > button) {position:relative; min-width:0}
   & :is(.tree-children > *,.tree-views nav > button)::before {
     pointer-events:none; content:""; position:absolute; top:0; bottom:0;
-    left:calc(8px - var(--indent)); width:calc(var(--indent) - 6px);
-    background:var(--dots) 0 calc(var(--tree-row) / 2) / 100% 1px no-repeat,
+    left:var(--trunk); width:calc(var(--indent) - 5px);
+    background:var(--stem) 0 var(--mid) / 100% 1px no-repeat,
                var(--stem) 0 0 / 1px 100% no-repeat;
   }
-  & .tree-children > :last-child::before {height:calc(var(--tree-row) / 2 + 1px)}
-  & .tree-children > :is(button,.experiment-models:not(:has(.tree-comp-handle)),.raw-row,.tree-blank-row,.experiment-plot-node)::before {
+  & .tree-children > :last-child::before {height:calc(var(--mid) + 1px)}
+  & .tree-children > :is(button,.experiment-models:not(:has(.tree-comp-handle)),
+    .raw-row,.tree-blank-row,.experiment-plot-node:not(:has(.tree-plot-fold)),
+    :has(> .ncf-tube:not([aria-expanded])))::before {
     width:calc(var(--indent) + 8px);
   }
-  & .tree-views::before {background:var(--stem) 0 0 / 1px 100% no-repeat}
-  & .tree-views nav > button::before {background:var(--dots) 0 50% / 100% 1px no-repeat}
+  /* The view folders are direct children of the file, not of a virtual
+     "views" folder. Their nav shares the file trunk. */
+  & .tree-views::before {display:none}
+  & .tree-views nav > .tree-children::after {
+    pointer-events:none; content:""; position:absolute; inset-block:0;
+    left:calc(var(--trunk) - var(--indent)); border-left:1px solid var(--guide);
+  }
+  & .tree-views:last-child nav > button:last-of-type::before {height:calc(var(--mid) + 1px)}
+  & .tree-views:last-child nav > .tree-children:last-child::after {display:none}
   & .tree-children > :is(.experiment-group,.experiment-sample,.experiment-plot-node,.legacy-gates),
   & :is(.experiment-models,.ncf-analysis) {
     padding:0; margin:0; border:0;
@@ -30,26 +45,38 @@
   & :is(.experiment-root,.experiment-group > summary,.experiment-sample > summary,
     .ncf-group-label,.ncf-tube,.raw-row button,.tree-views button,.experiment-models button,
     [data-tree-cytometer],[data-tree-report],[data-tree-scope],.analysis-node,.experiment-plot,.experiment-gate,
-    .legacy-gates summary) {
+    .legacy-gates summary,.tree-create-logic) {
     display:flex; align-items:center; gap:4px; box-sizing:border-box;
     min-height:var(--tree-row); height:var(--tree-row);
     padding:0 2px; border:0; border-radius:2px; color:inherit; font:inherit;
     min-width:0; white-space:nowrap; cursor:pointer;
   }
-  & .tree-file .experiment-root {font-weight:600}
+  & :is(.tree-file .experiment-root,.experiment-group > summary,.ncf-group-label) {font-weight:600}
+  & :is(.experiment-group > summary,.experiment-sample > summary,.ncf-group-label,.ncf-tube) {
+    padding-right:5px;
+  }
+  & .experiment-sample > summary > button.sample-expander {width:13px; min-width:13px}
+  & .tree-blank-row {border:0; margin:0; padding-left:15px; min-height:var(--tree-row)}
   & .ncf-current > .ncf-tube::before {content:none}
   & .experiment-root small {margin-left:auto}
   & :is(.experiment-root,.experiment-group > summary) > span:first-of-type {flex:1; min-width:0}
   & :is(.experiment-sample > summary,.ncf-tube,.ncf-group-label) > :is(span,b) {
     min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
   }
-  & .sample-sd, & .tree-location {color:var(--ff-muted,#546880); font-weight:400}
-  & :is(.sample-expander,.tree-add,.analysis-node button) {
+  & :is(.experiment-sample > summary,.ncf-tube) > span.tree-location,
+  & :is(.experiment-specimen > summary,.ncf-group-label) > small.tree-count {
+    margin-left:auto; flex:0 0 auto; max-width:36%; text-align:right;
+    font-size:12px; color:var(--ff-muted,#546478); font-weight:400;
+  }
+  & :is(.sample-expander,.tree-plot-fold,.tree-add,.analysis-node button) {
     min-height:0; width:16px; height:20px; border:0; padding:0; flex:none;
     background:none; color:var(--ff-muted,#546880);
   }
-  & .sample-expander {width:13px}
-  & :is(.sample-expander,.tree-add,.analysis-node button):hover {color:var(--ff-blue,#075bc8)}
+  & .experiment-plot-node > button.tree-plot-fold {
+    display:grid; place-items:center; position:absolute; left:0; top:0;
+    width:17px; height:var(--tree-row); cursor:pointer;
+  }
+  & :is(.sample-expander,.tree-plot-fold,.tree-add,.analysis-node button):hover {color:var(--ff-blue,#075bc8)}
   & :is(button,summary):focus-visible {outline:1px solid var(--ff-blue,#075bc8); outline-offset:-1px}
   & :is(summary,button) > :is(svg,.tree-fold) {flex:none; transform:none}
   & :is(.tree-fold, .sample-expander .tree-fold) {
@@ -75,22 +102,32 @@
   & .tree-views .tree-children button span {overflow:hidden; text-overflow:ellipsis}
   & .sample-processing {padding:2px 0; min-height:0; line-height:1.4}
   & :is([data-tree-scope],[data-tree-report],[data-tree-cytometer],.experiment-models button,
-    .experiment-plot,.experiment-gate,.tree-views [data-batch-reports],.raw-row button) {
+    .experiment-plot,.experiment-gate,.tree-create-logic,.tree-views [data-batch-reports],.raw-row button) {
     padding-inline-start:19px;
   }
   & .tree-matrix .tree-comp-handle {padding:0; width:16px}
   & .tree-matrix .tree-comp-handle + button {padding-inline-start:2px}
-  & .analysis-node {list-style:none}
-  & .analysis-node::-webkit-details-marker {display:none}
-  & .analysis-node > button {margin-left:auto}
-  & .legacy-gates summary {display:list-item; line-height:var(--tree-row)}
-  & .legacy-gates summary > button {float:right; height:var(--tree-row)}
+  & :is(.analysis-node,.legacy-gates summary) {list-style:none}
+  & :is(.analysis-node,.legacy-gates summary)::-webkit-details-marker {display:none}
+  & :is(.analysis-node,.legacy-gates summary) > button {margin-left:auto}
+  & button.tree-create-logic {width:100%; background:transparent; color:var(--ff-muted,#546478)}
+  & button.tree-create-logic:enabled:hover {background:var(--side-hover,#eef4fa)}
+  & button.tree-create-logic:disabled {cursor:default}
+  & .tree-create-logic > svg:last-child {margin-left:auto}
+  & .legacy-gates .tree-children > button {padding-left:19px}
   & .experiment-plot small {max-width:40%; overflow:hidden; text-overflow:ellipsis}
   & .sample-children :is(.experiment-models,.tree-matrix) {flex-wrap:nowrap}
 
   /* The parent remains a reachable drop target on very long specimens. */
   & :is(.experiment-specimen[open] > summary,.ncf-group-label[aria-expanded=true]) {
     position:sticky; top:0; z-index:1; background:var(--ff-paper,#fff);
+  }
+  /* Draw these joins on the sticky row itself so it never masks them. */
+  & :is(.experiment-specimen[open] > summary,.ncf-group-label[aria-expanded=true]):has(+ .tree-children:not(:empty))::after {
+    pointer-events:none; content:""; position:absolute;
+    left:var(--trunk); width:calc(var(--indent) + 1px); top:var(--mid); bottom:0;
+    background:var(--stem) 0 0 / calc(100% - 6px) 1px no-repeat,
+               var(--stem) 100% 100% / 1px calc(100% - 5px) no-repeat;
   }
   & :is(.experiment-specimen[open] > summary,.ncf-group-label,.raw-row button:enabled):hover {background:var(--side-hover,#eef4fa)}
   & :is(.experiment-sample > summary,.ncf-tube,.sample-children button,.sample-children summary) {scroll-margin-top:var(--tree-row)}
