@@ -199,6 +199,9 @@ struct Membership {
     // Optional sparse source indices in acquisition order. Reuse them for
     // child gates, plot ranks, counts and summaries in the same generation.
     rows: Vec<Option<Vec<usize>>>,
+    // Only the last preview's full-channel summary, bound to this exact
+    // membership generation. It is never part of the accepted query cache.
+    preview_statistics: std::cell::OnceCell<(String, Vec<Value>)>,
 }
 
 impl Membership {
@@ -206,6 +209,15 @@ impl Membership {
         let id = id?;
         let index = self.gates.iter().position(|g| g.id == id)?;
         self.rows.get(index)?.as_deref()
+    }
+
+    fn remember_preview(&self, sample: &Sample, view: &Value) {
+        if view["active_id"] != sample.id || self.sample != sample.id || self.gates != sample.gates {
+            return;
+        }
+        if let (Some(scope), Some(rows)) = (statistics_scope(sample), view["statistics"].as_array()) {
+            self.preview_statistics.get_or_init(|| (scope.to_owned(), rows.clone()));
+        }
     }
 }
 
@@ -215,7 +227,11 @@ fn stable_membership<'a>(before: &[Gate], after: &'a [Gate]) -> Result<HashSet<&
     let mut stable = HashSet::new();
     for i in gate_order(after)? {
         let g = &after[i];
-        if before.get(i) == Some(g)
+        // Renaming changes labels and permissions in the fresh summaries,
+        // but neither the membership rule nor its dependencies.
+        if before.get(i).is_some_and(|old| {
+            old.id == g.id && old.parent_id == g.parent_id && old.definition == g.definition
+        })
             && g.parent_id.as_deref().is_none_or(|id| stable.contains(id))
             && g.logic().is_none_or(|logic| logic.operands().all(|id| stable.contains(id)))
         {
@@ -339,6 +355,11 @@ fn evaluate_membership(
     mut cache: Option<(&str, &mut GateAxes)>,
 ) -> Result<std::rc::Rc<Membership>, String> {
     data.validate()?;
+    if let Some((sample, axes)) = cache.as_ref() {
+        if let Some(cached) = axes.1.as_ref().filter(|m| m.sample == *sample && m.gates == gates) {
+            return Ok(cached.clone());
+        }
+    }
     let events = data.events();
     let retain = cache.is_some() && events.saturating_mul(gates.len()) <= 32 * 1024 * 1024;
     // At most 4 MiB of additional row indices on wasm32. For dense gates
@@ -536,6 +557,7 @@ fn evaluate_membership(
         gates: if retain { gates.to_vec() } else { Vec::new() },
         masks,
         rows,
+        preview_statistics: Default::default(),
     });
     if let Some((_, axes)) = cache.filter(|_| retain) {
         axes.1 = Some(current.clone());
@@ -2571,6 +2593,11 @@ impl Session {
             // even on an error. Never log an edit or advance the accepted view.
             let old = std::mem::replace(&mut self.samples[index].gates, gates);
             let result = self.view_with_previous(previous);
+            if let (Some(view), Ok(output)) = (previous, &result) {
+                if let Some(membership) = &view.axes.borrow().1 {
+                    membership.remember_preview(&self.samples[index], output);
+                }
+            }
             self.samples[index].gates = old;
             return result;
         }
@@ -2733,6 +2760,11 @@ impl Session {
                     }))
                 {
                     statistics = cached.rows.clone();
+                } else if let Some((_, rows)) = masks.as_ref()
+                    .and_then(|m| m.preview_statistics.get())
+                    .filter(|(scope, _)| Some(scope.as_str()) == selected)
+                {
+                    statistics = rows.clone();
                 } else {
                     if selected.is_some() && masks.is_none() {
                         masks = Some(compute_masks()?);

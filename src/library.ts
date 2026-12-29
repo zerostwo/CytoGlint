@@ -212,7 +212,7 @@ export async function readTube(
   const bytes = await receiveSample(res, length, 4 * (sample.channels?.length ?? 0), state => {
     job.state = state;
     job.notify?.(state);
-  }, sample.id === "fcs" ? snapshotSha : undefined).catch(error => {
+  }, sample.id === "fcs" ? snapshotSha : undefined, job.cancel.signal).catch(error => {
     if (job.cancel.signal.aborted) throw error;
     if (sample.id !== "fcs") {
       if (error instanceof Error && error.message === "Incomplete sample transfer")

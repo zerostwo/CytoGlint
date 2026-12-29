@@ -96,6 +96,87 @@ fn ncf_branch_range(low: f64) -> Shape {
 }
 
 #[test]
+fn preview_statistics_follow_the_exact_gate_tree_without_advancing_the_accepted_view() {
+    let mut s = ncf_branch_fixture();
+    let original = s.view().unwrap();
+    let project = s.export_project().unwrap();
+    let mut cache = PreviousView::capture(&s, &original, None).unwrap();
+    cache.deltas = true;
+    let payload = json!({"id":"parent", "shape":ncf_polygon(11.5)});
+    let preview = s.dispatch_gate("preview_gate", payload.clone(), Some(&cache)).unwrap();
+    assert_eq!(s.export_project().unwrap(), project);
+    assert_eq!(s.view().unwrap(), original);
+    let query = json!({"sample_id":s.samples[0].id,"gate_id":"both"});
+    assert_eq!(cache.dispatch(&mut s, "population_statistics", query).unwrap()["statistics"],
+        original["statistics"]);
+    let generation = cache.axes.borrow().1.clone().unwrap();
+    let (scope, rows) = generation.preview_statistics.get().unwrap();
+    assert_eq!(scope, "both");
+    assert_eq!(rows, preview["statistics"].as_array().unwrap());
+    assert_ne!(preview["statistics"], original["statistics"]);
+    let accepted = cache.dispatch(&mut s, "set_gate", payload).unwrap();
+    assert!(std::rc::Rc::ptr_eq(&generation, cache.axes.borrow().1.as_ref().unwrap()));
+    assert_eq!(generation.masks, s.samples[0].masks().unwrap());
+    assert_eq!(accepted["statistics"], preview["statistics"]);
+    assert_eq!(accepted["statistics"], s.view().unwrap()["statistics"]);
+    assert_ne!(accepted["edit_history"], original["edit_history"]);
+    cache = PreviousView::capture(&s, &accepted, Some(cache)).unwrap();
+    let undo = cache.dispatch(&mut s, "undo_edit", json!({})).unwrap();
+    assert!(cache.axes.borrow().1.is_none());
+    assert_eq!(undo["statistics"], original["statistics"]);
+    cache = PreviousView::capture(&s, &undo, Some(cache)).unwrap();
+    let redo = cache.dispatch(&mut s, "redo_edit", json!({})).unwrap();
+    assert_eq!(redo["statistics"], accepted["statistics"]);
+}
+
+#[test]
+fn same_size_different_members_cannot_inherit_preview_statistics() {
+    let mut s = ncf_branch_fixture();
+    let mut cache = PreviousView::capture(&s, &s.view().unwrap(), None).unwrap();
+    let payload = |lo: f64, hi: f64| {
+        let (a, b) = (lo.asinh(), hi.asinh());
+        json!({"id":"parent", "shape":Shape::Polygon {
+            vertices:vec![[a, 7.],[b, 7.],[b, 9.],[a, 9.]]
+        }})
+    };
+    let preview = s.dispatch_gate("preview_gate", payload(2.5, 9.5), Some(&cache)).unwrap();
+    let accepted = cache.dispatch(&mut s, "set_gate", payload(3.5, 10.5)).unwrap();
+    assert_eq!(preview["statistics"][2]["count"], accepted["statistics"][2]["count"]);
+    assert_ne!(preview["statistics"][2]["median"], accepted["statistics"][2]["median"]);
+    assert_eq!(accepted["statistics"], s.view().unwrap()["statistics"]);
+    assert!(cache.axes.borrow().1.as_ref().unwrap().preview_statistics.get().is_none());
+    assert_eq!(cache.axes.borrow().1.as_ref().unwrap().masks, s.samples[0].masks().unwrap());
+    cache = PreviousView::capture(&s, &accepted, Some(cache)).unwrap();
+    let renamed = cache.dispatch(&mut s, "set_gate", json!({"id":"parent","name":"P1"})).unwrap();
+    let fresh = s.view().unwrap();
+    assert_eq!(renamed["gates"], fresh["gates"]);
+    assert_eq!(renamed["statistics"], fresh["statistics"]);
+    assert_eq!(renamed["gates"][4]["name"], "P1");
+    assert!(renamed["plot_views"].as_array().unwrap().iter().all(|v| v["data"]["reuse_plot"] == true));
+}
+
+#[test]
+fn dense_gate_summary_matches_full_mask_in_acquisition_order() {
+    let mut s = ncf_branch_fixture();
+    let sample = &mut s.samples[0];
+    sample.original.columns[0][4] = f32::NAN;
+    sample.original.columns[0][7] = f32::INFINITY;
+    sample.original.columns[1][3] = -0.;
+    for high in [7.5, 8.5, 11.5, 12.5] {
+        sample.gates[4].geometry_mut().unwrap().shape = ncf_polygon(high);
+        let current = evaluate_membership(sample.data(), &sample.gates, None).unwrap();
+        let actual = population_queries::channel_statistics(sample, Some("parent"), Some(&current)).unwrap();
+        let mask = current.masks[4].as_slice().unwrap();
+        for (row, column) in actual.iter().zip(&sample.data().columns) {
+            let expected = json!(stats::compute_stats(column, Some(mask)).unwrap());
+            for (key, value) in expected.as_object().unwrap() {
+                assert_eq!(row[key], *value, "{key} at {high}");
+            }
+        }
+    }
+}
+
+#[test]
 fn scale_counts_follow_sparse_rows_and_fresh_dense_masks_after_parent_edits() {
     let mut s = ncf_branch_fixture();
     let id = s.samples[0].id.clone();

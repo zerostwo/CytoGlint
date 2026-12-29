@@ -261,6 +261,26 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(self.post("logout").status_code, 200)
         self.assertEqual(self.get("library").status_code, 401)
 
+    def test_versioned_static_assets_survive_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            current = Path(tmp) / "current"
+            previous = Path(tmp) / "previous"
+            for folder in [current, previous]:
+                (folder / "assets").mkdir(parents=True)
+                (folder / "assets/app.js").write_text(folder.name)
+            (previous / "wasm").mkdir()
+            (previous / "wasm/old.wasm").write_bytes(b"old")
+            (previous / "private").write_bytes(b"private")
+            with patch.object(self.app, "DIST", current), patch.dict(os.environ, FLOW_PREVIOUS_DIST=str(previous)):
+                with self.client.get("/assets/app.js", base_url=BASE) as res:
+                    self.assertEqual(res.data, b"current")
+                with self.client.get("/wasm/old.wasm", base_url=BASE) as res:
+                    self.assertEqual(res.data, b"old")
+                for path in ["/private", "/assets/../private", "/wasm/missing.wasm"]:
+                    self.assertEqual(self.client.get(path, base_url=BASE).status_code, 404)
+                guest = self.app.app.test_client()
+                self.assertEqual(guest.get("/wasm/old.wasm", base_url=BASE).status_code, 401)
+
     def test_auth(self):
         self.assertEqual(
             self.client.get("/", base_url="http://invalid.host").status_code, 403

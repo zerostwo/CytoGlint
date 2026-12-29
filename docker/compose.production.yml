@@ -1,0 +1,33 @@
+services:
+  web:
+    image: duansq/cytoglint@${CYTOGLINT_DIGEST:?Set the verified sha256 digest in .env}
+    user: "${CYTOGLINT_UID:-10001}:${CYTOGLINT_GID:-10001}"
+    ports:
+      - "127.0.0.1:${CYTOGLINT_PORT:-9118}:9118"
+    env_file:
+      - path: ./service.env
+        format: raw
+    environment:
+      FLOW_PORT: "${CYTOGLINT_PORT:-9118}"
+      FLOW_PREVIOUS_DIST: /opt/previous
+    volumes:
+      - type: bind
+        source: ./data
+        target: /var/lib/cytoglint
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./previous
+        target: /opt/previous
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 8g
+    restart: unless-stopped
+    stop_grace_period: 45s

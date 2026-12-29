@@ -333,8 +333,9 @@ pub(super) fn channel_statistics(
         _ if indexed.is_some() => None,
         Ok(Some(m)) if m.len() >= 4096 && s.data().channels.len() >= 3 => {
             let count = m.iter().filter(|&&v| v).count();
-            // Cap the temporary row list at 4 MiB on wasm32.
-            (count <= (m.len() / 2).min(1_048_576)).then(|| {
+            // Reuse one acquisition-order index instead of branching on the
+            // same mask in each channel. Cap at 4 MiB on wasm32.
+            (count <= (m.len() * 3 / 4).min(1_048_576)).then(|| {
                 let mut rows = Vec::with_capacity(count);
                 rows.extend(m.iter().enumerate().filter_map(|(i, &v)| v.then_some(i)));
                 rows

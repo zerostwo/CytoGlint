@@ -2,7 +2,7 @@
 // Hosted wells use a serialized remote session. Local and offline analyses
 // still own event columns in this worker.
 import { ENGINE_VERSION } from "./engine-version.ts";
-import { sha256 } from "@noble/hashes/sha2";
+import { fcsSha256 } from "./fcs-fingerprint.ts";
 import { bytesToHex } from "@noble/hashes/utils";
 import { reviewBytes } from "./ncf-data";
 import { Compute } from "./compute";
@@ -83,8 +83,8 @@ async function analyze(event: MessageEvent) {
     // Hash the same bytes supplied to the engine, once, before the File can
     // change on disk. Only successful FCS imports publish these receipts.
     const receipts: {sha256:string;bytes:number}[] = [];
-    function acquisition(bytes: Uint8Array) {
-      if (payload.fingerprint) receipts.push({sha256: bytesToHex(sha256(bytes)), bytes: bytes.length});
+    async function acquisition(bytes: Uint8Array<ArrayBuffer>) {
+      if (payload.fingerprint) receipts.push({sha256: await fcsSha256(bytes), bytes: bytes.length});
       return bytes;
     }
     if (command === "matrix_preview") {
@@ -128,15 +128,15 @@ async function analyze(event: MessageEvent) {
     } else if (command === "finish_ncf") {
       result = JSON.parse(analyzer.finish_ncf(JSON.stringify({paths:payload.paths}), payload.start));
     } else if (command === "import_fcs_batch") {
-      // Keep one input buffer live at a time. A synchronous file read inside
-      // this dedicated worker prevents commands interleaving with staging.
+      // Read one file at a time. The pending queue serializes commands even
+      // while the worker awaits each receipt, before staging that file.
       const reader = new FileReaderSync();
       try {
         for (const file of payload.files as File[]) {
           try {
             analyzer.stage_fcs(
               file.name,
-              acquisition(new Uint8Array(reader.readAsArrayBuffer(file))),
+              await acquisition(new Uint8Array(reader.readAsArrayBuffer(file))),
             );
           } catch (error) {
             throw Error(file.name + " · " + String(error));
@@ -153,7 +153,7 @@ async function analyze(event: MessageEvent) {
       }
     } else if (command === "import_fcs")
       result = JSON.parse(
-        analyzer.import_fcs(payload.name, acquisition(new Uint8Array(payload.bytes))),
+        analyzer.import_fcs(payload.name, await acquisition(new Uint8Array(payload.bytes))),
       );
     else if (command === "paste_sample_events" && payload.slot?.note)
       result = withPlannedNotes(analyzer, [payload.slot], ([slot]) =>

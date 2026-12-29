@@ -1,5 +1,6 @@
 # Local builds and tool caches
 /node_modules/
+/desktop/node_modules/
 /dist/
 /target/
 /public/wasm/

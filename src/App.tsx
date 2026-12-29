@@ -4145,7 +4145,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
               scopeLibrary.say("");
               requestScope({key:"@file",print:false,audit});
             }}/> }
-          {!hosted&&!ncf&&button("app.openProject",openProject)}
+          {!hosted&&!ncf&&button("app.openProject",()=>openProject())}
           {!hosted&&bridge.webProject()&&<button className="button compact" disabled={menuBlocked||!hasProject}
             onClick={startPackage}>{zh?"保存项目包…":"Save package…"}</button>}
           {!hosted&&button(

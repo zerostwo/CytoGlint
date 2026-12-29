@@ -1,5 +1,7 @@
 # Hosted setup
 
+For container deployment, follow [Docker Compose](docker.md), including first login, offline installation and volume recovery. The instructions below cover a direct Linux installation.
+
 Build the engines and static application as described in the [README](../README.md). The Linux service uses one Gunicorn worker with multiple threads. Some sessions and pending operations live in worker memory.
 
 ## Local account and service

@@ -54,7 +54,7 @@ from source import (
     inventory,
     materialize,
 )
-from werkzeug.exceptions import TooManyRequests
+from werkzeug.exceptions import NotFound, TooManyRequests
 from werkzeug.local import LocalProxy
 from werkzeug.security import check_password_hash
 
@@ -354,7 +354,15 @@ def index():
 def asset(path):
     if path != "favicon.svg" and not path.startswith(("assets/", "wasm/")):
         abort(404)
-    return send_from_directory(DIST, path)
+    try:
+        return send_from_directory(DIST, path)
+    except NotFound:
+        # An open tab can request its first worker or WASM after a release.
+        # Only fall back to a separate, read-only archive of static assets.
+        previous = os.getenv("FLOW_PREVIOUS_DIST")
+        if not previous or not path.startswith(("assets/", "wasm/")) or ".." in path.split("/"):
+            raise
+        return send_from_directory(previous, path)
 
 
 def sync():

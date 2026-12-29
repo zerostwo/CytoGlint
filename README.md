@@ -1,10 +1,24 @@
 # CytoGlint
 
-[中文说明](docs/zh-CN.md) · [Hosted setup](docs/hosting.md) · [Contributing](CONTRIBUTING.md) · [GPL-3.0-only](LICENSE)
+[中文说明](docs/zh-CN.md) · [Docker Compose](docs/docker.md) · [Desktop](desktop/README.md) · [Hosted setup](docs/hosting.md) · [Contributing](CONTRIBUTING.md) · [GPL-3.0-only](LICENSE)
 
 CytoGlint is a flow cytometry workbench. Open FCS files in the browser, draw gates, inspect compensation, compare populations across samples, and export plots, event subsets or reports. An optional Python service adds accounts, shared infrastructure with separate user spaces, project revisions, cloud connectors and supported NCF workflows.
 
-The browser and hosted workers use two builds of the same Rust analysis engine. A separate Rust command-line tool handles project files and source inventories. This repository covers the web application, service and Rust tools. It does not ship a native desktop host.
+The browser and hosted workers use two builds of the same Rust analysis engine. A separate Rust command-line tool handles project files and source inventories. The [desktop preview](desktop/README.md) bundles the local FCS workbench and can connect to a trusted CytoGlint server for accounts and supported NCF workflows.
+
+## Run the service with Docker Compose
+
+For a server, use the [Docker Hub image](https://hub.docker.com/r/duansq/cytoglint) and the [digest-pinned Compose setup](docs/docker.md#docker-hub-deployment).
+
+To build from the checkout, choose an unused local port (default 9118). Set `CYTOGLINT_PORT` in `.env` to change it. The first build downloads dependencies and compiles both engines.
+
+```sh
+docker compose build web
+docker compose run --rm web init admin
+docker compose up -d --wait
+```
+
+Create the owner only once on a new volume. Sign in at [127.0.0.1:9118](http://127.0.0.1:9118). Read the [Compose guide](docs/docker.md) for storage, backups, upgrades and offline installation.
 
 ## Try the browser application
 
@@ -31,7 +45,7 @@ node scripts/test-ncf-identity.mjs
 cargo test --workspace --locked
 ```
 
-See [fixture provenance](fixtures/README.md) for the generation procedure and [contributing](CONTRIBUTING.md) for additional checks. Keep sample files and local service state outside the repository.
+See [fixture provenance](fixtures/README.md) for the generation procedure, [data processing benchmarks](docs/performance.md) for timings and [contributing](CONTRIBUTING.md) for additional checks. Keep sample files and local service state outside the repository.
 
 ## Repository map
 
@@ -44,6 +58,8 @@ See [fixture provenance](fixtures/README.md) for the generation procedure and [c
 | `crates/flow-core/` | Gates, transformations, compensation, statistics, data exchange and WASM bindings |
 | `crates/flow-project/` | CLI, project persistence, NCF handling and server helpers |
 | `server/` | Flask application, sessions, storage connectors, NCF adapters and service tests |
+| `desktop/` | Electron shell, local resource policy and packaging |
+| `docker/` | Container entry point and disposable Compose integration check |
 | `scripts/` | Build tools, synthetic input writers and checks |
 | `fixtures/` | Synthetic input metadata and reference checksums |
 | `examples/requests/` | Example analysis request payloads |

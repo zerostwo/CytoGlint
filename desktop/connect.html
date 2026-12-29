@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><title>CytoGlint</title>
+<style>
+:root{color-scheme:light dark} body{font:14px/1.5 system-ui;margin:24px}
+label{display:block;font-weight:600} input,button{font:inherit;padding:6px 10px;border-radius:5px}
+input{box-sizing:border-box;border:1px solid #8999ac;width:100%;margin-top:6px}
+p{font-size:13px;opacity:.85} button{float:right;background:#0867cc;color:white;border:0;cursor:pointer}
+</style>
+<form method="get" action="/connect.html">
+<label>Server address · 服务器地址
+<input type="url" name="server" value="http://127.0.0.1:9118" required autofocus></label>
+<p>Use a trusted HTTPS site or a local Docker instance. Files opened in your local window stay there.<br>
+请使用可信的 HTTPS 站点或本机 Docker 服务。本地窗口的数据不会自动上传。</p>
+<button>Connect · 连接</button>
+</form></html>
