@@ -40,7 +40,7 @@ function Numeric({
       (!whole || Number.isSafeInteger(n)) &&
       (max === undefined || n <= max));
   return (
-    <>
+    <span className="analysis-number">
       {ratio && !/[:：∶]/.test(draft ?? "") && <span className="dilution-prefix" aria-hidden="true">1 ∶</span>}
       <NumberField
         aria-label={label}
@@ -64,7 +64,7 @@ function Numeric({
           }
         }}
       />
-    </>
+    </span>
   );
 }
 export function AbsolutePreferences({

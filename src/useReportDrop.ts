@@ -16,7 +16,7 @@ function origin(e: DragEvent<HTMLElement>): ReportInsert | undefined {
     if (sampleId) return { kind: "matrix", sampleId };
   }
   const source = node.closest<HTMLElement>(".experiment-plot,.experiment-gate") ??
-    node.closest(".plot-grip")?.closest<HTMLElement>(".plot-tile");
+    node.closest(".plot-focus[draggable=true]")?.closest<HTMLElement>(".plot-tile");
   if (!source || !e.currentTarget.contains(source)) return;
   const { sampleId, plotId, gateId } = source.dataset;
   if (!sampleId) return;

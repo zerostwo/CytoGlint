@@ -87,6 +87,52 @@ export { gateMatches, formatNumber } from "./plot-math";
 
 const StableAxes = memo(PlotAxes);
 
+type GateEditor = { box: LabelBox; font: string; color: string; value: string };
+type RenameGate = (gate: Gate, name: string) => Promise<boolean>;
+
+function GateNameEditor({ gate, editor, rename, close, background }: {
+  gate: Gate; editor: GateEditor; rename: RenameGate; close: () => void; background: string;
+}) {
+  const { t, locale } = useI18n();
+  const [name, setName] = useState(gate.name);
+  const [saving, setSaving] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const { box, font, color, value } = editor;
+  const trimmed = name.trim();
+  useLayoutEffect(() => {
+    if (saving) return;
+    input.current?.focus({ preventScroll: true });
+    input.current?.select();
+  }, [saving]);
+  async function accept() {
+    if (saving || !trimmed) return;
+    if (trimmed === gate.name) return close();
+    setSaving(true);
+    if (await rename(gate, trimmed)) close();
+    else setSaving(false);
+  }
+  return <span className="gate-name-editor"
+    style={{ left: box.left, top: box.top, maxWidth: `calc(100% - ${box.left + 2}px)`,
+      height: box.height, font, color, background }}
+    onDoubleClick={event => event.stopPropagation()}>
+    <input ref={input} value={name} readOnly={saving} aria-label={t("app.gateName")}
+      title={locale === "zh-CN" ? "Enter 保存 · Esc 取消" : "Enter to save · Esc to cancel"}
+      aria-invalid={!trimmed} size={Math.max(3, Array.from(name).length + 1)}
+      onChange={event => setName(event.target.value)}
+      onBlur={() => { if (!saving) close(); }}
+      onKeyDown={event => {
+        event.stopPropagation();
+        if (event.nativeEvent.isComposing || saving) return;
+        if (event.key === "Escape" || event.key === "Enter") {
+          event.preventDefault();
+          if (event.key === "Escape") close();
+          else void accept();
+        }
+      }} />
+    {value && <span> · {value}</span>}
+  </span>;
+}
+
 // A second press can begin a drag, rename, child plot or plot maximize.
 // Avoid firing a selection command until the user's intent is clear.
 function deferSelection(select: (key?:KeyboardEvent) => void, changingGate:boolean) {
@@ -213,7 +259,7 @@ export default function Plot({
   onPartition?: (kind: "quadrant" | "bi-range", point: Point) => void;
   onSelect: (id: string | null, key?:KeyboardEvent) => void;
   onGateDoubleClick?: (id: string) => void;
-  onRenameGate?: (gate: Gate) => void;
+  onRenameGate?: RenameGate;
   labelOffsets?: LabelOffsets;
   onMoveLabel?: (id: string, offset: readonly [number, number]) => void;
   onApplyGate?: (gate: string, target: string) => void;
@@ -320,6 +366,8 @@ export default function Plot({
     if (moving) return () => stopPreview?.();
   }, [moving, stopPreview]);
   const labelBoxes = useRef<LabelBox[]>([]);
+  const [editingGate, editName] = useState<string>();
+  const [editor, placeEditor] = useState<GateEditor>();
   const drawnHandles = useRef<Point[]>([]);
   const titleBounds = useRef<{ x: number; y: number; w: number; h: number } | undefined>(undefined);
   const labelDrag = useRef<LabelDrag | null>(null);
@@ -533,6 +581,7 @@ export default function Plot({
     drop.clear();
     applying.current = false;
     labelDrag.current = null;
+    editName(undefined);
     clickStart.current = null;
     if (canvas.current) {
       canvas.current.style.cursor = tool === "select" ? "default" : "crosshair";
@@ -658,7 +707,7 @@ export default function Plot({
         : axisTicksForPlot(tickSet?.x, settings.x_transform, [
             bounds[0],
             bounds[1],
-          ]);
+          ], false, tickCount);
       const yTicks = profile
         ? overlayHistogramTicks(profile)
         : viewport?.y
@@ -668,6 +717,7 @@ export default function Plot({
             settings.y_transform,
             [bounds[2], bounds[3]],
             counts,
+            tickCount,
           );
       const measure = (text: string) => {
         const metric = ctx.measureText(text);
@@ -695,6 +745,7 @@ export default function Plot({
           logarithmic:
             !(vertical && counts) &&
             (transform.type === "log10" || transform.type === "logicle"),
+          asinh: !(vertical && counts) && transform.type === "asinh",
           sourceBounds: (vertical && profile) || (!(vertical && counts) && transform.type === "log10")
             ? undefined : axisBounds,
           percent: vertical && percentAxis && !yCaption.visible,
@@ -1255,11 +1306,22 @@ export default function Plot({
         });
       if (!printing) {
         labelBoxes.current = placed;
+        // Use the final collision-resolved box, including manual offsets.
+        // Replayed exports continue to draw the committed label and value.
+        if (editingGate) {
+          const i = placed.findIndex(box => box.id === editingGate);
+          if (i < 0) editName(undefined);
+          else {
+            const { font, color, value } = captions[i];
+            placeEditor({box: placed[i], font, color, value});
+          }
+        }
         const description = placed.map((box, i) => box.fullLabel ?? captions[i].text).join(" · ");
         if (description) canvas.current?.setAttribute("aria-description", description);
         else canvas.current?.removeAttribute("aria-description");
       }
       placed.forEach((box, i) => {
+        if (!printing && box.id === editingGate) return;
         const label = captions[i];
         ctx.font = label.font;
         ctx.fillStyle = appearance.background + "e8";
@@ -1393,6 +1455,7 @@ export default function Plot({
     screenAppearance,
     layers,
     gateDrawing,
+    editingGate,
     markedSet,
     labelOffsets,
     showHandles,
@@ -1429,6 +1492,8 @@ export default function Plot({
     const q = gate && quadrant(gate.shape);
     return q ? dividerAt(q,bounds,toPixel,point) : -1;
   }
+  const nameTarget = editingGate && visibleGates.find(g =>
+    g.id === editingGate && g.can_rename !== false && g.available !== false);
   return (
     <div
       className={axes ? "plot-canvas-host has-axes" : "plot-canvas-host"}
@@ -1835,7 +1900,7 @@ export default function Plot({
               visibleGates.find((g) => g.id === selected && g.can_rename !== false && g.available !== false);
             if (!rename && press?.selected && event.currentTarget.closest(".plot-tile.active")) return;
             cancelClick.current = deferSelection(key => {
-              if (rename) onRenameGate?.(rename);
+              if (rename) editName(rename.id);
               else onSelect(press?.id ?? null,key);
             },!rename && !press?.selected);
           }}
@@ -1851,7 +1916,7 @@ export default function Plot({
               const gate = visibleGates.find(g => g.id === press.id);
               if (!gate || gate.available === false) return;
               if (press.target === "label") {
-                if (gate.can_rename !== false) onRenameGate?.(gate);
+                if (onRenameGate && gate.can_rename !== false) editName(gate.id);
               } else if (press.target === "edge" || !quadrant(gate.shape)) {
                 // A slow double-click may arrive after the selection timer.
                 // Only build a child if this gate was selected before both clicks.
@@ -1880,6 +1945,9 @@ export default function Plot({
             pointerEvents: "none",
           }}
         />
+        {onRenameGate && nameTarget && editor?.box.id === nameTarget.id &&
+          <GateNameEditor key={nameTarget.id} gate={nameTarget} editor={editor} rename={onRenameGate}
+            close={() => editName(undefined)} background={screenAppearance.background} />}
         {previewLayer && disabled && !axes && width>0 && height>0 && previewLayer(area)}
         {tool === "gain" && onGain && !disabled && !viewport && axes && !axes.pan && !axes.zoomTool &&
           data?.histogram && width > 0 && height > 0 &&

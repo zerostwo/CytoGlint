@@ -16,6 +16,8 @@ export type MergeSource = {
 export interface SampleDetail {
   sample_id: string;
   keywords: Record<string, string>;
+  detector_gains?: Record<string, number>;
+  final_values?: boolean;
   notes?: string | null;
   merge_sources?: MergeSource[] | null;
 }

@@ -60,8 +60,10 @@ for (const [format, version] of [["fcs30", "FCS3.0"], ["fcs31", "FCS3.1"]]) {
             for (const key of ["$DATE", "$CYT", "$P1R", "$P2R", "$P4R", "$P5R"])
               assert.equal(tags[key], String(src.tags[key]));
           }
-          analyze({bytes}, (b, loaded) => {
+          analyze({bytes}, (b, loaded, read) => {
             const s = loaded.samples[0];
+            const record = gainRecord(s.id, read("sample_details", {sample_ids:[s.id]}));
+            assert.equal(studioGain(s,record,false)([{index:2}]).value, gain ? "—" : "G 2.25");
             assert.equal(s.events, expected.length);
             assert.equal(s.gates.length, 0);
             assert.deepEqual(s.original_channels.map(c => c.name), src.names);
@@ -90,9 +92,11 @@ test("FCS 3.1 preserves Unicode, 3.0 fails closed and nonlinear input is refused
 test("WASM parser, sample details and UI distinguish amplifier, voltage-only, missing and invalid metadata", () => {
   for (const [tags, value, description] of [
     [{$P3G:2.25,$P3V:300}, "G 2.25", /\$P3G Amplifier gain 2.25/],
+    [{$P3G:1}, "G 1", /\$P3G Amplifier gain 1/],
     [{$P3V:300}, "—", /\$P3V Detector voltage 300/],
     [{}, "—", /\$P3G unavailable/],
     [{$P3G:"bad"}, "—", /\$P3G invalid or unmatched/],
+    [{$P3G:2.25,$P3E:"4,1"}, "—", /\$P3G invalid or unmatched/],
   ]) analyze(syntheticFcs(tags), (a,w,dispatch) => {
     const sample = w.samples[0];
     const detail = gainRecord(sample.id,dispatch("sample_details",{sample_ids:[sample.id]}));
@@ -103,6 +107,37 @@ test("WASM parser, sample details and UI distinguish amplifier, voltage-only, mi
     assert.match(result.title,/No verified detector gain/);
   });
   assert.throws(() => analyze(syntheticFcs({$P3G:"1",$p3g:"2"}),()=>{}), /Duplicate TEXT/);
+});
+
+test("native FCS gains require matching detector IDs and explicit, consistent gain settings", () => {
+  const source = readFileSync(new URL("../fixtures/instrument/instrument-fcs-a10.fcs", import.meta.url));
+  const data = Number(source.toString("ascii",26,34));
+  function withSettings(extra, missingId) {
+    let body = source.toString("utf8",58,data).replaceAll("600.5|","601.0|") + extra;
+    if (missingId) body = body.replace("#NCP0C|1|","#NCP0Z|1|").replace("#NCP3C|1|","#NCP3Z|1|");
+    const start = 58 + Buffer.byteLength(body), end = start + source.length - data - 1;
+    const offsets = [58,start-1,start,end,0,0].map(n=>String(n).padStart(8)).join("");
+    return {bytes:Buffer.concat([Buffer.from("FCS3.1    " + offsets + body), source.subarray(data)])};
+  }
+  for (const [extra, expected, missingId] of [["", "—"],["#NCP1G|550|#NCP4G|551|", "—"],
+      ["#NCP1G|601|#NCP4G|601|", "—", true],
+      ["#NCP1G|550|#NCP4G|550|", "550"]]) analyze(withSettings(extra, missingId), (a, w, dispatch) => {
+    const sample = w.samples[0];
+    const raw = dispatch("sample_details",{sample_ids:[sample.id]});
+    assert.equal(raw[0].keywords["#NCP1G"], undefined);
+    assert.equal(raw[0].keywords["#NCCytometerInfo"], undefined);
+    const detail = gainRecord(sample.id, raw);
+    const gain = i => studioGain(sample,detail,false)([{index:i},{index:i+3}]);
+    assert.equal(detail.keywords.$P1V, "601.0");
+    if (!extra || missingId) {
+      assert.equal(sample.native_acquisition.channel_gains.value.BL1, 601);
+      assert.equal(sample.native_acquisition.provenance.acquisition.gain_records[0].stored_setting, 601);
+    }
+    assert.equal(gain(0).value, expected);
+    assert.equal(gain(1).value, "—");
+    assert.equal(gain(2).value, "—");
+    if (extra && expected !== "—") assert.match(gain(0).title, /#NCPnG/);
+  });
 });
 
 test("original FCS retains spillover, current values prevent a second compensation", () => {

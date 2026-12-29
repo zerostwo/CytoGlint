@@ -21,6 +21,7 @@ type Props = {
   sample?: Sample | null;
   session: object;
   sourceWell?: boolean;
+  gainTube?: import("./library").Tube;
   workspace?: Workspace | null;
   aliases: ChannelAliases;
   commitAliases: (aliases: ChannelAliases) => void;
@@ -154,7 +155,7 @@ function useGainRecord(sample: Props["sample"], session: object, disabled: boole
   return detail;
 }
 
-function Parameters({sample, session, sourceWell: linkedWell, workspace, aliases, commitAliases, editAlias, zh, disabled}: Props) {
+function Parameters({sample, session, sourceWell: linkedWell, gainTube, workspace, aliases, commitAliases, editAlias, zh, disabled}: Props) {
   // The carrier for a source well may be generated FCS. Its keywords do
   // not establish acquisition settings, and a pending read blocks well switches.
   const provenance = sample?.native_acquisition?.provenance as {recipe?: string} | undefined;
@@ -164,7 +165,7 @@ function Parameters({sample, session, sourceWell: linkedWell, workspace, aliases
   useEffect(() => editing(undefined), [sample, aliases, disabled]);
   if (!sample) return <p className="studio-empty">{zh ? "尚未选择样本" : "No sample selected"}</p>;
   const values = aliasValues(aliases, sample);
-  const gain = studioGain(sample, record, zh, sourceWell);
+  const gain = studioGain(sample, record, zh, sourceWell, gainTube);
   const {rows, pulses} = studioParameterTable(sample, values);
   function save() {
     if (disabled || !edit || !sample || !workspace) return;

@@ -1,6 +1,6 @@
 //! Read-only, bounded text summaries for loaded samples. Never send raw detector
 //! configuration blobs, event arrays, file paths or private importer state to the table.
-use crate::session::Session;
+use crate::session::{Sample, Session};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 
@@ -107,6 +107,68 @@ fn merge(data: &crate::model::Dataset) -> Option<Vec<Value>> {
     }
     (last == data.events() as u64).then_some(rows)
 }
+// Detector settings are separate from FCS amplifier gain. The native decoder
+// also accepts PnV and substitutes defaults for computation, so an effective
+// map alone cannot establish that the file explicitly supplied gain.
+fn recorded_gains(sample: &Sample) -> BTreeMap<String, f32> {
+    let mut out = BTreeMap::new();
+    let Some(native) = &sample.native_acquisition else {
+        return out;
+    };
+    let p = &native.provenance;
+    let acq = &p["acquisition"];
+    if p["kind"] != "fcs_native_acquisition_v1"
+        || p["instrument_path"] != "decoded_native_snapshot"
+        || acq["native_configuration"] != true
+        || acq["instrument"]["for_cyte2"] != true
+    {
+        return out;
+    }
+    let data = &sample.original;
+    let mut conflicts = HashSet::new();
+    for record in acq["gain_records"].as_array().into_iter().flatten() {
+        let Some(detector) = record["physical_channel"].as_str() else {
+            continue;
+        };
+        let gain = (|| {
+            let i = usize::try_from(record["parameter_index"].as_u64()?).ok()?;
+            let source = data.channels.get(i)?;
+            let basis = sample.base_data().channels.get(i)?;
+            // Native channel ids are zero-based, native gain and FCS names one-based.
+            let id = data
+                .metadata
+                .get(&format!("#NCP{i}C"))?
+                .trim()
+                .parse()
+                .ok()?;
+            if crate::quick_pulse_identity::native_name(id)?.as_str() != detector
+                || native.detector_channels.get(&basis.name)? != detector
+                || data.metadata.get(&format!("$P{}N", i + 1))? != &source.name
+            {
+                return None;
+            }
+            let value = data
+                .metadata
+                .get(&format!("#NCP{}G", i + 1))?
+                .trim()
+                .parse::<f32>()
+                .ok()?;
+            (value.is_finite() && value > 0.).then_some(value)
+        })();
+        match gain {
+            Some(v)
+                if out
+                    .insert(detector.to_owned(), v)
+                    .is_none_or(|old| old == v) => {}
+            _ => {
+                conflicts.insert(detector);
+            }
+        }
+    }
+    out.retain(|name, _| !conflicts.contains(name.as_str()));
+    out
+}
+
 pub(crate) fn describe(s: &Session, payload: Value) -> Result<Value, String> {
     let ids: Vec<String> =
         serde_json::from_value(payload["sample_ids"].clone()).map_err(|e| e.to_string())?;
@@ -118,12 +180,12 @@ pub(crate) fn describe(s: &Session, payload: Value) -> Result<Value, String> {
     }
     let mut out = vec![];
     for id in ids {
-        let d = &s
+        let sample = s
             .samples
             .iter()
             .find(|v| v.id == id)
-            .ok_or("Unknown sample")?
-            .original;
+            .ok_or("Unknown sample")?;
+        let d = &sample.original;
         let keywords: BTreeMap<_, _> = d
             .metadata
             .iter()
@@ -133,7 +195,20 @@ pub(crate) fn describe(s: &Session, payload: Value) -> Result<Value, String> {
         let note = ["SAMPLE_NOTES", "SAMPLE NOTES", "NOTES", "$COM"]
             .iter()
             .find_map(|k| d.metadata.get(*k).filter(|value| visible(k, value)));
-        out.push(json!({"sample_id":id,"keywords":keywords,"notes":note,"merge_sources":merge(d)}));
+        let mut row =
+            json!({"sample_id":id,"keywords":keywords,"notes":note,"merge_sources":merge(d)});
+        let gains = recorded_gains(sample);
+        if !gains.is_empty() {
+            row["detector_gains"] = json!(gains);
+        }
+        // Final-value exports can encode unity in PnG solely for interchange.
+        if d.metadata
+            .get("FLOWFORGE_INPUT_STAGE")
+            .is_some_and(|v| v.starts_with("final_"))
+        {
+            row["final_values"] = json!(true);
+        }
+        out.push(row);
     }
     Ok(Value::Array(out))
 }

@@ -203,8 +203,8 @@ dialog.ff-preferences footer button:hover {background:#005c54}
 @media print { .ff-report[open] {padding:8mm;box-sizing:border-box} }
 
 /* Display controls stay local to a view. */
-.hosted .plot-grip {display:grid;place-items:center;cursor:grab;color:#638098}
-.hosted .plot-grip:hover {background:white;color:#036e69}
+.hosted .plot-focus[draggable=true] {cursor:grab}
+.hosted .plot-focus[draggable=true]:active {cursor:grabbing}
 /* Manual widths remain exact even when the viewport is narrower. Keep the
    left edge reachable, and let only the grid scroll. */
 .workbench.hosted[data-sheet=false] .plots-grid[data-sized=true] {

@@ -4,7 +4,9 @@ use super::{blocks, readonly, real_table, Result, MAX_ACQUISITIONS, MAX_GRAPH};
 use flow_core::{
     fcs::write_fcs,
     model::{Channel, Dataset, MAX_CHANNELS, MAX_VALUES},
+    ncf_acquisition_calibration::{self, NcfAcquisitionCalibration},
     ncf_layout::{self, NcfLayout, NcfParameter},
+    ncf_saved_state::SavedField::Decoded,
     typed_fcs::{BatchLimits, FcsReader},
 };
 use rusqlite::Connection;
@@ -21,16 +23,79 @@ fn open(path: &Path) -> Result<Connection> {
     Ok(db)
 }
 
-fn layout(db: &Connection, sc: i64) -> Result<NcfLayout> {
+// Display only. The archived graph and the FCS event carrier stay unchanged.
+// Only modern, explicitly gain-valued settings have a direct representation.
+// Older instruments can store voltages or sentinels that require defaults.
+fn detector_gains(
+    layout: &NcfLayout,
+    saved: NcfAcquisitionCalibration,
+) -> Option<Vec<Option<f32>>> {
+    if layout.only_unmixed_data
+        || layout.instrument.for_cyte2 != Some(true)
+        || !matches!(saved.pmt_gain_is_gain, Decoded { value: true })
+        || !matches!(saved.pmt_gain_in_volts, Decoded { value: false })
+    {
+        return None;
+    }
+    let Decoded { value: config } = saved.channels else {
+        return None;
+    };
+    let Decoded { value: rows } = config.rows else {
+        return None;
+    };
+    let mut gains = std::collections::BTreeMap::new();
+    for row in rows {
+        let Decoded { value: id } = row.id else {
+            continue;
+        };
+        let gain = match row.pmt_gain {
+            Decoded { value } if value.is_finite() && value > 0. => Some(value),
+            _ => None,
+        };
+        // Never break ties using list order, alias, dye or the default config.
+        gains.entry(id).and_modify(|v| *v = None).or_insert(gain);
+    }
+    let values: Vec<_> = layout
+        .stored_channels
+        .iter()
+        .map(|p| {
+            let id = p.fl_channel_id?;
+            if id == 0
+                || p.is_time
+                || p.name == "Width"
+                || p.skip == Some(true)
+                || p.available == Some(false)
+                || p.source_type.unwrap_or(0) != 0
+                || p.uncomp_type.unwrap_or(0) != 0
+            {
+                return None;
+            }
+            gains.get(&id).copied().flatten()
+        })
+        .collect();
+    values.iter().any(Option::is_some).then_some(values)
+}
+
+fn layout(
+    db: &Connection,
+    sc: i64,
+    metadata: bool,
+) -> Result<(NcfLayout, Option<Vec<Option<f32>>>)> {
     let (graph, names): (Option<Vec<u8>>, Option<String>) = db.query_row(
         "SELECT Graph,ParameterNames FROM SampleConfig WHERE SC_ID=?1
          AND coalesce(length(Graph),0)<=?2 AND coalesce(length(ParameterNames),0)<=1048576",
         (sc, MAX_GRAPH),
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
+    let mut gains = None;
     let layout = match graph {
         Some(g) => {
             let mut l = ncf_layout::project(&g)?;
+            if metadata && l.instrument.for_cyte2 == Some(true) {
+                gains = ncf_acquisition_calibration::inspect_graph(&g)
+                    .ok()
+                    .and_then(|saved| detector_gains(&l, saved));
+            }
             let labels = ncf_layout::display_labels(&g, &l);
             for (c, label) in l.stored_channels.iter_mut().zip(labels) {
                 c.display_name = label;
@@ -42,7 +107,7 @@ fn layout(db: &Connection, sc: i64) -> Result<NcfLayout> {
     if layout.stored_channels.is_empty() || layout.stored_channels.len() > MAX_CHANNELS {
         return Err("Invalid channel count".into());
     }
-    Ok(layout)
+    Ok((layout, gains))
 }
 
 fn inventory(db: &Connection, selected: Option<i64>) -> Result<Vec<Value>> {
@@ -74,9 +139,12 @@ fn inventory(db: &Connection, selected: Option<i64>) -> Result<Vec<Value>> {
             .get::<_, Option<String>>(3)?
             .unwrap_or_else(|| format!("Sample {sd}"));
         let mut item = json!({"id":sd.to_string(),"sc":sc.to_string(),"name":name,"events":n,"time":r.get::<_,Option<String>>(4)?});
-        match layout(db, sc) {
-            Ok(l) => {
+        match layout(db, sc, selected.is_none()) {
+            Ok((l, gains)) => {
                 item["channels"] = json!(l.stored_names);
+                if let Some(gains) = gains {
+                    item["detectorGains"] = json!(gains);
+                }
                 item["labels"] = json!(l
                     .stored_channels
                     .iter()
@@ -138,7 +206,7 @@ fn write_sample(path: &Path, sd: i64, mut output: impl Write, review: bool) -> R
     }
     let sc = entry["sc"].as_str().ok_or("SC_ID")?.parse::<i64>()?;
     let n = entry["events"].as_u64().ok_or("Events")? as usize;
-    let l = layout(&db, sc)?;
+    let (l, _) = layout(&db, sc, false)?;
     let chunks = blocks(&db, "SampleDataData", sd, l.stored_names.len())?;
     if chunks.iter().map(|c| c.events).sum::<u64>() != n as u64
         || chunks.windows(2).any(|w| w[0].order >= w[1].order)

@@ -213,13 +213,77 @@ test('expansion adds raw decades outside the old log window and recomputes zoome
   assert.deepEqual(previewAxisTicks(log,0,55,3,true),linearPreviewTicks(0,55,3));
 });
 
-test('asinh previews derive fresh raw labels and anchor zero, including compact layouts',()=>{
+test('Asinh chooses round raw values and projects them before laying out marks and labels',()=>{
+  const transform:Transform={type:'asinh',cofactor:1};
+  const bounds=[Math.asinh(.0606),Math.asinh(.808)] as const;
+  const engine=[.0606,.341,.808].map(v=>tick(v,Math.asinh(v)));
+  const saved=structuredClone(engine);
+  const ticks=axisTicksForPlot(engine,transform,bounds);
+  assert.deepEqual(ticks.map(t=>t.value),[.1,.2,.3,.4,.5,.6,.7,.8]);
+  assert.deepEqual(ticks,previewAxisTicks(transform,...bounds,5));
+  assert.deepEqual(engine,saved);
+  assert.deepEqual(axisLimitText(transform,bounds),['0.0606','0.808']);
+  for (const vertical of [false,true]) {
+    const pixels=vertical ? [650,50] as const : [50,650] as const;
+    const labels=layoutAxisTickLabels({ticks,bounds,pixels,vertical,asinh:true,
+      extent:[0,700],sourceBounds:bounds,scale:1,measure});
+    assert.equal(labels.length,8);
+    for (const {label,pixel,tick} of labels) {
+      const expected=Math.asinh(Number(label));
+      assert.equal(tick.position,expected);
+      assert.ok(Math.abs(pixel-axisTickPixel(expected,bounds,pixels))<1e-10);
+    }
+  }
+  assert.notEqual(ticks[1].position-ticks[0].position,ticks[2].position-ticks[1].position);
+  assert.equal(axisTicksForPlot(engine,transform,bounds,true),engine);
+  assert.deepEqual(previewAxisTicks(transform,0,50,5,true),linearPreviewTicks(0,50,5));
+  assert.deepEqual(axisTicksForPlot([],transform,bounds),[]);
+});
+
+test('Asinh includes raw decades and zero across wide signed ranges, also in compact plots',()=>{
   const transform:Transform={type:'asinh',cofactor:150};
   const ticks=previewAxisTicks(transform,-2,7,3);
-  assert.deepEqual(ticks.map(t=>t.position),[-2,0,1,4,7]);
+  assert.deepEqual(ticks.map(t=>t.value),[-100,0,100,1000,10000,20000,40000,60000,80000]);
+  assert.deepEqual(axisTicksForPlot([tick(0)],transform,[-2,7],false,3),ticks);
   assert.ok(ticks.every(t=>t.major && Math.abs(Math.asinh(t.value/150)-t.position)<1e-12));
   assert.ok(previewAxisTicks(transform,-2,8,5).at(-1)!.value>ticks.at(-1)!.value);
   assert.deepEqual(previewAxisTicks(transform,1,1,5),[]);
+  assert.deepEqual(previewAxisTicks(transform,0,999,5),[]);
+  for(const factor of [1,1e5,1e-6]){
+    const bounds=[0,Math.asinh(5*factor/150)] as const;
+    const grid=previewAxisTicks(transform,...bounds,5);
+    const labels=layoutAxisTickLabels({ticks:grid,bounds,asinh:true,sourceBounds:bounds,
+      factor:plotAxisMultiplier(bounds,transform).factor,pixels:[40,1040],scale:1,extent:[0,1100],measure});
+    assert.deepEqual(labels.filter(l=>l.tick.value>=factor).map(l=>l.label),['1','2','3','4','5']);
+  }
+  const decimal=previewAxisTicks(transform,0,Math.asinh(.5/150),5);
+  assert.deepEqual(decimal.map(t=>t.value),[0,.1,.2,.3,.4,.5]);
+  const panned=previewAxisTicks(transform,Math.asinh(151/150),Math.asinh(249/150),3);
+  assert.deepEqual(panned.map(t=>t.value),[160,180,200,220,240]);
+});
+
+test('narrow Asinh grids keep the exact value at each tick under a shared multiplier',()=>{
+  const transform:Transform={type:'asinh',cofactor:150};
+  const bounds=[Math.asinh(1234041/150),Math.asinh(1234145/150)] as const;
+  const ticks=previewAxisTicks(transform,...bounds,5);
+  const labels=layoutAxisTickLabels({ticks,bounds,asinh:true,sourceBounds:bounds,
+    factor:1e6,pixels:[40,600],scale:1,extent:[0,640],measure});
+  assert.deepEqual(labels.map(l=>l.label),['1.23406','1.23408','1.2341','1.23412','1.23414']);
+  for(const {label,tick} of labels) assert.ok(Math.abs(Number(label)*1e6-tick.value)<1e-8);
+});
+
+test('a scatter viewport spanning several orders of magnitude has useful intermediate Asinh marks',()=>{
+  const transform:Transform={type:'asinh',cofactor:150};
+  const bounds=[Math.asinh(250000/150),Math.asinh(19000000/150)] as const;
+  const ticks=previewAxisTicks(transform,...bounds,5);
+  assert.deepEqual(ticks.map(t=>t.value),[500000,1000000,2000000,5000000,10000000,15000000]);
+  const labels=layoutAxisTickLabels({ticks,bounds,asinh:true,sourceBounds:bounds,
+    factor:plotAxisMultiplier(bounds,transform).factor,pixels:[70,235],extent:[2,261],scale:1,measure});
+  assert.deepEqual(labels.map(l=>l.label),['0.1','0.2','0.5','1']);
+  for(const {label,pixel} of labels) {
+    const position=Math.asinh(Number(label)*1e7/150);
+    assert.ok(Math.abs(pixel-(70+165*(position-bounds[0])/(bounds[1]-bounds[0])))<1e-10);
+  }
 });
 
 test('Bi previews match the source transform and place both positive and negative raw ticks',()=>{

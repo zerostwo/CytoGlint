@@ -73,7 +73,7 @@
   }
 }
 .ff-studio .plots-grid .plot-titlebar .plot-focus .plot-glyph { flex: none; width: 15px; height: 15px; }
-.workbench.hosted.ff-studio .plots-grid .plot-titlebar :is(.icon-button, .plot-grip) {
+.workbench.hosted.ff-studio .plots-grid .plot-titlebar .icon-button {
   color: var(--ff-muted);
   height: 20px;
   width: 19px;
@@ -81,9 +81,7 @@
   padding: 0;
   border-radius: 3px;
 }
-.workbench.hosted.ff-studio .plots-grid .plot-titlebar .plot-grip { width: 12px; }
-.ff-studio .plots-grid .plot-titlebar .icon-button:enabled:hover,
-.ff-studio .plots-grid .plot-titlebar .plot-grip:hover {
+.ff-studio .plots-grid .plot-titlebar .icon-button:enabled:hover {
   color: var(--ff-blue);
   background: var(--ff-paper);
 }
@@ -93,7 +91,7 @@
 }
 @media (hover: hover) {
   .ff-studio .plots-grid .plot-titlebar:not(:hover,:focus-within)
-    :is(.plot-grip,.icon-button:not(.destructive,[aria-expanded=true])) { opacity: 0; }
+    .icon-button:not(.destructive,[aria-expanded=true]) { opacity: 0; }
   .ff-studio .plots-grid > .plot-tile:not(:hover,:focus-within) > .ps-grid:not(.expanded) .ps-toggle {
     opacity: 0;
   }
@@ -329,7 +327,7 @@
 
 /* Keep the title aligned with the workspace bars even on narrow tiles. */
 .workbench.hosted.ff-studio .plots-grid[data-small] > .plot-tile {
-  & .plot-titlebar :is(.icon-button, .plot-grip) {
+  & .plot-titlebar .icon-button {
     height: 17px;
   }
   & .plot-population, & .plot-tile-canvas .quick-dock > .quick-strip {

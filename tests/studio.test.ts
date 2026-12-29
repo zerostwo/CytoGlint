@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type {Sample} from "../src/types";
-import {gainRecord, studioGain} from "../src/studio-gains.ts";
+import {gainRecord, linkedGainTube, studioGain} from "../src/studio-gains.ts";
+import type {Entry, Tube} from "../src/library";
 import {studioParameterTable, studioParameters} from "../src/studio-parameters.ts";
 import {studioDots} from "../src/studio-density.ts";
 
@@ -150,7 +151,7 @@ function acquisition(...names:string[]) {
 }
 
 test("W follows available visible widths only, keeping indices and aliases intact", () => {
-  for (const name of ["FSC-W", "FSC WIDTH", "FL1_width", "Width"]) {
+  for (const name of ["FSC-W", "FSC WIDTH", "FL1_width"]) {
     const sample = acquisition("FSC-A", name, "SSC-H");
     const table = studioParameterTable(sample);
     assert.deepEqual(table.pulses,["A","H","W"]);
@@ -167,6 +168,18 @@ test("W follows available visible widths only, keeping indices and aliases intac
   assert.deepEqual(studioParameterTable(hidden).pulses,["A","H"]);
 });
 
+test("event Width remains an independent parameter with or without detector widths", () => {
+  const sample = acquisition("FSC-H","BL1-H","FSC-A","BL1-A","Width","Time");
+  sample.channels[4].label = "Width";
+  const table = studioParameterTable(sample);
+  assert.deepEqual(table.pulses,["A","H"]);
+  assert.deepEqual(table.rows.map(r=>r.name),["FSC","BL1","Width","Time"]);
+  assert.deepEqual(table.rows[2].valid,[{index:4,measure:""}]);
+  const both = studioParameterTable(acquisition("Width","FSC-W","FSC-H"));
+  assert.deepEqual(both.pulses,["A","H","W"]);
+  assert.deepEqual(both.rows.flatMap(r=>r.valid).filter(c=>c.measure==="W"),[{index:1,measure:"W"}]);
+});
+
 test("gain is per pulse, with a detector value only when a stored setting supports it", () => {
   const sample = acquisition("FL1-A", "FL1-H");
   const record = gainRecord("test",[{sample_id:"test",keywords:{$P1N:"FL1-A", $P1G:"2.25", $P1V:"450", $P2N:"FL1-H"}}]);
@@ -181,9 +194,12 @@ test("gain is per pulse, with a detector value only when a stored setting suppor
     laser_powers:{status:"missing"}, laser_power_percentages:{status:"missing"},
     provenance:{kind:"fcs_native_acquisition_v1", acquisition:{gain_records:[{stored_setting:431,affected_detectors:["D1"]}]}}
   } as NonNullable<Sample["native_acquisition"]>;
+  assert.equal(lookup().value,"Varies"); // Effective settings alone may come from voltage.
+  record.detector_gains = {D1:431};
   assert.equal(lookup().value,"431");
-  assert.equal(studioGain(sample,record,false,true)(both).value,"431");
+  assert.equal(studioGain(sample,record,false,true)(both).value,"—");
   assert.match(lookup().title,/Detector gain 431.*Amplifier gain 2.25/);
+  delete record.detector_gains;
   acq.provenance = {kind:"fcs_native_acquisition_v1", acquisition:{gain_records:[]}};
   assert.equal(lookup().value,"Varies");
   acq.channel_gains = {status:"invalid",error:"synthetic"};
@@ -217,4 +233,35 @@ test("a source well never borrows gain or voltage from its FCS carrier", () => {
   assert.equal(result.value,"—");
   assert.match(result.title,/No verified detector gain/);
   assert.doesNotMatch(result.title,/2.25|450|Amplifier|voltage/);
+});
+
+test("NCF gains stay bound to the selected well, digest and complete source order", () => {
+  const sample = acquisition("BL1-H","BL1-A","Width","Time");
+  const a = {id:"8", sc:"1", events:4, channels:sample.channels.map(c=>c.name),
+    detectorGains:[335,335,null,null]};
+  const b = {...a, id:"9", sc:"2", detectorGains:[411,411,null,null]};
+  const file = {id:"doc", digest:"exact", samples:[a,b]} as Entry;
+  const origins = [a,b].map(t=>({id:"doc",sample:t.id,sha:"exact"}));
+  const loaded = new Map([["doc/8","s2"],["doc/9","s1"]]);
+  const read = (tube?: Tube) => studioGain(sample, undefined, false, true, tube);
+  const both = [{index:0},{index:1}];
+  // An older native snapshot can lack the stored gain/voltage flags and
+  // resolve an effective value from defaults or a voltage conversion.
+  sample.native_acquisition = {
+    detector_channels:{"BL1-H":"BL1","BL1-A":"BL1"},
+    channel_gains:{status:"decoded",value:{BL1:520}}, linear_gain:{status:"decoded",value:true},
+    provenance:{recipe:"ncf-native-acquisition-v1",diagnostics:[],layout:{
+      gain_channels:{status:"decoded",value:[{name:"BL1",pmt_gain:{status:"decoded",value:0.52}}]}}},
+  } as unknown as Sample["native_acquisition"];
+  assert.equal(read()(both).value,"—");
+  const linked = linkedGainTube(file,origins,loaded,"s1");
+  assert.equal(read(linked)(both).value,"411");
+  assert.match(read(linked)(both).title,/NCF _pmtGain/);
+  assert.equal(read(linked)([{index:2}]).value,"—");
+  assert.equal(read(linkedGainTube(file,origins,loaded,"s2"))(both).value,"335");
+  assert.equal(linkedGainTube({...file,digest:"stale"},origins,loaded,"s2"),undefined);
+  assert.equal(linkedGainTube(file,origins,new Map([["doc/8","s1"],["doc/9","s1"]]),"s1"),undefined);
+  for (const tube of [{...a,events:5},{...a,channels:[...a.channels].reverse()},
+    {...a,detectorGains:[-1,0,null,null]},{...a,detectorGains:[335]},undefined])
+    assert.equal(read(tube)(both).value,"—");
 });

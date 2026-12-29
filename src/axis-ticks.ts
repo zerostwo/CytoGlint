@@ -168,9 +168,53 @@ export function axisLimitText(transform:Transform, bounds:readonly [number,numbe
   return text;
 }
 
-/** Mirror the engine's major and minor marks while an axis is moving.
- * Nonlinear tick positions are display values. Labels stay in raw units.
- */
+/** A linear grid of raw 1/2/5 multiples works around zero and when zoomed in.
+ * On wide Asinh views the first interval can occupy most of the plot, so
+ * include raw decades down to the cofactor on either side of zero. */
+function asinhTicks(cofactor:number, lo:number, hi:number, min:number, max:number, count:3|5):AxisTick[] {
+  const marks=new Map<number,AxisTick>();
+  const add=(value:number)=>{
+    const p=Math.asinh(value/cofactor);
+    if (!Number.isFinite(p)) return;
+    // Forward transforms can differ by a few ulps between WASM and JS.
+    const tolerance=Math.min(4*Number.EPSILON*Math.abs(p),(hi-lo)*1e-10);
+    if (p<lo-tolerance || p>hi+tolerance) return;
+    const position=Math.max(lo,Math.min(hi,p));
+    marks.set(position,{value,position,major:true});
+  };
+  const target=Number.isFinite(max-min) ? (max-min)/count : max/count-min/count;
+  const exponent=Math.floor(Math.log10(target));
+  const unit=10**exponent;
+  const ratio=target/unit;
+  // Round to the nearest step. Even the compact range covers at least two
+  // intervals, including when a pan crops both ends of the grid.
+  const multiple=ratio<1.5 ? 1 : ratio<3.5 ? 2 : ratio<7.5 ? 5 : 10;
+  const step=multiple*unit;
+  if (Number.isFinite(step) && step>0) {
+    const first=Math.floor(min/step);
+    // Build each decimal independently, avoiding e.g. 3 * 0.1 = 0.300…04.
+    for(let i=0;i<=count*2+2;i++) add(Number(`${(first+i)*multiple}e${exponent}`));
+  }
+  if (min<=0 && max>=0) add(0);
+  const decadesPerTick=(hi-lo)/(count*Math.LN10);
+  const stride=Math.max(1,Math.floor(decadesPerTick));
+  const first=Math.max(cofactor,min,-max);
+  const last=Math.min(step,Math.max(Math.abs(min),Math.abs(max)));
+  for(let n=Math.floor(Math.log10(last));n>=Math.floor(Math.log10(first));n-=stride) {
+    for(const m of decadesPerTick<=.5 ? [1,2,5] : [1]) {
+      const value=Number(`${m}e${n}`);
+      if (value>last) break;
+      add(value);
+      add(-value);
+    }
+  }
+  // If the domain is at floating-point resolution there may be no interior
+  // grid. Preserve the distinct actual limits rather than inventing values.
+  if (marks.size<2) return [{value:min,position:lo,major:true},{value:max,position:hi,major:true}];
+  return Array.from(marks.values()).sort((a,b)=>a.position-b.position);
+}
+
+/** Nonlinear tick positions are display values. Labels stay in raw units. */
 export function previewAxisTicks(
   transform:Transform, lo:number, hi:number, count:3|5, histogramCount=false,
 ):AxisTick[] {
@@ -179,6 +223,7 @@ export function previewAxisTicks(
   const scale=nonlinearScale(transform);
   const min=scale.inverse(lo),max=scale.inverse(hi);
   if (!Number.isFinite(min) || !Number.isFinite(max) || min>=max || (transform.type==='log10' && min<=0)) return [];
+  if (transform.type==='asinh') return asinhTicks(transform.cofactor,lo,hi,min,max,count);
   const marks=new Map<number,AxisTick>();
   const add=(value:number, position:number, major=true)=>{
     if (!Number.isFinite(position) || !Number.isFinite(value) || position<lo || position>hi) return;
@@ -186,43 +231,36 @@ export function previewAxisTicks(
   };
   add(min,lo);
   add(max,hi);
-  if (transform.type==='asinh') {
-    for(let i=1;i<count;i++) {
-      const p=lo+(hi-lo)*i/count;
-      add(scale.inverse(p),p);
+  const units=transform.type==='logicle' ? transform.m+transform.a : 1;
+  const offset=transform.type==='logicle' ? transform.a : 0;
+  const start=lo*units-offset, end=hi*units-offset;
+  if (end-start>=1) {
+    const first=min===0 ? 0 : min>0 ? Math.floor(Math.log10(min)) : -Math.ceil(Math.log10(-min));
+    for(let i=0;i<2048;i++) {
+      const exponent=first+i;
+      const value=min<=0 && exponent<0 ? -(10**-exponent) : 10**exponent;
+      if (!Number.isFinite(value) || value>max || value>2147483647) break;
+      if(value>=min) add(value,scale.forward(value));
     }
+    const bases=Array.from(marks.values(),tick=>tick.value);
+    if (min<0 && max>0) bases.push(0);
+    bases.sort((a,b)=>a-b);
+    for(let i=1;i<bases.length;i++) {
+      const base=i===1 ? bases[1]/10 : bases[i-1];
+      for(let n=1;n<=9;n++) {
+        const value=base*n;
+        if(value>=min && value<=max) add(value,scale.forward(value),false);
+      }
+    }
+    for(let value=-10;value<=1;value++) if(value>min && value<max) add(value,scale.forward(value),false);
   } else {
-    const units=transform.type==='logicle' ? transform.m+transform.a : 1;
-    const offset=transform.type==='logicle' ? transform.a : 0;
-    const start=lo*units-offset, end=hi*units-offset;
-    if (end-start>=1) {
-      const first=min===0 ? 0 : min>0 ? Math.floor(Math.log10(min)) : -Math.ceil(Math.log10(-min));
-      for(let i=0;i<2048;i++) {
-        const exponent=first+i;
-        const value=min<=0 && exponent<0 ? -(10**-exponent) : 10**exponent;
-        if (!Number.isFinite(value) || value>max || value>2147483647) break;
-        if(value>=min) add(value,scale.forward(value));
-      }
-      const bases=Array.from(marks.values(),tick=>tick.value);
-      if (min<0 && max>0) bases.push(0);
-      bases.sort((a,b)=>a-b);
-      for(let i=1;i<bases.length;i++) {
-        const base=i===1 ? bases[1]/10 : bases[i-1];
-        for(let n=1;n<=9;n++) {
-          const value=base*n;
-          if(value>=min && value<=max) add(value,scale.forward(value),false);
-        }
-      }
-      for(let value=-10;value<=1;value++) if(value>min && value<max) add(value,scale.forward(value),false);
-    } else {
-      const step=end-start>=0.2 ? 0.2 : 0.05;
-      const first=Math.floor(start/step)*step;
-      for(let i=1;i<=2048;i++) {
-        const view=first+i*step;
-        if (view>end) break;
-        const p=(view+offset)/units;
-        add(scale.inverse(p),p);
-      }
+    const step=end-start>=0.2 ? 0.2 : 0.05;
+    const first=Math.floor(start/step)*step;
+    for(let i=1;i<=2048;i++) {
+      const view=first+i*step;
+      if (view>end) break;
+      const p=(view+offset)/units;
+      add(scale.inverse(p),p);
     }
   }
   if (min<0 && max>0) add(0,scale.forward(0));
@@ -231,7 +269,11 @@ export function previewAxisTicks(
 
 /** Legacy payloads can be labeled only when their coordinates are already raw. */
 export function axisTicksForPlot(ticks:AxisTick[]|undefined, transform:Transform,
-  bounds:readonly [number,number], histogramCount=false):AxisTick[] {
+  bounds:readonly [number,number], histogramCount=false, count:3|5=5):AxisTick[] {
+  // The engine's Asinh candidates are evenly spaced in transformed space.
+  // Use the same measurement grid at rest, during drags and in exports.
+  if (ticks?.length && !histogramCount && transform.type==='asinh')
+    return previewAxisTicks(transform,...bounds,count);
   if (ticks !== undefined) return ticks;
   if (!histogramCount && transform.type !== 'linear') return [];
   if (!bounds.every(Number.isFinite) || bounds[1] <= bounds[0]) return [];
@@ -258,6 +300,8 @@ export interface TickLayout {
   /** Display-only divisor printed alongside the axis title. */
   factor?:number;
   logarithmic?:boolean;
+  /** Asinh candidates are already on a raw grid, including aligned limits. */
+  asinh?:boolean;
   percent?:boolean;
   /** Engine adds the exact limits as ticks, often just beside a regular tick. */
   sourceBounds?:readonly [number,number];
@@ -283,7 +327,7 @@ function priority(value:number):number {
  * Keep the exact limits in sparse or tightly zoomed views. */
 function gridLabels(ticks:AxisTick[], options:TickLayout):AxisTick[] {
   const source = options.sourceBounds;
-  if (!source || ticks.length<3) return ticks;
+  if (options.asinh || !source || ticks.length<3) return ticks;
   const interior = ticks.filter(t=>t.position>source[0] && t.position<source[1]);
   const step = interior.length>=2 ? interior[1].value - interior[0].value : 0;
   const regular = ticks.filter(t=>{
@@ -318,7 +362,7 @@ export function layoutAxisTickLabels(options:TickLayout):AxisTickLabel[] {
         (_, sign, first, rest, places) => sign + "0." + "0".repeat(Number(places)-1) + first + rest);
     return text + (options.percent ? "%" : "");
   };
-  let precision = 3;
+  let precision = options.asinh ? 14 : 3;
   for (; precision < 17; precision++) {
     const seen = new Map<string,AxisTick>();
     let collision = false;

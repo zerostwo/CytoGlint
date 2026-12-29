@@ -59,7 +59,7 @@ def validate_index(path, index):
     mark("acquisitions")
     if not 0 < len(tubes) <= 96:
         raise ValueError("Unsupported acquisition count")
-    fields = ("id", "sc", "name", "dtype", "events", "filtered", "time", "channels", "labels")
+    fields = ("id", "sc", "name", "dtype", "events", "filtered", "time", "channels", "labels", "detectorGains")
     if any(t.get("error") or t["dtype"] != "f32" for t in tubes):
         raise ValueError("Unsupported acquisition")
     index["samples"] = [{k: t[k] for k in fields if k in t} for t in tubes]

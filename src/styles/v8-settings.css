@@ -18,7 +18,9 @@
 /* Preserve the native modal layer and its keyboard isolation in both hosts. */
 dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
   --settings-width: 166px;
-  --settings-pad: 20px;
+  --settings-pad: 24px;
+  --control-width: min(46%, 278px);
+  --settings-line: color-mix(in srgb, var(--rule) 50%, transparent);
   --ink: var(--ff-ink, #151e2b);
   --rule: var(--ff-hair, #c1c9d5);
   --sea: var(--ff-accent);
@@ -36,15 +38,15 @@ dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
   inset: 0;
   display: grid;
   grid-template-columns: var(--settings-width) minmax(0, 1fr);
-  grid-template-rows: 40px minmax(0, 1fr) auto;
+  grid-template-rows: 46px minmax(0, 1fr) auto;
   box-sizing: border-box;
   width: min(864px, 96vw);
-  height: fit-content;
+  height: min(674px, 95dvh);
   max-width: none;
-  max-height: min(674px, 95dvh);
+  max-height: 95dvh;
   min-height: 0;
-  /* Anchor the rail while allowing shorter categories to end at the last control. */
-  margin: max(2.5dvh, 50dvh - 337px) auto auto;
+  /* Only the content pane scrolls. Stay in place when switching categories. */
+  margin: auto;
   padding: 0;
   border: 1px solid var(--rule);
   border-radius: 9px;
@@ -83,28 +85,43 @@ dialog.ff-preferences[data-preferences][open] > :is(header, footer) {
   min-height: 0;
   height: auto;
 }
-dialog.ff-preferences[data-preferences][open] > header {
+dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) > header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: var(--settings-width) 1fr auto;
+  padding: 0;
+  gap: 0;
+  background: var(--panel);
   border-bottom: 1px solid var(--rule);
-  font: 600 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  & > strong {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    height: 100%;
+    padding-inline: 16px;
+    border-right: 1px solid var(--rule);
+    background: var(--surface);
+    font-size: 14px;
+  }
+  & > h2 {
+    margin: 0;
+    padding-inline: var(--settings-pad);
+    font: 600 15px/1.35 var(--ff-font, Arial, sans-serif);
+    color: var(--ink);
+  }
 }
 .workbench-brand dialog.ff-preferences[data-preferences][open] strong {
   border-right: 0;
   margin-right: 0;
   padding-inline: 0;
   letter-spacing: normal;
-}
-dialog.ff-preferences[data-preferences][open] > header > strong {
-  grid-column: 2;
-  font: inherit;
-  color: var(--ink);
+  font-size: inherit;
 }
 dialog.ff-preferences[data-preferences][open][data-icons=standard] > :is(header, nav, .studio-appearance) svg {
   color: inherit;
 }
-dialog.ff-preferences[data-preferences][open] > header > button:not(.studio-settings-back) {
+dialog.ff-preferences[data-preferences][open] > header > button {
   justify-self: end;
+  margin-right: 8px;
   background: transparent;
   color: var(--ink);
   min-width: 28px;
@@ -112,25 +129,9 @@ dialog.ff-preferences[data-preferences][open] > header > button:not(.studio-sett
   border: 0;
   border-radius: 4px;
 }
-dialog.ff-preferences[data-preferences][open] > header > button:not(.studio-settings-back):enabled:hover {
+dialog.ff-preferences[data-preferences][open] > header > button:enabled:hover {
   background: var(--selection);
   color: var(--sea);
-}
-dialog.ff-preferences[data-preferences] > header > button.studio-settings-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  justify-self: start;
-  width: auto;
-  height: 25px;
-  font: 400 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  color: var(--sea);
-  background: transparent;
-  border: 0;
-  padding: 0;
-}
-dialog.ff-preferences[data-preferences] > header > button.studio-settings-back:enabled:hover {
-  text-decoration: underline;
 }
 dialog.ff-preferences[data-preferences][open] > nav.settings-tabs {
   padding: 8px 6px;
@@ -147,7 +148,7 @@ dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button {
   border: none;
   border-radius: 5px;
   box-shadow: none;
-  font-weight: 400;
+  font-weight: 500;
 }
 dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button:hover {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -156,7 +157,7 @@ dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button[aria-
   color: var(--sea);
   background: var(--selection);
   box-shadow: none;
-  font-weight: 600;
+  font-weight: 500;
 }
 dialog.ff-preferences[data-preferences] > nav.settings-tabs > button:is(:nth-last-child(5), [data-table-preferences]) {
   margin-top: 10px;
@@ -169,31 +170,25 @@ dialog.ff-preferences[data-preferences] > nav.settings-tabs > button:is(:nth-las
 }
 dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + :is(div,section) {
   box-sizing: border-box;
-  padding: 18px var(--settings-pad);
-  scrollbar-gutter: auto;
+  padding: 12px var(--settings-pad) 18px;
+  scroll-padding-block: 12px;
   background: var(--panel);
   color: var(--ink);
   width: 100%;
   align-content: start;
   overflow-wrap: anywhere;
 }
-dialog.ff-preferences[data-preferences] > .studio-appearance :is(h2,h3) {
-  font: inherit;
+dialog.ff-preferences[data-preferences] > .studio-appearance h3 {
+  font: 600 13px/1.35 var(--ff-font, Arial, sans-serif);
   color: var(--ink);
   border: none;
   margin: 0;
   padding: 0;
 }
-dialog.ff-preferences[data-preferences] > .studio-appearance h2 {
-  font-size: 15px;
-  font-weight: 650;
-  margin-bottom: 14px;
-}
-dialog.ff-preferences[data-preferences] > .studio-appearance h3 {
+dialog.ff-preferences[data-preferences] > .studio-appearance > h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-weight: 600;
   margin-bottom: 8px;
 }
 dialog.ff-preferences[data-preferences] > .studio-appearance small {
@@ -207,11 +202,11 @@ dialog.ff-preferences[data-preferences] > .studio-appearance small {
   align-items: center;
   justify-content: space-between;
   gap: 7px;
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 48%, transparent);
+  border-bottom: 1px solid var(--settings-line);
   padding: 0 0 13px;
   margin-bottom: 11px;
 }
-.studio-appearance .studio-mode > div {
+.studio-appearance .studio-mode > [role=group] {
   display: inline-flex;
   padding: 1px;
   background: color-mix(in srgb, var(--ink) 6%, var(--panel));
@@ -241,7 +236,9 @@ dialog.ff-preferences[data-preferences] .studio-mode button[aria-pressed=true] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin: 0 0 15px;
+  padding-bottom: 12px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--settings-line);
 }
 dialog.ff-preferences[data-preferences] .studio-palettes button {
   display: grid;
@@ -343,33 +340,46 @@ dialog.ff-preferences[data-preferences][open] > footer > button {
 dialog.ff-preferences[data-preferences][open] > footer > button:enabled:hover {
   background: var(--ff-fill-hover);
 }
-/* Keep each label near the control it edits, even on wide displays. */
-dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences {
-  --control-width: min(46%, 278px);
-  padding-inline: max(var(--settings-pad), 50% - 298px);
-  scroll-padding-block: 12px min(16dvh, 92px);
-  & > :is(label, .lot-settings-row) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--control-width);
-    align-items: center;
-    min-height: 32px;
-    gap: 8px;
-    color: var(--ink);
-  }
-  & > label > :is(input[type=text], select) {
+/* Share the workspace label and control columns across the preference forms.
+   Exclude nested tools such as report filters and the plot object picker. */
+dialog.ff-preferences[data-preferences][open] :is(
+  .workspace-preferences > label,
+  .analysis-options fieldset > :is(label, .analysis-warning-limit),
+  .report-preferences .report-options :is(.sr-rules, .sr-rules > section, .ro-fields) > label
+) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--control-width);
+  align-items: center;
+  min-height: 36px;
+  gap: 8px;
+  padding-block: 4px;
+  color: var(--ink);
+  white-space: normal;
+  border-bottom: 1px solid var(--settings-line);
+  & > :is(input:not([type]), input[type=text], select) {
     width: 100%;
     max-width: 100%;
     min-width: 0;
     height: 26px;
     border-radius: 4px;
   }
-  & > label > input[type=checkbox] { justify-self: start; margin-left: 0 }
-  & > label:has(input[type=checkbox]) { cursor: pointer }
+  & > input[type=checkbox] {
+    order: 1;
+    justify-self: start;
+    margin: 0;
+    width: 14px;
+    height: 14px;
+  }
+  &:has(> input[type=checkbox]:enabled) { cursor: pointer }
+}
+dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences {
   & > .lot-settings-row {
     display: flex;
     justify-content: flex-start;
     flex-wrap: nowrap;
     gap: 6px;
+    padding-block: 6px;
+    border-bottom: 1px solid var(--settings-line);
   }
   @media (min-width: 521px) {
     & > .lot-settings-row > span:first-child { flex: 0 1 calc(100% - var(--control-width) - 6px) }
@@ -377,13 +387,12 @@ dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-p
   }
   & > .lot-settings-row > .al-launch { margin: 0 }
   & > h3 {
-    margin: 10px 0 5px;
-    padding-top: 10px;
-    border-color: var(--ff-divider);
+    margin: 16px 0 4px;
+    padding: 0;
+    border: 0;
     font-size: 13px;
     font-weight: 600;
   }
-  & > h3:first-child { border: 0; padding-top: 0; margin-top: 0; font-size: 15px }
   & > .layout-reset { margin-top: 14px }
 }
 dialog.ff-preferences[data-preferences][open] > :is(div, section, footer) {
@@ -423,32 +432,44 @@ dialog.ff-preferences[data-preferences][data-icons=standard] > :is(.workspace-pr
 dialog.ff-preferences[data-preferences][open] > .ff-shortcuts {
   display: grid;
   gap: 12px 24px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 298px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
   & section > strong { font-size: 13px; padding-top: 0 }
   & section > div { grid-template-columns: 88px 1fr; margin-block: 4px }
   @media (min-width: 901px) {
-    & section > div { margin-block: 3px }
+    & section > div { margin-block: 2px }
   }
   & kbd { color: var(--ink); background: var(--surface); border-color: var(--rule) }
 }
 dialog.ff-preferences[data-preferences][open] > .analysis-options {
-  gap: 12px;
-  align-items: start;
-  & fieldset { padding: 7px 12px 10px; border-radius: 5px }
-  & legend { font-size: 13px }
-  & label { min-height: 29px }
-  & > button.layout-reset { place-self: start; grid-column: 1/-1; margin: 0 }
-  & .analysis-warning-limit > button { color: var(--sea) }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  & fieldset { display: block; padding: 0; border: 0 }
+  & legend { padding: 0; margin-bottom: 4px; font-size: 13px }
+  & > button.layout-reset { margin: 0 }
+  & .analysis-number { display: flex; align-items: center; gap: 4px }
+  & .dilution-prefix { margin: 0 }
+  & .ff-number { flex: 1 }
+  & .ff-number input { width: 100%; height: 26px }
+  & .analysis-warning-limit > button { color: var(--sea); justify-self: start }
   & :is(.analysis-format span, .analysis-title-preview) { color: var(--muted) }
   & .analysis-title-preview { background: var(--surface); border-color: var(--rule) }
-  &:has(> .new-plot-options) {
-    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+dialog.ff-preferences[data-preferences][open] > .format-editor {
+  gap: 12px 16px;
+  & .format-heading { padding-bottom: 8px; border-bottom: 1px solid var(--settings-line) }
+  & fieldset {
+    border: none;
+    padding: 0;
+    gap: 6px 12px;
+    align-content: start;
+    font-size: 12px;
   }
-  &.absolute-options {
-    padding-inline: max(var(--settings-pad), 50% - 270px);
-    @media (min-width: 671px) { align-content: safe center }
-    & fieldset { max-width: none; padding: 12px 16px }
-    & label { min-height: 36px }
+  & legend { font-size: 13px; padding: 0 8px 6px 0 }
+  & .format-other { gap: 12px }
+  & .format-points label > input[type=color] { width: 42% }
+  & .format-points, & .format-other fieldset {
+    border-top: 1px solid var(--settings-line);
+    padding-top: 6px;
   }
 }
 dialog.ff-preferences[data-preferences][open] > .format-editor,
@@ -475,14 +496,23 @@ body:has(dialog[data-preferences=analysis][open]) > dialog.analysis-format-dialo
 dialog.ff-preferences[data-preferences][open] > .table-preferences {
   & > div { color: var(--muted); margin-bottom: 10px }
   & th { color: var(--ink); background: var(--surface) }
-  & thead th { top: -18px; background: var(--ff-head) }
+  & thead th { top: 0; background: var(--ff-head) }
   & tbody tr:focus-within :is(td, th) { background: var(--selection) }
 }
 dialog.ff-preferences[data-preferences][open] > .report-preferences {
   & :is(.ro-toolbar, .rp-actions, .rp-target) { padding: 5px 0 }
-  & .rp-target { padding-top: 0 }
+  & .rp-target { padding: 0 0 10px }
+  & .rp-target strong { margin-right: auto }
+  & .rp-target strong, & .ro-fields b { font-size: 13px }
+  & .rp-actions { padding-top: 12px; border: 0 }
   & .ro-toolbar { background: var(--surface); padding-inline: 5px }
-  & .sr-rules label { white-space: normal; overflow-wrap: anywhere }
+  & .report-options :is(.sr-rules, .sr-rules > section, .ro-fields, .ro-appearance) {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  & .report-options .ro-fields b { display: block; margin: 14px 0 4px }
+  & .report-options .ro-bulk { margin-block: 8px }
   & :is(.rs-search, .rs-rows, .ro-audit-columns) { background: var(--panel) }
   & .rs-search:focus-within { outline: 2px solid var(--ff-focus) }
   & .rs-search input:focus-visible { outline: 0 }
@@ -548,13 +578,13 @@ body:has(dialog[data-studio-settings][data-theme=dark][open]) > dialog:is(.analy
 }
 @media (max-height: 740px) and (min-width: 671px) {
   .studio-previews > figure > canvas { width: min(100%, 276px) }
-  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences { padding-block: 10px }
 }
 @media (max-width: 670px) {
   dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 36px auto minmax(0, 1fr) auto;
     --settings-pad: 12px;
+    --settings-width: 106px;
   }
   dialog.ff-preferences[data-preferences][open] > nav.settings-tabs {
     padding: 4px;
@@ -570,10 +600,13 @@ body:has(dialog[data-studio-settings][data-theme=dark][open]) > dialog:is(.analy
 @media (max-width: 520px) {
   .studio-appearance .studio-previews { grid-template-columns: minmax(0, 1fr) }
   .studio-appearance .studio-palettes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  dialog.ff-preferences[data-preferences] > header > button.studio-settings-back { font-size: 11px }
   dialog.ff-preferences[data-preferences][open] > :is(header, footer) { gap: 4px; padding-inline: 8px }
   dialog.ff-preferences[data-preferences][open] > footer > span { flex: 1; min-width: 0 }
-  dialog.ff-preferences[data-preferences] .format-default-scope { display: flex; flex-wrap: wrap; gap: 3px; align-items: center }
+  dialog.ff-preferences[data-preferences] .format-default-scope {
+    display: flex;
+    align-items: center;
+    & select { min-width: 0; flex: 1 }
+  }
   dialog.ff-preferences[data-preferences] .studio-appearance h3 { flex-wrap: wrap; gap: 4px }
   dialog.ff-preferences[data-preferences] > .table-preferences th { white-space: normal }
   dialog.ff-preferences[data-preferences][open] > .workspace-preferences .lot-settings-row > span:first-child {
@@ -582,9 +615,6 @@ body:has(dialog[data-studio-settings][data-theme=dark][open]) > dialog:is(.analy
   }
   dialog.ff-preferences[data-preferences][open] .lot-settings-row > button { padding-inline: 4px; gap: 3px }
   dialog.ff-preferences[data-preferences][open] .pref-icon-style > span { flex-wrap: wrap; gap: 3px }
-  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences label { min-height: 36px }
-  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs + .workspace-preferences label > select { height: 30px }
-  dialog.ff-preferences[data-preferences] > .analysis-options.absolute-options :is(select,.ff-number) { max-width: 48% }
 }
 
 @media (max-width: 510px) {

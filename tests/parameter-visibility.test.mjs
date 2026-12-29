@@ -191,11 +191,16 @@ test('Studio renders explicit acquired detector gain and suppresses unsupported 
       gain_channels:{status:'decoded',value:[{name:'D',pmt_gain:field}]},
     }},
   };
-  const panel=()=>renderToStaticMarkup(createElement(StudioPanels,{
-    sourceWell:true, session:{}, zh:false, aliases:new Map(),
+  const panel=gainTube=>renderToStaticMarkup(createElement(StudioPanels,{
+    sourceWell:true, gainTube, session:{}, zh:false, aliases:new Map(),
     sample:{...sample,channels:raw,native_acquisition:acquisition},
   }));
-  assert.match(panel(),/Detector gain 431[^>]+>431<\/span>/);
+  // Only the graph-backed well inventory verifies that the stored PMT
+  // settings were gain, not voltage. The legacy effective map lacks units.
+  const tube={id:"1",sc:1,events:4,channels:["D-H","D-A"],detectorGains:[431,431]};
+  assert.match(panel(tube),/Detector gain 431[^>]+NCF _pmtGain[^>]+>431<\/span>/);
+  assert.doesNotMatch(panel(),/431/);
+  assert.doesNotMatch(panel({...tube, channels:["D-A","D-H"]}),/431/);
   field.status='missing';
   assert.doesNotMatch(panel(),/431/);
   assert.match(panel(),/No verified detector gain[^>]+>—<\/span>/);

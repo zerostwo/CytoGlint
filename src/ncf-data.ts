@@ -25,6 +25,7 @@ export interface Acquisition {
   filtered: number;
   time: string;
   channels: string[];
+  detectorGains?: (number | null)[];
   labels: (string | null)[];
   compensation: { channels: number[]; matrix: number[][] };
   gates: {

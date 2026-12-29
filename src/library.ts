@@ -41,6 +41,7 @@ export type Tube = {
   sc?: string;
   name?: string;
   channels?: string[];
+  detectorGains?: (number | null)[];
   labels?: (string | null)[];
   time?: string;
   events: number;

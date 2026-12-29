@@ -53,7 +53,9 @@ const numberedDetector = /^(?:[BRVYUG]L|FL)\d+$/i;
 function splitPulse(name: string) {
   const suffix = /^(.+?)[-_\s](AREA|HEIGHT|WIDTH|A|H|W)$/i.exec(name.trim());
   const detector = suffix?.[1] ?? name;
-  const measure = (suffix?.[2][0].toUpperCase() ?? (/^width$/i.test(detector.trim()) ? "W" : "")) as Pulse;
+  // A standalone Width is an event measurement, like Time. Only a detector
+  // suffix (e.g. FSC-W) contributes a pulse column or check mark.
+  const measure = (suffix?.[2][0].toUpperCase() ?? "") as Pulse;
   return { detector, measure };
 }
 

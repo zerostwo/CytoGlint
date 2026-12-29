@@ -38,6 +38,28 @@
   overflow: hidden;
   isolation: isolate;
 }
+.plot-frame .gate-name-editor {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  white-space: pre;
+}
+.plot-frame .gate-name-editor input {
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  background: inherit;
+  padding: 0 1px;
+  border: 0;
+  outline: 1px solid var(--ff-blue, #126ac2);
+  border-radius: 2px;
+}
+.plot-frame .gate-name-editor input[aria-invalid=true] { outline-color: #c44134; }
 .axis-controls {
   position: absolute;
   inset: 0;

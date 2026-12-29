@@ -15,7 +15,7 @@ import ReportPreferences from "./ReportPreferences";
 import "./styles/Preferences.css";
 import { cleanTableDefaults, type TableDefaults } from "./table-defaults";
 import {
-  ChartScatter, Check, ChevronLeft, Clock, FileText, Grid2X2, Keyboard,
+  ChartScatter, Check, Clock, FileText, Grid2X2, Keyboard,
   ListOrdered, Moon, Settings, Sun, Table2, X,
 } from "lucide-react";
 import {
@@ -265,8 +265,11 @@ function StudioAppearance({zh, dark}: {zh: boolean; dark: boolean}) {
   const palette = useStudioPalette();
   const labels = {Auto: "自动", Light: "浅色", Dark: "深色"};
   return <section className="studio-appearance">
-    <h2>{zh ? "外观" : "Appearance"}</h2>
     <div className="studio-mode">
+      <div>
+        <h3>{zh ? "主题" : "Theme"}</h3>
+        <small>{zh ? "自动 · 本地时间 07:00 至 19:00 使用浅色" : "Auto · Light from 07:00 to 19:00 local time"}</small>
+      </div>
       <div role="group" aria-label={zh ? "主题" : "Theme"}>
         {studioModes.map(name => {
           const Icon = {Auto: Clock, Light: Sun, Dark: Moon}[name];
@@ -275,7 +278,6 @@ function StudioAppearance({zh, dark}: {zh: boolean; dark: boolean}) {
           </button>;
         })}
       </div>
-      <small>{zh ? "自动 · 本地时间 07:00 至 19:00 使用浅色" : "Auto · Light from 07:00 to 19:00 local time"}</small>
     </div>
     <h3>{zh ? "密度配色" : "Density palette"}
       <small>{zh ? "Spectral 渐变 · 仅屏幕显示" : "Spectral gradient · Display only"}</small>
@@ -295,9 +297,20 @@ function StudioAppearance({zh, dark}: {zh: boolean; dark: boolean}) {
   </section>;
 }
 
+const categories = [
+  ["appearance", Sun, "Appearance", "外观"],
+  ["layout", Grid2X2, "Workspace", "工作区"],
+  ["shortcuts", Keyboard, "Shortcuts", "快捷键"],
+  ["analysis", Settings, "Analysis", "分析"],
+  ["plots", ChartScatter, "Plots", "图形"],
+  ["absolute", ListOrdered, "Absolute count", "绝对计数"],
+  ["columns", Table2, "Statistics table", "统计表"],
+  ["report", FileText, "Report", "报告"],
+] as const;
+type Category = (typeof categories)[number][0];
+
 export function WorkspaceSettings({
   studio = false,
-  returnToLibrary = false,
   display,
   update,
   family,
@@ -309,7 +322,6 @@ export function WorkspaceSettings({
   onResetLayout,
 }: {
   studio?: boolean;
-  returnToLibrary?: boolean;
   appearance?: PlotFormat;
   onAppearance?: (style: PlotFormat, includeCustom?: boolean | "new") => void;
   plotTitles: () => TitleControls;
@@ -326,7 +338,7 @@ export function WorkspaceSettings({
   busy: boolean;
 }) {
   const theme = useStudioTheme(studio);
-  const [section, show] = useState<"appearance" | "layout" | "plots" | "shortcuts" | "analysis" | "absolute" | "columns" | "report">("layout");
+  const [section, show] = useState<Category>("layout");
   const plots = section === "plots";
   const [columnDraft, editColumns] = useState<TableDefaults>();
   const checked = columnDraft && cleanTableDefaults(columnDraft);
@@ -336,6 +348,7 @@ export function WorkspaceSettings({
   const { locale, t } = useI18n();
   const zh = locale === "zh-CN";
   const title = zh ? "设置" : "Settings";
+  const caption = categories.find(([key]) => key === section)![zh ? 3 : 2];
   const [draft, setDraft] = useState<NamePrefixes>({});
   const invalid = (field: keyof NamePrefixes) =>
     !!draft[field]?.trim() && !cleanPrefix(draft[field], field);
@@ -413,10 +426,8 @@ export function WorkspaceSettings({
         onClose={()=>{setDraft({});editColumns(undefined);}}
       >
         <header>
-          {studio && onAppearance && <button className="studio-settings-back" disabled={cannotFinish} onClick={finish}>
-            <ChevronLeft size={15}/>{returnToLibrary ? (zh ? "返回文件库" : "Back to library") : (zh ? "返回分析" : "Back to analysis")}
-          </button>}
           <strong>{title}</strong>
+          {onAppearance && <h2>{caption}</h2>}
           {(!studio || !onAppearance) && <button
             aria-label={zh ? "关闭" : "Close"}
             onClick={() => dialog.current?.close()}
@@ -439,41 +450,17 @@ export function WorkspaceSettings({
               target.focus();
               target.click();
             }}>
-            {studio && <button aria-pressed={section === "appearance"} onClick={() => show("appearance")}>
-              <Sun size={15}/>{zh ? "外观" : "Appearance"}
-            </button>}
-            <button
-              aria-pressed={section === "layout"}
-              onClick={() => show("layout")}
-            >
-              <Grid2X2 size={14} />
-              {zh ? "工作区" : "Workspace"}
-            </button>
-            <button
-              aria-pressed={section === "shortcuts"}
-              onClick={() => show("shortcuts")}
-            >
-              <Keyboard size={14} />
-              {zh ? "快捷键" : "Shortcuts"}
-            </button>
-            {options&&changeOptions&&<button aria-pressed={section==="analysis"} onClick={()=>show("analysis")}>
-              <Settings size={14}/>{zh?"分析":"Analysis"}</button>}
-            <button aria-pressed={plots} onClick={() => show("plots")}>
-              <ChartScatter size={14} />
-              {zh ? "图形" : "Plots"}
-            </button>
-            {options && changeOptions && (
-              <button aria-pressed={section === "absolute"} onClick={() => show("absolute")}>
-                <ListOrdered size={14} />
-                {zh ? "绝对计数" : "Absolute count"}
-              </button>
-            )}
-            <button data-table-preferences aria-pressed={section === "columns"} onClick={() => show("columns")}>
-              <Table2 size={14} />{zh ? "统计表" : "Statistics table"}
-            </button>
-            <button data-report-preferences aria-pressed={section === "report"} onClick={()=>show("report")}>
-              <FileText size={14}/>{zh ? "报告" : "Report"}
-            </button>
+            {categories.map(([key, Icon, en, cn]) => {
+              if (key === "appearance" && !studio) return null;
+              if ((key === "analysis" || key === "absolute") && !(options && changeOptions)) return null;
+              return (
+                <button key={key} aria-pressed={section === key} onClick={() => show(key)}
+                  data-table-preferences={key === "columns" || undefined}
+                  data-report-preferences={key === "report" || undefined}>
+                  <Icon size={15}/>{zh ? cn : en}
+                </button>
+              );
+            })}
           </nav>
         )}
         {section === "appearance" ? (
@@ -501,7 +488,6 @@ export function WorkspaceSettings({
           <FormatEditor value={appearance} change={style => onAppearance(style, includeCustom)} />
         ) : (
           <div className="workspace-preferences">
-            {studio && <h3><Grid2X2 size={15}/>{zh ? "工作区" : "Workspace"}</h3>}
             <LanguageSelector />
             <label className="pref-icon-style">
               <span>{zh ? "使用传统图标" : "Use traditional icons"}
@@ -588,25 +574,20 @@ export function WorkspaceSettings({
           </div>
         )}
         <footer>
-          <span>
-            {section === "shortcuts"
-              ? zh
-                ? "部分按键可能由浏览器占用"
-                : "Some shortcuts are reserved by the browser"
-              : plots
-                ? <label className="format-default-scope">
-                    {zh ? "更改应用到" : "Apply edits to"}
-                    <select name="defaultScope" value={includeCustom ? "all" : "defaults"}
-                      onChange={e => overwrite(e.target.value === "all")}>
-                      <option value="defaults">{zh ? "默认格式的图与新图" : "Linked and new plots"}</option>
-                      <option value="all">{zh ? "全部图（覆盖自定义）" : "All (replace custom styles)"}</option>
-                    </select>
-                  </label>
-                : section === "report" ? (zh?"新报告默认值":"Defaults for new reports")
-                : zh
-                  ? "仅应用于此浏览器"
-                  : "Applies to this browser"}
-          </span>
+          {section === "shortcuts" && (
+            <span>{zh ? "部分按键可能由浏览器占用" : "Some shortcuts are reserved by the browser"}</span>
+          )}
+          {plots && <span>
+            <label className="format-default-scope">
+              {zh ? "更改应用到" : "Apply edits to"}
+              <select name="defaultScope" value={includeCustom ? "all" : "defaults"}
+                onChange={e => overwrite(e.target.value === "all")}>
+                <option value="defaults">{zh ? "默认格式的图与新图" : "Linked and new plots"}</option>
+                <option value="all">{zh ? "全部图（覆盖自定义）" : "All (replace custom styles)"}</option>
+              </select>
+            </label>
+          </span>}
+          {section === "report" && <span>{zh ? "新报告默认值" : "Defaults for new reports"}</span>}
           <button type="button" disabled={cannotFinish} onClick={finish}>
             {zh ? "完成" : "Done"}
           </button>

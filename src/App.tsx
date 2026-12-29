@@ -4,6 +4,7 @@ import { SinglePlotDeletion } from "./SinglePlotDeletion";
 import { singlePlotReview, type SinglePlotReview } from "./single-plot-deletion";
 import { SaveVersionDialog } from "./SaveVersionDialog";
 import {GateDivider, StudioLayoutReset, StudioPanels} from "./StudioPanels";
+import { linkedGainTube } from "./studio-gains";
 import {StudioMenu, BarsGlyph, QcGlyph, SamplePath, PanelDivider} from "./StudioCommands";
 import {useStudioTheme,useStudioPalette} from "./studio-theme";
 import { bindSpecimenBundle, readSpecimenBundle, specimenAssignments, specimenPresentation, type Pairing, type SpecimenReview } from "./specimen-bundle";
@@ -131,7 +132,7 @@ import type {PlotExportScope,PlotRef} from "./export-plots";
 import {copyPlot,copyPlotText,type CopyMode} from "./plot-clipboard";
 import {fitClipboard} from "./fit-report";
 import { useAppearance } from "./PlotFormat";
-import { Link2, Expand, Grid2X2, Columns2 as SplitRange, GripVertical, Grid3X3, TableProperties } from "lucide-react";
+import { Link2, Expand, Grid2X2, Columns2 as SplitRange, Grid3X3, TableProperties } from "lucide-react";
 import { quickPairAvailable, type QuickCell, type QuickConfirmation } from "./quick-compensation";
 const review = !!document.querySelector('meta[name="flow-review"]');
 import BatchReports,{type BatchRequest} from './BatchReports';
@@ -1516,10 +1517,15 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     [ids[i], ids[j]] = [ids[j], ids[i]];
     void run(() => bridge.reorderPlots(sample.id, ids), "", hosted && !previewActive ? "local" : undefined);
   };
-  const editOn=(id:string,action:()=>Promise<Workspace>)=>run(async()=>{
-    if(id!==active?.id)setWorkspace(await bridge.activatePlot(id));
-    return action();
-  });
+  const editOn=(id:string,action:()=>Promise<Workspace>,local=false)=>run(async()=>{
+    const activated=id!==active?.id ? await bridge.activatePlot(id) : undefined;
+    if(activated&&!local)setWorkspace(activated);
+    try {return await action();}
+    catch(error){
+      if(activated&&local)setWorkspace(activated);
+      throw error;
+    }
+  },"",local?"local":undefined);
   // Activation may calculate the previous selection's full statistics. Start
   // it during a captured draw, keeping the old view until the edit commits.
   type ActivationResult={view:Workspace}|{error:unknown};
@@ -1605,8 +1611,13 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         }
         return next;
       };
-      if(commit)commit(apply);
-      else void editOn(p.id,apply);
+      if(commit)return commit(apply);
+      // Keep the final projection on screen until the worker accepts it.
+      // A viewport drag still owns the write lock, but must not disable the
+      // entire workspace or publish an intermediate plot activation.
+      const viewportOnly=!!display && settings===p.settings && !logicle && !ranges &&
+        !previewActive && !affected.length && s.id===sample?.id;
+      if(!await editOn(p.id,apply,viewportOnly))return false;
     };
   const applyGate=(source:Sample,id:string,target:string)=>{
     if(!hosted||busy||previewActive||!source.gates.some(g=>g.id===id&&g.available!==false))return;
@@ -1689,7 +1700,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     }
     changePrefs(saveOptions({...analysisPrefs,...patch}));
   };
-  const settings=<WorkspaceSettings studio={hosted} returnToLibrary={library} onAbsolute={sample&&!busy&&!previewActive?()=>absolute.edit(sample.id):undefined} options={analysisPrefs} changeOptions={patchOptions} withHeader={plotStats.withHeader} setWithHeader={plotStats.setWithHeader} appearance={appearance.base} onAppearance={appearance.defaults}
+  const settings=<WorkspaceSettings studio={hosted} onAbsolute={sample&&!busy&&!previewActive?()=>absolute.edit(sample.id):undefined} options={analysisPrefs} changeOptions={patchOptions} withHeader={plotStats.withHeader} setWithHeader={plotStats.setWithHeader} appearance={appearance.base} onAppearance={appearance.defaults}
     plotTitles={()=>({
       state:appearance.titleState(),
       setVisible:(visible,resetDisplay)=>appearance.showTitles(visible,true,resetDisplay),
@@ -4576,7 +4587,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         {/* Keep the original worksheet width while a report source is edited.
             Report captures use its live canvases, including neighbouring plots. */}
         {hosted&&<StudioPanels sample={sample} session={tube??viewSession.current}
-            sourceWell={!!tube||!!experimentSession||
+            gainTube={tube ?? activeRecord ?? linkedGainTube(sourceFile, origins, loaded, sample?.id)}
+            sourceWell={!!tube||!!activeRecord||
               packages.current.get(viewSession.current)?.originals.some(o=>o.kind==="library"&&o.sample!=="fcs"&&o.owner===sample?.id)||
               origins.some(o=>o.sample!=="fcs"&&loaded.get(o.id+"/"+o.sample)===sample?.id)}
             aliases={aliases.current} zh={zh}
@@ -4654,9 +4666,11 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                 };
               const heading=hosted&&!fitView&&!compare ? pop?.name??t("app.allEvents") : titleText;
               const fullTitle=titleText.includes(heading) ? titleText : heading+" · "+titleText;
-              const rootPopulation=!p.population_gate_id && !fitView && !applied && data.full_population_total===undefined;
+              const captionOnly=!fitView && !applied && data.full_population_total===undefined;
+              const canDragTitle=hosted&&!zoomed&&!focusPlot&&s.id===sample?.id&&
+                (s.plots.length>1||(!ncf&&p.kind!=="spectrum"))&&!busy&&!previewActive;
               const eventCount=formatAvailableNumber(data.population_total??data.total,data.available,0)+" "+t("app.events");
-              const headingHint=rootPopulation || (smallTiles && quickHere && !applied && !fitView)
+              const headingHint=captionOnly || (smallTiles && quickHere && !applied && !fitView)
                 ? fullTitle+" · "+eventCount
                 : fullTitle;
               const captions = displayChannels(aliases.current,s);
@@ -4708,8 +4722,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                   }}
                   data-plot-id={p.id}
                   data-sample-id={s.id}
-                  data-caption-population={rootPopulation?t("app.allEvents"):undefined}
-                  data-caption-count={rootPopulation?eventCount:undefined}
+                  data-caption-population={captionOnly?(pop?.name??t("app.allEvents")):undefined}
+                  data-caption-count={captionOnly?eventCount:undefined}
                   aria-label={t("plots.plotLabel", { name: p.name })}
                 >
                   <header className="plot-titlebar"
@@ -4725,12 +4739,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                       if(!fitView&&sample&&s.id===sample.id)applyGate(sample,id,p.id);
                     }}>
                     {draft&&s===sample&&specialized&&<small>{zh?"已提交":"Committed"}</small>}
-                    {hosted&&!zoomed&&!focusPlot&&s.id===sample?.id&&(s.plots.length>1||(!ncf&&p.kind!=="spectrum"))&&<span className="plot-grip"
-                      title={ncf||p.kind==="spectrum"||reportEdit ? (zh?"拖至另一图标题排序":"Drag to another title to reorder") :
-                        (zh?"拖至图标题排序 · 拖至报告插图 · Alt 拖入统计":"Drop on a title to reorder, on a report to insert, or hold Alt for statistics")}
-                      draggable={!busy&&!previewActive}
+                    <button
+                      draggable={canDragTitle}
                       onDragStart={e=>{
-                        if(lock.current){e.preventDefault();return;}
+                        if(!canDragTitle||lock.current){e.preventDefault();return;}
                         followPlot(e,to=>{
                           const ids=[...s.plots].sort((a,b)=>a.order-b.order).map(q=>q.id);
                           const from=ids.indexOf(p.id),index=ids.indexOf(to);
@@ -4742,9 +4754,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                         markFitPlot(e.dataTransfer,fitView);
                         if(fitView)e.dataTransfer.setData("application/x-flow-fit",JSON.stringify([s.id,fitView.record.id,fitView.record.linkId??null]));
                         e.dataTransfer.effectAllowed="copyMove";
-                      }}><GripVertical size={14}/></span>}
-                    <button
+                      }}
                       title={(zh?'双击标题或图内空白区域放大或还原':'Double-click title or plot background to zoom or restore')+
+                        (!canDragTitle?"":ncf||p.kind==="spectrum"||reportEdit ? (zh?" · 拖动标题排序":" · Drag title to reorder") :
+                          (zh?" · 拖动标题排序 · 拖至报告插图 · Alt 拖入统计":" · Drag title to reorder, drop on a report to insert, or hold Alt for statistics"))+
                         (hosted&&p.kind!=="spectrum"?(zh?" · Shift+F10 图菜单":" · Shift+F10 plot menu"):"")+
                         (hosted&&!fitView&&p.kind!=="spectrum"?(zh?" · Alt+↓ 指定群体":" · Alt+↓ Gating"):"")}
                       className="plot-focus"
@@ -4818,7 +4831,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                       disabled={fitLocked} edit={fitEditable?input=>fitEdits.edit(fitView,input):undefined}
                       titleText={caption({...p,population_gate_id:fitView.record.input.gate_id},s,workspace,analysisPrefs,zh)}/>
                   </div></>:<>
-                  {!rootPopulation && <div className="plot-population">
+                  {!captionOnly && <div className="plot-population">
                     <span className="plot-parent-name" title={(pop?.name ?? t("app.allEvents")) +
                       (hosted && p.kind !== "spectrum" ? (zh ? " · 右键指定群体" : " · Right-click for gating") : "")}>
                       {!hosted&&t("plots.population")+": "}
@@ -4939,7 +4952,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                         }}
                         prepareDraw={hosted&&!isActive&&s.id===sample?.id?pointerId=>prepareGate(p.id,pointerId):undefined}
                         onDraw={shape=>draw(shape,p)} onGateDoubleClick={id=>{const gate=s.gates.find(g=>g.id===id);if(gate)create(s.id,gate);}}
-                        onRenameGate={renameGate}
+                        onRenameGate={(gate,name)=>run(()=>bridge.setGate(gate.id,{name}),"",{plotId:p.id})}
                         labelOffsets={labelOffsets.get(labelScope)}
                         onMoveLabel={(id, offset) => setLabelOffsets(previous => {
                           const offsets = new Map(previous.get(labelScope));

@@ -26,8 +26,12 @@ export function followPlot(e: DragEvent<HTMLElement>, commit: (id: string) => Pr
   // Start after native drag initialization, before the first accepted
   // dragover. Changing the target during dragstart can abort the native
   // drag, and changing it on dragover can invalidate the ensuing drop.
-  document.addEventListener("dragenter", () => grid.classList.add("plot-drag-active"),
-    { ...options, once:true });
+  // The native handoff cancels the pointer before hit-testing the first
+  // destination. A one-step drag may have no second dragover if we wait
+  // until dragenter to change the hit target. Keep that event as a fallback.
+  const arm = () => grid.classList.add("plot-drag-active");
+  document.addEventListener("pointercancel", arm, { ...options, once:true });
+  document.addEventListener("dragenter", arm, { ...options, once:true });
   const title = tile.querySelector(".plot-titlebar");
   let index = -1;
   const order = (to: number) => {

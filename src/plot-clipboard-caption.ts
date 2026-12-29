@@ -16,7 +16,7 @@ export function readPlotCaption(tile: Element, sample: string): Caption {
   return {
     sample: sample.trim(),
     title: visible(":scope > .plot-titlebar .plot-focus strong"),
-    // An unfiltered plot omits the repeated row in the workspace. An explicit
+    // Ordinary plots omit the population row in the workspace. An explicit
     // copy with caption still includes the population and the rendered count.
     population: tile.getAttribute("data-caption-population") ?? visible(":scope > .plot-population :is(.plot-parent-name strong,.fit-tile-gate), " +
       ":scope > .fit-view-population > strong"),

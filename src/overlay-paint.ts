@@ -75,6 +75,7 @@ function drawAxis(
     sourceBounds: profile || transform.type === "log10" ? undefined : bounds,
     percent: percent && !axis.visible,
     logarithmic: transform.type === "logicle" || transform.type === "log10",
+    asinh: !profile && transform.type === "asinh",
     extent: vertical ? [pixels[1] - 9, pixels[0] + 9] : [left - 22, chartWidth - 3],
     maxWidth: vertical ? left - Math.max(28, axisHeight + 11) : undefined,
     measure: (text) => ({ width: ctx.measureText(text).width, height: tickHeight + 1 }),

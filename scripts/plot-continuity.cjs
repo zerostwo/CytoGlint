@@ -117,7 +117,7 @@ function instrument({snapshot, delay, inspectPixels}) {
       });
     }
     if (window.trace) trace.commands.push(msg.command);
-    if (delay && ["create_plot", "add_gate", "set_gate", "reorder_plots"].includes(msg.command))
+    if (delay && ["create_plot", "add_gate", "set_gate", "reorder_plots", "set_plot_axes"].includes(msg.command))
       return void setTimeout(() => send.call(this, msg, ...args), delay);
     return send.call(this, msg, ...args);
   };
@@ -166,7 +166,9 @@ function instrument({snapshot, delay, inspectPixels}) {
         id:tile.dataset.plotId,width:tile.getBoundingClientRect().width,
         label:name.textContent,full:name.title,description:name.parentElement.getAttribute("aria-description"),
         visible:getComputedStyle(name).visibility==="visible" && name.clientWidth>0 && name.scrollWidth<=name.clientWidth+1,
-        tickGap,ticks,collisions,grips:gates.filter(g=>g.value==="grip").map(g=>{
+        tickGap,ticks,collisions,labels:gates.filter(g=>g.value!=="grip").map(g=>({
+          text:g.value,x:frame.left+g.left+4,y:frame.top+(g.top+g.bottom)/2,
+        })),grips:gates.filter(g=>g.value==="grip").map(g=>{
           const x=(g.left+g.right)/2+frame.left, y=(g.top+g.bottom)/2+frame.top;
           return {x,y,hit:document.elementFromPoint(x,y)===base};
         }),
@@ -407,6 +409,18 @@ async function test() {
     const child = await page.evaluate(()=>view.samples[0].plots.find(p=>p.id===view.active_plot_id));
     assert.equal(child.population_gate_id,moved.id);
     assert.equal(await page.evaluate(()=>view.plot.population_total),moved.count);
+    if (!baseline) {
+      const tile=tiles.nth(4);
+      assert.equal(await tile.locator(".plot-population").count(),0);
+      assert.equal(await tile.getAttribute("data-caption-population"),moved.name);
+      assert.equal(await tile.getAttribute("data-caption-count"),moved.count.toLocaleString("en-US")+" events");
+      const icons=()=>tile.locator(".plot-titlebar :is(.plot-glyph,.icon-button)").evaluateAll(
+        items=>items.map(el=>el.getBoundingClientRect().toJSON()));
+      const beforeHover=await icons();
+      await tile.locator(".plot-focus").hover();
+      assert.deepEqual(await icons(),beforeHover);
+      assert.equal(await l(".plots-grid .plot-grip").count(),0);
+    }
     const finalShown=await shown();
     results.budget={initialShown,finalShown};
     if (!baseline) for(const id of original) {
@@ -414,7 +428,7 @@ async function test() {
       else assert.ok(results.child.paints[id]>0, id+" must refresh changed sampling");
     }
     const before=await ids();
-    const a=await center(tiles.first().locator(".plot-grip")), b=await center(tiles.nth(2).locator(".plot-titlebar"));
+    const a=await center(tiles.first().locator(baseline ? ".plot-grip" : ".plot-focus[draggable=true]")), b=await center(tiles.nth(2).locator(".plot-titlebar"));
     await begin();
     await drag(a,b,false);
     if(baseline && !process.env.FAST) {await page.mouse.move(b.x+1,b.y);await page.mouse.move(b.x,b.y)}
@@ -531,7 +545,7 @@ async function test() {
       return {w:b.width,h:b.height,header:get(".plot-focus strong").width,
         axis:get(".plot-axis-x").width,canvas:get("canvas").width, xs:get(".plot-axis-x .axis-caption strong").width,
         ys:get(".plot-axis-y .axis-caption strong").height,
-        clip:[...tile.querySelectorAll(".plot-frame > canvas, .plot-axis, .plot-grip, .quick-track,.plot-focus, .quick-number")].filter(n=>{
+        clip:[...tile.querySelectorAll(".plot-frame > canvas, .plot-axis, .quick-track,.plot-focus, .quick-number")].filter(n=>{
           const r=n.getBoundingClientRect();return r.width && (r.left<b.left||r.right>b.right||r.top<b.top||r.bottom>b.bottom)
         }).map(n=>n.className),
       }
@@ -576,6 +590,34 @@ async function test() {
     const target=smallAudit[1];
     assert.equal(target.grips.length,baseline ? 4 : 8);
     if (!baseline) {
+      const label=target.labels.find(item=>item.text.startsWith(gate.name));
+      const editor=small.locator(".gate-name-editor input");
+      const edit=async()=>{
+        await page.mouse.dblclick(label.x,label.y);
+        await editor.waitFor();
+        assert.equal(await editor.inputValue(),gate.name);
+        const b=await editor.boundingBox();
+        assert.ok(b.x<=label.x && label.x<=b.x+b.width && b.y<=label.y && label.y<=b.y+b.height);
+        assert.equal(await l("#rename-gate-title").count(),0);
+        assert.ok(label.text.endsWith((await small.locator(".gate-name-editor span").innerText()).trim()));
+      };
+      await edit();
+      await editor.fill("discard");
+      await editor.press("Escape");
+      await frame();
+      assert.deepEqual(await page.evaluate(()=>view.gates[1]),gate);
+      await edit();
+      await editor.fill("  ");
+      await editor.press("Enter");
+      assert.equal(await editor.count(),1);
+      await editor.fill("Gate 改名");
+      await editor.press("Enter");
+      await page.waitForFunction(()=>view.gates[1]?.name==="Gate 改名");
+      await frame();
+      assert.deepEqual(await page.evaluate(()=>view.gates[1]),{...gate,name:"Gate 改名"});
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(name=>view.gates[1]?.name===name,gate.name);
+      await frame();
       // Drag all four midpoints diagonally. The preview and committed full
       // event count must agree, and each edit must be a single undo step.
       const rightEdge = target.grips[5];
@@ -620,7 +662,7 @@ async function test() {
     results.resizeCount=count(resized);
     assert.ok(resized.count<gate.count);
     await checkLayout("smallResize");
-    const left=await center(small.locator(".plot-grip")), right=await center(tiles.nth(2).locator(".plot-titlebar"));
+    const left=await center(small.locator(baseline ? ".plot-grip" : ".plot-focus[draggable=true]")), right=await center(tiles.nth(2).locator(".plot-titlebar"));
     await drag(left,right,false);
     if (baseline) {await page.mouse.move(right.x+1,right.y);await page.mouse.move(right.x,right.y)}
     await page.mouse.up();
@@ -637,6 +679,51 @@ async function test() {
     await page.keyboard.press("Control+z");
     await page.waitForFunction(()=>view.gates.length===1);
     assert.deepEqual(await page.evaluate(()=>view.gates[0]),moved);
+    if (!baseline) {
+      // Even a single pointer jump must make the title a valid drop target.
+      await tiles.first().locator(".plot-focus").dragTo(tiles.nth(1).locator(".plot-focus"));
+      await page.waitForFunction(id=>document.querySelector(".plot-tile").dataset.plotId===id,sorted[1]);
+      const active=l(".plot-tile.active");
+      const id=await active.getAttribute("data-plot-id");
+      for (const [axis,part] of [["x"," .high"],["y"," .low"],["x",""],["y",""]]) {
+        const name=axis+(part?"Limit":"Pan");
+        const limits=await page.evaluate(()=>view.plot.bounds);
+        const start=await center(active.locator(".plot-axis-"+axis+part));
+        await begin();
+        await drag(start,{x:start.x+(axis==="x"?14:0),y:start.y+(axis==="y"?14:0)});
+        await page.waitForFunction(before=>view.plot.bounds.some((v,i)=>v!==before[i]),limits);
+        await end(name);
+        const test=results[name];
+        assert.equal(test.commands.filter(c=>c==="set_plot_axes").length,1);
+        assert.ok(test.frames.every(f=>!f.dimmed&&!f.missing&&!f.hidden));
+        assert.ok(test.paints[id]>1);
+        assert.deepEqual(Object.keys(test.paints),[id]);
+        assert.ok(test.frames.every(f=>!f.pixelChanges?.some(key=>key!==id)));
+        assert.deepEqual(await page.evaluate(()=>view.gates[0]),moved);
+      }
+      const beforeCancel=await page.evaluate(()=>view.plot.bounds);
+      const pan=await center(active.locator(".plot-axis-x"));
+      await begin();
+      await drag(pan,{x:pan.x+17,y:pan.y},false);
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await end("cancelPan");
+      assert.deepEqual(await page.evaluate(()=>view.plot.bounds),beforeCancel);
+      assert.ok(!results.cancelPan.commands.includes("set_plot_axes"));
+      assert.ok(results.cancelPan.paints[id]>1);
+      // An inactive tile needs activation and a single edit without
+      // publishing the intermediate workspace to the rest of the UI.
+      const next=l(".plot-tile:not(.active)").first();
+      const targetId=await next.getAttribute("data-plot-id");
+      const start=await center(next.locator(".plot-axis-y .low"));
+      await begin();
+      await drag(start,{x:start.x,y:start.y+14});
+      await page.waitForFunction(id=>document.querySelector(".plot-tile.active").dataset.plotId===id,targetId);
+      await end("inactiveLimit");
+      assert.equal(results.inactiveLimit.commands.filter(c=>c==="set_plot_axes").length,1);
+      assert.ok(results.inactiveLimit.frames.every(f=>!f.dimmed&&!f.missing&&!f.hidden));
+      assert.deepEqual(await page.evaluate(()=>view.gates[0]),moved);
+    }
     assert.deepEqual(errors,[]);
     console.log("Verified counts",results.draw.count,results.move.count,results.smallCount);
   } catch(e) {
