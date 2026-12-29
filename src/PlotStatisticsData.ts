@@ -344,7 +344,7 @@ export function gridRows(
         case "sample":
           return sample.name;
         case "gate":
-          return (projection?.name ?? gate?.name ?? l("All events", "全部事件")) + (other ? " *" : "");
+          return (projection?.name || gate?.name || gate?.id || l("All events", "全部事件")) + (other ? " *" : "");
         case "count":
           return count;
         case "parent":

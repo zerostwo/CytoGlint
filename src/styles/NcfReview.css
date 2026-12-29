@@ -225,7 +225,7 @@
 .ncf-tree .ncf-tube b, .ncf-tree .ncf-group-label b {flex:1}
 .ncf-tree .ncf-group-label b {font-weight:650}
 .ncf-tree .ncf-group-label {background:#edf3f8}
-.ncf-tree .ncf-current > button {background:#d6eeea; box-shadow:inset 3px 0 #007c75; color:#005c55}
+.ncf-tree .ncf-current > .ncf-tube {background:#d6eeea; box-shadow:inset 3px 0 #007c75; color:#005c55}
 .ncf-tree :is(.ncf-tube,.ncf-group-label):enabled:hover {background:#dcecf8}
 .ncf-tree .ncf-analysis {margin-left:21px; padding:2px 0 4px; border-left:1px solid var(--rule)}
 .ncf-tree .ncf-analysis .experiment-plot-node {padding-left:4px}

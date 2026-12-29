@@ -1,6 +1,7 @@
 //! Bounded sample edit histories and the currently selected window chronology.
 //! Only edit metadata and channel names are retained, never event arrays.
 use crate::{
+    compensation::CompensationState,
     gates::Shape,
     plots::{self, PlotState},
     session::{Gate, PlotSettings, Sample, Session},
@@ -42,9 +43,12 @@ impl EditSnapshot {
     }
     pub(crate) fn restore_metadata(&self, sample: &mut Sample) {
         sample.annotations = self.annotations.clone();
+        sample.control_gate_groups = self.control_gate_groups.clone();
+        self.restore_analysis(sample);
+    }
+    pub(crate) fn restore_analysis(&self, sample: &mut Sample) {
         sample.plots = self.plots.clone();
         sample.gates = self.gates.clone();
-        sample.control_gate_groups = self.control_gate_groups.clone();
         sample.active_plot_id = self.active_plot_id.clone();
         sample.settings = self.settings.clone();
         sample.selected_gate = self.selected_gate.clone();
@@ -57,6 +61,14 @@ impl EditSnapshot {
             && self.control_gate_groups == other.control_gate_groups
     }
 }
+// Only a sample drop owns both kinds of state. Ordinary plot edits must
+// never capture (or later restore) an unrelated compensation model.
+#[derive(Clone, Debug)]
+pub(crate) struct MatrixEdit {
+    pub sample_id: String,
+    pub before: Option<CompensationState>,
+    pub after: Option<CompensationState>,
+}
 #[derive(Clone, Debug)]
 pub struct EditTransaction {
     pub sequence: u64,
@@ -65,7 +77,8 @@ pub struct EditTransaction {
     pub before: EditSnapshot,
     pub after: EditSnapshot,
     pub emission: Option<crate::control_emission_session::EmissionEdit>,
-    // Other control tubes from the same confirmed generation. One sequence
+    matrices: Vec<MatrixEdit>,
+    // Other samples from the same batch. One sequence
     // is visible in each affected tube's history, never a partial operation.
     peers: Vec<(EditSnapshot, EditSnapshot)>,
 }
@@ -125,9 +138,17 @@ impl Session {
             .collect();
     }
     pub(crate) fn record_edit(&mut self, before: EditSnapshot, label: &str, visibility: bool) {
-        self.record_edit_kind(before, label, visibility, None, vec![]);
+        self.record_edit_kind(before, label, visibility, None, vec![], vec![]);
     }
     pub(crate) fn record_control_batch(&mut self, opening: Vec<EditSnapshot>) {
+        self.record_edit_batch(opening, "apply_control_gates", vec![]);
+    }
+    pub(crate) fn record_edit_batch(
+        &mut self,
+        opening: Vec<EditSnapshot>,
+        label: &str,
+        matrices: Vec<MatrixEdit>,
+    ) {
         let mut snapshots = opening.into_iter();
         let Some(before) = snapshots.next() else {
             return;
@@ -142,7 +163,7 @@ impl Session {
                 (snapshot, EditSnapshot::capture(sample))
             })
             .collect();
-        self.record_edit_kind(before, "apply_control_gates", false, None, peers);
+        self.record_edit_kind(before, label, false, None, peers, matrices);
     }
     pub(crate) fn record_emission_edit(
         &mut self,
@@ -155,6 +176,7 @@ impl Session {
             false,
             Some(emission),
             vec![],
+            vec![],
         );
     }
     fn record_edit_kind(
@@ -164,6 +186,7 @@ impl Session {
         visibility: bool,
         emission: Option<crate::control_emission_session::EmissionEdit>,
         peers: Vec<(EditSnapshot, EditSnapshot)>,
+        matrices: Vec<MatrixEdit>,
     ) {
         let sample = self
             .samples
@@ -171,7 +194,7 @@ impl Session {
             .find(|s| s.id == before.sample_id)
             .unwrap();
         let after = EditSnapshot::capture(sample);
-        if before.unchanged(&after) {
+        if before.unchanged(&after) && matrices.is_empty() {
             return;
         }
         let sample_id = before.sample_id.clone();
@@ -179,7 +202,7 @@ impl Session {
         // Keep that action immediately undoable even though it has no visible plots.
         let joins_window = matches!(
             label,
-            "set_post_gain" | "set_sample_annotations" | "delete_plots"
+            "set_post_gain" | "set_sample_annotations" | "delete_plots" | "replace_sample_analysis"
         ) || self.active_id.as_ref() == Some(&sample_id)
             || sample.plots.iter().any(|p| p.visible)
             || self.edit_history.iter().chain(&self.edit_future).any(|t| {
@@ -211,6 +234,7 @@ impl Session {
             after,
             emission,
             peers,
+            matrices,
         });
         if joins_window {
             self.edit_window_history.push(sequence);
@@ -272,7 +296,17 @@ impl Session {
         } else {
             &transaction.after
         };
-        if transaction.peers.is_empty() {
+        if transaction.label == "replace_sample_analysis" {
+            if list[position + 1..].iter()
+                .any(|later| later.owners().any(|id| transaction.owns(id)))
+            {
+                return Err("Undo newer edits on the other target samples first".into());
+            }
+            let targets = std::iter::once(snapshot).chain(transaction.peers.iter().map(
+                |(before, after)| if undo { before } else { after },
+            ));
+            self.replay_sample_replacement(targets, &transaction.matrices, undo)?;
+        } else if transaction.peers.is_empty() {
             self.restore_edit_snapshot(snapshot, &transaction, undo)?;
         } else {
             // Another tube may have acquired newer edits since the user switched
@@ -296,6 +330,13 @@ impl Session {
         }
         self.finish_edit_navigation(position, transaction, undo);
         Ok(())
+    }
+
+    // Compensation has a separate history. Crossing a replacement in that
+    // history would restore a pre-drop matrix while leaving the new gates.
+    pub(crate) fn has_matrix_edit(&self, id: &str) -> bool {
+        self.edit_history.iter().chain(&self.edit_future)
+            .any(|tx| tx.matrices.iter().any(|edit| edit.sample_id == id))
     }
 
     fn restore_edit_snapshot(

@@ -63,6 +63,8 @@ const pairs: [string,string][] = [
   ['Changing plot kind requires dependency_policy=reset_populations','更改图类型前须确认删除不兼容门并重置相关群体'],
   ['Invalid gate name','门名称无效'],
   ['Gate name must contain 1..=4096 bytes','门名称须包含 1 至 4096 个字节'],
+  ['Template IDs must be unique and only geometric gate names may be empty','模板标识必须唯一，仅几何门的名称可以为空'],
+  ['Cannot match unnamed gates by name','未命名的门无法按名称匹配'],
   ['Project samples must be an array','项目样本字段必须是数组'],
   ['Version 3 samples require explicit plots and active_plot_id fields','v3 项目样本缺少必需的图列表或活动图字段'],
   ['A visible plot must be active','存在可见图时必须指定活动图'],

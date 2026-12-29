@@ -171,7 +171,9 @@ impl Session {
             visible,
             comparison_gate_ids,
         }))?;
-        Ok(serde_json::json!({"workspace":view}))
+        let mut response = serde_json::json!({});
+        response["workspace"] = view;
+        Ok(response)
     }
     pub(crate) fn rename_sample(
         &mut self,

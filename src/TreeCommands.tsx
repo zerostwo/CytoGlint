@@ -26,6 +26,7 @@ import { ownerKey, validWorkNumber, withWorkNumber } from "./work-list";
 import { branchRemovalIssue } from "./branch-removal";
 import { hierarchyPath } from "./experiment-hierarchy";
 import { specimenGateAction } from "./group-gates";
+import { replacementTargets, sampleDragType as sampleType, sampleListType } from "./template-drop";
 import { adjacent, branchInsertion, canGroup, commonParent, fitsSpecimen, insertion, labelIssue, labelMessage, newGroup, newSpecimen, treeEdge,
   type Item, type Position as TreePosition } from "./tree-placement";
 import { matrixPresence, type MatrixTab } from "./CompensationView";
@@ -89,7 +90,6 @@ function plotNameError(zh:boolean, issue?:"blank"|"long"|"unchanged"|"failed") {
 }
 type MoveDraft={ids:string[]; specimen?:ExperimentNode; destination:string; parent:string|null; name:string};
 const orderType="application/x-flow-tree-order";
-const sampleType = "application/x-flow-sample";
 const templateType = "application/x-flow-template";
 const specimenType = "application/x-flow-specimen-template";
 const matrixType = "application/x-flow-compensation";
@@ -162,6 +162,7 @@ interface Props {
   onDeletePlots?: (sample: Sample) => void;
   sampleBundles?:import("./sample-bundle").SampleBundleTools;
   onTemplate?: (action: import("./template-file").TemplateAction) => void;
+  onReplaceAnalysis?: (source: string, targets: string[]) => void;
   onRenameSample: (sample: Sample) => void;
   onPlot: (plot: PlotState, owner?: string) => Promise<boolean>;
   onGate: (s: Sample, g: Gate) => void;
@@ -189,7 +190,7 @@ export function useTreeCommands({
   onGateAction, gateTools: sharedGates, fitLabel,
   onRun,
   onSample,
-  onDeletePlot,onDeletePlots,onTemplate,sampleBundles,
+  onDeletePlot,onDeletePlots,onTemplate,onReplaceAnalysis,sampleBundles,
   onRenameSample,
   onPlot,
   onGate,
@@ -327,7 +328,6 @@ export function useTreeCommands({
       if (node.control?.kind === "ordinary") lookup.set(node.control.source_id, node);
     return lookup;
   }, [hierarchy]);
-  const [destination, setDestination] = useState<{source:Sample; target:{kind:"node"; id:string}; name:string}>();
   const draggingPlot = useRef<string | undefined>(undefined);
   const [marked, mark] = useState<string[]>([]);
   const [drop, setDrop] = useState("");
@@ -408,7 +408,17 @@ export function useTreeCommands({
     anchor.current = undefined;
     announce("");
     fail("");
-  }, [workspace.active_id, enabled, blank?.session, specimenTemplates?.session, compensationTree?.session]);
+  }, [enabled, blank?.session, specimenTemplates?.session, compensationTree?.session]);
+  useEffect(() => {
+    // A click now activates its sample immediately. Keep it as the anchor
+    // for the following Ctrl/Shift selection, even after loading completes.
+    if (anchor.current !== workspace.active_id) {
+      mark([]);
+      anchor.current = undefined;
+    }
+    announce("");
+    fail("");
+  }, [workspace.active_id]);
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => announce(""), 5000);
@@ -424,7 +434,6 @@ export function useTreeCommands({
         ? current : undefined;
     });
     setMoving(undefined);
-    setDestination(undefined);
     setSpecimenDrop(undefined);
     reviewSettings(undefined);
     draggingSettings.current = undefined;
@@ -436,16 +445,15 @@ export function useTreeCommands({
     draggingPlot.current = undefined;
     setDrop("");
   }, [workspace, busy, enabled, blank?.session, specimenTemplates?.session, compensationTree?.session, reportsEnabled, scopesEnabled, deletePlotsEnabled]);
-  function sampleDoubleClick(s: Sample) {
-    if (enabled && !busy && s.id !== active?.id) onSample(s.id);
-  }
   function sampleClick(event: MouseEvent | KeyboardEvent, s: Sample) {
     // Native double-click dispatches two clicks; select only once.
     if ("button" in event && event.detail > 1) return;
-    const tree = event.currentTarget.closest(".experiment-tree");
-    const order = Array.from(tree?.querySelectorAll<HTMLElement>("[data-tree-sample]") ?? [])
+    // A single selection and Ctrl/Cmd toggles do not depend on row order.
+    // Only Shift ranges need to measure visibility through collapsed folders.
+    const order = event.shiftKey ? Array.from(event.currentTarget.closest(".experiment-tree")
+      ?.querySelectorAll<HTMLElement>("[data-tree-sample]") ?? [])
       .filter((n) => n.getClientRects().length)
-      .map((n) => n.dataset.treeSample!);
+      .map((n) => n.dataset.treeSample!) : [];
     const list = selectTreeSamples(
       order,
       markedIds,
@@ -565,7 +573,7 @@ export function useTreeCommands({
   function selectBranch(e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, node: ExperimentNode, all=false) {
     if (busy || !enabled) return;
     const id = node.id;
-    const order = branchRows(e.currentTarget,node.kind).map(row=>row.dataset.branchId!);
+    const order = all || e.shiftKey ? branchRows(e.currentTarget,node.kind).map(row=>row.dataset.branchId!) : [];
     const same = selection.kind==="node" && nodes.get(selection.id)?.kind===node.kind && selectedBranches.length;
     const base = same && selection.kind==="node" ? selection.anchor ?? selection.id : undefined;
     const anchorId = base && order.includes(base) && e.shiftKey ? base : id;
@@ -2345,7 +2353,8 @@ export function useTreeCommands({
       const entry=sorting.current;
       if(!entry||!hierarchy||!enabled||busy||entry.workspace!==workspace||!e.dataTransfer.types.includes(orderType)||
         target.report||target.compensation||target.kind!==entry.item.kind||
-        (target.kind!=="sample"&&target.kind!=="node")||!e.currentTarget.matches("summary"))return;
+        (target.kind!=="sample"&&target.kind!=="node")||
+        !e.currentTarget.matches("summary[data-tree-sample],summary[data-branch-id]"))return;
       const b=e.currentTarget.getBoundingClientRect();
       const edge=treeEdge(e.clientY-b.top,b.height);
       if(!edge)return;
@@ -2354,6 +2363,18 @@ export function useTreeCommands({
         (entry.canRelocate && blank?.removeBranches
           ? branchInsertion(hierarchy,entry.item,to,edge,blank.rows) : undefined);
       return {position,edge,entry};
+    };
+    const replacementOver = (e: DragEvent<HTMLElement>) => {
+      const entry = sorting.current;
+      const types = e.dataTransfer.types;
+      if (!enabled || busy || !onReplaceAnalysis || entry?.item.kind !== "sample" ||
+          entry.workspace !== workspace || !types.includes(sampleType) ||
+          !types.includes(orderType) || types.includes(sampleListType) ||
+          !e.currentTarget.matches("summary[data-tree-sample],summary[data-branch-id]") ||
+          (e.target instanceof Element && e.target.closest("button"))) return;
+      const bounds = e.currentTarget.getBoundingClientRect();
+      const ids = replacementTargets(entry.item.id, target, hierarchy, e.clientY - bounds.top, bounds.height);
+      if (ids) return {source:entry.item.id, ids};
     };
     const reportOver = (e: DragEvent<HTMLElement>) => {
       const drag = draggingReport.current;
@@ -2386,26 +2407,16 @@ export function useTreeCommands({
     };
     const over = (e: DragEvent<HTMLElement>) => {
       const types = e.dataTransfer.types;
-      if (busy || target.cytometer || target.report || target.compensation || !dragging.current || !types.includes(templateType)) return;
+      if (busy || target.cytometer || target.report || target.compensation || !dragging.current ||
+          types.includes(sampleType) || !types.includes(templateType)) return;
       const source = workspace.samples.find(s => s.id === dragging.current);
       if (!canTransfer(source)) return;
-      const single = !types.includes("application/x-flow-samples");
       if (target.kind === "other") {
-        if (single && target.sample && target.plot && draggingPlot.current &&
+        if (target.sample && target.plot && draggingPlot.current &&
             source.plots.some(p => p.id === draggingPlot.current && p.kind !== "spectrum") &&
             plotDestination(source, target.sample, target.plot)) return {source};
-        if (blank && target.blank && single) return {source, row:target.blank};
+        if (blank && target.blank) return {source, row:target.blank};
         return;
-      }
-      if (single && !draggingPlot.current && types.includes(sampleType) && target.kind === "node") {
-        const node = nodeFor(target);
-        if (onTemplate && node?.kind === "specimen" && source.gates.length && node.sample_ids.includes(source.id)) {
-          const gates = specimenGateAction(hierarchy,workspace.samples,source,node.id);
-          if (gates) return {source, gates};
-          if (node.sample_ids.length > 1 || node.control) return;
-        }
-        if (blank && node?.kind === "specimen" && !node.control && canCopyEvents(source, workspace))
-          return {source, node};
       }
       if (targets(target, source).length) return {source};
     };
@@ -2425,7 +2436,7 @@ export function useTreeCommands({
         }
         const settingsOver = draggingSettings.current && e.dataTransfer.types.includes(cytometerType) &&
           pasteSettings(target,draggingSettings.current);
-        if (!settingsOver && !reportOver(e) && !matrixOver(e) && !specimenOver(e) && !over(e)) {setDrop(""); return;}
+        if (!settingsOver && !reportOver(e) && !matrixOver(e) && !specimenOver(e) && !replacementOver(e) && !over(e)) {setDrop(""); return;}
         e.preventDefault();
         e.stopPropagation();
         e.dataTransfer.dropEffect = "copy";
@@ -2445,6 +2456,19 @@ export function useTreeCommands({
           setDrop("");
           if(order.position && e.dataTransfer.getData(orderType)===order.entry.item.id)
             void reorder(order.position);
+          return;
+        }
+        if (e.dataTransfer.types.includes(sampleType)) {
+          const replacement = replacementOver(e);
+          e.preventDefault();
+          e.stopPropagation();
+          sorting.current = undefined;
+          setDrop("");
+          if (!replacement || e.dataTransfer.getData(sampleType) !== replacement.source ||
+              e.dataTransfer.getData(orderType) !== replacement.source) return;
+          fail("");
+          announce("");
+          onReplaceAnalysis?.(replacement.source, replacement.ids);
           return;
         }
         const clip = draggingSettings.current;
@@ -2497,26 +2521,14 @@ export function useTreeCommands({
         }
         const action = over(e);
         if (!action || e.dataTransfer.getData(templateType) !== action.source.id) return;
-        const {source, node, row} = action;
+        const {source, row} = action;
         e.preventDefault();
         e.stopPropagation();
         dragging.current = undefined;
         setDrop("");
-        if (action.gates) {
-          if (e.dataTransfer.getData(sampleType) === source.id) onTemplate?.(action.gates);
-        } else if (target.sample && target.plot && draggingPlot.current && onTemplate) {
+        if (target.sample && target.plot && draggingPlot.current && onTemplate) {
           onTemplate({source:source.id, plot:draggingPlot.current, targets:[target.sample.id], mode:"plot"});
-        } else if (node) setDestination({source, target:{kind:"node", id:node.id}, name:node.name});
-        else if (row) blank?.open({kind:"pasteAnalysis", id:row.id, source:source.id, plot:draggingPlot.current});
-        else if(onTemplate && !draggingPlot.current && target.kind==="node" &&
-          nodeFor(target)?.kind==="group" && source.gates.length &&
-          !e.dataTransfer.types.includes("application/x-flow-samples") && e.dataTransfer.getData(sampleType)===source.id){
-          onTemplate({
-            source:source.id,group:nodeFor(target)!.name,targets:targets(target,source).map(s=>s.id),
-            sampleTemplate:sampleBundles&&!target.analysis?()=>applyBundle(target,source):undefined,
-          });
-        } else if(sampleBundles&&!target.analysis&&e.dataTransfer.types.includes(sampleType))
-          applyBundle(target,source);
+        } else if (row) blank?.open({kind:"pasteAnalysis", id:row.id, source:source.id, plot:draggingPlot.current});
         else ask(target, source, draggingPlot.current ?? "", !draggingPlot.current);
         draggingPlot.current = undefined;
       },
@@ -2545,8 +2557,7 @@ export function useTreeCommands({
       draggable: enabled && !busy,
       title:enabled?(analysis?(zh?"拖动以替换分析":"Drag to replace analysis"):
         (zh?"拖至同级行边缘排序 · Alt+↑/↓":"Drag to a sibling edge to reorder · Alt+↑/↓")+
-        (canTransfer(s)&&s.gates.length?(zh?" · 拖到所属标本或组名应用圈门":" · Drag onto its specimen or a group to apply gates"):"")+
-        (canTransfer(s)?(zh?" · 拖至行中央套用模板":" · Drop in the center to apply template"):"")):undefined,
+        (onReplaceAnalysis?(zh?" · 拖到样本或标本行中央替换分析和补偿":" · Drop in the center of a sample or specimen to replace analysis and compensation"):"")):undefined,
       onDragStart: (e: DragEvent<HTMLElement>) => {
         if (busy || !enabled) {
           e.preventDefault();
@@ -2556,9 +2567,10 @@ export function useTreeCommands({
         if(!analysis&&!multiDrag)beginOrder(e,{kind:"sample",id:s.id});
         else e.dataTransfer.effectAllowed="copy";
         draggingPlot.current = undefined;
-        if(!analysis)e.dataTransfer.setData(sampleType, s.id);
-        if(!analysis&&markedIds.length>1&&markedIds.includes(s.id))e.dataTransfer.setData("application/x-flow-samples",JSON.stringify(markedIds));
-        if (canTransfer(s)) {
+        if(!analysis){
+          e.dataTransfer.setData(sampleType, s.id);
+          if(multiDrag)e.dataTransfer.setData(sampleListType,JSON.stringify(markedIds));
+        } else if (canTransfer(s)) {
           dragging.current = s.id;
           e.dataTransfer.setData(templateType, s.id);
         }
@@ -2747,7 +2759,6 @@ export function useTreeCommands({
     empty: zh?"没有其他可用的普通标本。请先在实验组织中新建标本。":"No other ordinary specimen is available. Create one in Organize first.",
     limit: zh?"一次最多移动 50 个样本，确保失败时可逐项还原。":"Move up to 50 samples at a time to allow rollback.",
   };
-  const batchCount = destination && targets(destination.target, destination.source).length;
   const specimenCount = specimenDrop && specimenNodes(workspace, specimenDrop.group?.id, specimenDrop.source.id).length;
   const dialog = settingReview && onApplyAliases ? (
     <CytometerPaste request={settingReview} workspace={workspace} commit={onApplyAliases}
@@ -2782,24 +2793,6 @@ export function useTreeCommands({
         }}>{zh ? "新建标本…" : "New specimen…"}</button>
       </>}>
       <strong>{specimenDrop.source.name} → {specimenDrop.group?.name ?? hierarchy?.name}</strong>
-    </TreeDialog>
-  ) : destination && blank ? (
-    <TreeDialog title={sampleBundles ? (zh?"套用样本模板":"Apply sample template") : (zh ? "套用分析模板" : "Apply analysis template")} zh={zh}
-      disabled={true} onClose={() => setDestination(undefined)} onSubmit={() => {}}
-      actions={<>
-        <button type="button" data-blank-action="dropBatch" disabled={!batchCount || busy} onClick={() => {
-          setDestination(undefined);
-          if(sampleBundles)applyBundle(destination.target,destination.source);
-          else ask(destination.target,destination.source,"",true);
-        }}>
-          {zh ? "套用到已有样本" : "Apply to loaded samples"} ({batchCount})
-        </button>
-        <button type="button" data-blank-action="dropNew" disabled={busy} onClick={() => {
-          setDestination(undefined);
-          newSample(destination.target.id,destination.source,!!sampleBundles);
-        }}>{newBlankName}</button>
-      </>}>
-      <strong>{destination.source.name} → {destination.name}</strong>
     </TreeDialog>
   ) : moving && movePlan && workspace.experiment_hierarchy ? (
     <TreeDialog title={groupMove?toGroup:moveName} zh={zh} onClose={()=>setMoving(undefined)} onSubmit={()=>void move()}
@@ -2911,7 +2904,6 @@ export function useTreeCommands({
     plotEditor,
     keyboard,
     sampleClick,
-    sampleDoubleClick,
     toolbar:enabled&&<><SelectionButtons commands={homeActions()}/>{toolbar}</>,
     markedIds: treeSelection,
     selectedBranches, manyBranches, selectBranch, branchKey, leafClick, leafProps, manyLeaves,

@@ -60,10 +60,12 @@ export function compactGateLabel(box: LabelBox, name: string, value: string, wid
   };
 }
 
-// The name begins after 5px of padding. The percentage is a separate hit target.
-export function hitsGateName(box: LabelBox, x: number) {
+// On an unnamed gate the percentage takes the place of the editable name.
+// A hidden or truncated existing name must not expand its click target.
+export function hitsGateName(box: LabelBox, x: number, unnamed = false) {
   const dx = x - box.left - 5;
-  return box.nameWidth != null && dx >= 0 && dx < box.nameWidth;
+  const width = unnamed ? box.width - 10 : box.nameWidth;
+  return width != null && dx >= 0 && dx < width;
 }
 
 export function labelAt(

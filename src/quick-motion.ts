@@ -4,7 +4,10 @@ import type { PlotData, Transform, Workspace } from "./types";
 import type { QuickInput } from "./quick-compensation";
 
 type Points = PlotData["points"];
-type Projection = (percent: number) => Points | undefined;
+// Each animation frame owns only the changed axes. The opening drawing
+// supplies membership and any unchanged axis without per-event allocations.
+export type MotionFrame = { points: Points; x?: Float64Array; y?: Float64Array };
+type Projection = (percent: number) => MotionFrame | undefined;
 
 // A change d to A[target,source] updates the accepted solution z of A z = raw
 // by z' = z - A^-1[:,target] * d * z[source] / (1 + d * A^-1[source,target]).
@@ -35,14 +38,14 @@ export function motionPlan(base: Workspace, id: string, {source, target}: QuickI
   if (!origin?.data.points?.length || !owner || source === target ||
       ![owner.settings.x, owner.settings.y].includes(source) ||
       ![owner.settings.x, owner.settings.y].includes(target)) return;
-  let sources: Map<number, number> | undefined;
+  let sourceByRow: (() => Map<number, number>) | undefined;
   for (const view of [origin, ...views.filter(v => v.id !== id)]) {
     const plot = sample.plots.find(p => p.id === view.id);
     if (!plot || !["scatter","density"].includes(plot.kind) || !view.data.points?.length) continue;
     const {bounds, indices, points} = view.data;
     const {x, y, x_transform, y_transform} = plot.settings;
     const fx = factor(x), fy = factor(y);
-    if ((!fx && !fy) || (x !== source && y !== source && (!sources || !indices))) continue;
+    if (!fx && !fy) continue;
     const sx = displayScale(x_transform, bounds[0], bounds[1]);
     const sy = displayScale(y_transform, bounds[2], bounds[3]);
     if (!sx || !sy) continue;
@@ -50,36 +53,52 @@ export function motionPlan(base: Workspace, id: string, {source, target}: QuickI
     // original ordinals for event color lookup even in a thinned drawing.
     const count = Math.min(20000, points.length);
     const ordinal = (i: number) => Math.floor(i * points.length / count);
+    const openingPoints = count === points.length ? points :
+      Array.from({length: count}, (_, i) => points[ordinal(i)]);
     const xs = new Float64Array(count), ys = new Float64Array(count);
+    let valid = true;
     for (let i = 0; i < count; i++) {
-      const [a,b] = points[ordinal(i)];
-      xs[i] = sx.inverse(a);
-      ys[i] = sy.inverse(b);
+      xs[i] = sx.inverse(openingPoints[i][0]);
+      ys[i] = sy.inverse(openingPoints[i][1]);
+      if (!Number.isFinite(xs[i]) || !Number.isFinite(ys[i])) { valid = false; break; }
     }
-    if (!xs.every(Number.isFinite) || !ys.every(Number.isFinite)) continue;
-    const signal = x === source ? xs : y === source ? ys :
-      Float64Array.from({length:count}, (_, i) => sources!.get(indices![ordinal(i)]) ?? NaN);
-    // Never pair different subsamples by array position.
-    if (!signal.every(Number.isFinite)) continue;
+    if (!valid) continue;
+    let signal: Float64Array;
+    if (x === source) signal = xs;
+    else if (y === source) signal = ys;
+    else {
+      // Build the row lookup only if another panel needs the source signal.
+      // Never pair different subsamples by array position.
+      if (!sourceByRow || !indices) continue;
+      const rows = sourceByRow();
+      signal = new Float64Array(count);
+      for (let i = 0; i < count; i++) {
+        const value = rows.get(indices[ordinal(i)]);
+        if (value === undefined) { valid = false; break; }
+        signal[i] = value;
+      }
+      if (!valid) continue;
+    }
     if (view.id === id && indices && indices.length === points.length) {
-      sources = new Map();
-      for (let i = 0; i < count; i++) sources.set(indices[ordinal(i)],signal[i]);
+      let rows: Map<number, number> | undefined;
+      sourceByRow = () => {
+        if (!rows) {
+          rows = new Map();
+          for (let i = 0; i < count; i++) rows.set(indices[ordinal(i)],signal[i]);
+        }
+        return rows;
+      };
     }
     plans.set(view.id, percent => {
       const d = percent / 100 - opening;
       const denominator = 1 + d * feedback;
       if (!Number.isFinite(d) || Math.abs(denominator) < 1e-6) return;
       const k = d / denominator;
-      const drawing: Points = new Array(count);
-      for (let i = 0; i < count; i++) {
-        const [a,b,member] = points[ordinal(i)];
-        drawing[i] = [
-          fx ? sx.forward(xs[i] - fx * k * signal[i]) : a,
-          fy ? sy.forward(ys[i] - fy * k * signal[i]) : b,
-          member,
-        ];
-      }
-      return drawing;
+      const x = fx ? new Float64Array(count) : undefined;
+      const y = fy ? new Float64Array(count) : undefined;
+      if (x) for (let i = 0; i < count; i++) x[i] = sx.forward(xs[i] - fx * k * signal[i]);
+      if (y) for (let i = 0; i < count; i++) y[i] = sy.forward(ys[i] - fy * k * signal[i]);
+      return {points: openingPoints, x, y};
     });
   }
   return plans.has(id) ? plans : undefined;
@@ -123,7 +142,7 @@ export class QuickMotion {
   private gesture?: {base: Workspace; id: string; source: number; target: number; plans?: Map<string, Projection>};
   private frame?: number;
   private percent?: number;
-  private points = new Map<string, Points>();
+  private points = new Map<string, MotionFrame>();
   subscribe = (notify: () => void) => {
     this.listeners.add(notify);
     return () => { this.listeners.delete(notify); };

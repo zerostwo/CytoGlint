@@ -1,35 +1,28 @@
-/* Reuse the population row when present. On an unfiltered plot reserve
-   space above the canvas only while the compensation controls are visible. */
+/* Share the existing header without adding any rows to the worksheet.
+   On compact plots the ellipsis switches back to the window actions. */
 .workbench .plot-tile .quick-dock { position: relative; min-width: 0; }
-.workbench .plot-tile > .plot-titlebar + .plot-tile-canvas:has(.quick-strip) {
-  margin-top: 16px;
-}
-.workbench .plots-grid .plot-tile:has(.quick-strip) .plot-population {
+.workbench .plots-grid .plot-tile:has(.quick-strip) .plot-titlebar .plot-focus {
   margin-right: var(--quick-gap, 0px);
-  container: quick-population / inline-size;
-  min-width: 0;
-  gap: 4px;
-  white-space: nowrap;
 }
-.plot-tile:has(.quick-strip) .plot-population > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.workbench .plots-grid .plot-tile[data-quick-compact]:has(.quick-strip:not([data-folded])) .plot-titlebar .plot-focus ~ * {
+  display: none;
 }
-.plot-tile:has(.quick-strip) .plot-population > span:first-child { flex-shrink: 2; }
-@container quick-population (width < 120px) {
-  .plot-population .event-unit { display: none; }
+.workbench .plots-grid .plot-tile[data-quick-compact]:has(.quick-strip:not([data-folded])) .plot-titlebar .plot-glyph {
+  display: none;
 }
-@container quick-population (width < 92px) {
-  .plot-population strong[data-compact] { font-size: 0; }
-  .plot-population strong[data-compact]::after {
-    content: attr(data-compact);
-    font-size: 10px;
-  }
+.workbench .plot-tile[data-quick-compact] .quick-strip[data-folded] :is(.quick-confirm,.quick-number,.quick-preview-status) {
+  display: none !important;
 }
+.workbench .plot-tile[data-quick-compact] .quick-strip[data-folded]:not([data-tight]) .quick-history,
+.workbench .plot-tile[data-quick-compact] .quick-strip[data-tight]:not([data-folded]) .quick-history button:not(.quick-matrix) {
+  display: none !important;
+}
+.workbench .plot-tile:not([data-quick-compact]) .quick-strip .quick-switch { display: none !important; }
 
 .workbench .plot-tile .plot-tile-canvas .quick-dock > .quick-strip {
   position: absolute;
-  inset: auto 0 100% auto;
+  right: 0;
+  top: -20px;
   z-index: 2;
   flex-direction: row;
   display: flex;
@@ -68,11 +61,11 @@
   & .quick-confirm { order: -3; color: #8b520c; cursor: pointer; }
   & .quick-confirm input { width: 12px; height: 12px; margin: 0; }
   & .quick-confirm input:checked { accent-color: var(--ff-action); }
-  /* Float over the tile heading while dragging. Leave the canvas and both
-     rails unobscured, with no contribution to the population row's width. */
+  /* Float over the tile heading while dragging. Leave the canvas and rails unobscured. */
   & .quick-readout {
     position: absolute;
-    inset: auto 2px calc(100% + 1px) auto;
+    inset: 50% 0 auto auto;
+    transform: translateY(-50%);
     z-index: 4;
     display: flex;
     align-items: center;
@@ -89,9 +82,10 @@
   }
   & .quick-readout span { overflow: hidden; text-overflow: ellipsis; }
   & .quick-readout b { flex: none; }
-  &:has(.quick-readout) :is(.quick-preview-status.pending > b, .quick-confirm) { display: none; }
+  &:has(.quick-readout) :is(.quick-number, .quick-history, .quick-switch) { visibility: hidden; }
+  &:has(.quick-readout) .quick-readout { visibility: visible; }
   & .quick-history { display: flex; flex-wrap: nowrap; gap: 0; }
-  & .quick-history button, & .quick-step {
+  & .quick-history button, & .quick-step, & .quick-switch {
     display: grid;
     place-items: center;
     flex: none;
@@ -104,6 +98,18 @@
     color: #335775;
     border: none;
     border-radius: var(--ff-radius);
+  }
+  & .quick-switch { order: 2; color: inherit; }
+  & .quick-confirm { max-width: 96px; overflow: hidden; }
+  & .quick-confirm:has(:checked) { max-width: 14px; }
+  & .quick-confirm input { flex: none; }
+  & .quick-preview-status > b { position: absolute; clip-path: inset(50%); }
+  &[data-tight] {
+    gap: 1px;
+    padding-right: 0;
+    & .quick-number { padding: 0; gap: 0; }
+    & .quick-number > span:last-child { font-size: 9px; }
+    & .quick-history button { width: 14px; }
   }
   & button:enabled:hover { background: var(--ff-hover); color: var(--ff-action); }
   & button:disabled { opacity: .45; }
@@ -137,8 +143,10 @@
   &:not([data-wide]) .quick-source { display: none; }
   & .quick-input-warning {
     position: absolute;
-    right: 60px;
-    bottom: calc(100% + 1px);
+    right: 0;
+    top: calc(100% + 3px);
+    max-width: var(--rail-w);
+    white-space: normal;
     z-index: 4;
     padding: 3px 6px;
     border-radius: var(--ff-radius);
@@ -431,10 +439,6 @@
   .quick-comparison tbody th label { width: clamp(70px, 24vw, 96px); }
   .quick-comparison :is(td,th) { padding-inline:3px; }
 }
-
-/* Keep the range hint clear of the sample subtitle and window buttons. */
-.plot-tile:has(.quick-input-warning) .plot-titlebar .plot-focus small { visibility: hidden; }
-.plot-tile:has(.quick-input-warning) .plot-titlebar .plot-focus { padding-right: 102px; }
 
 .quick-comparison[data-compact] {
   width: min(310px, calc(100vw - 8px));

@@ -64,7 +64,7 @@
   .workbench .gate-manager .button.primary,
   dialog:is(.project-signatures,.immune-batch,.well-dialog) :is(.button.primary,.well-refit),
   dialog.tree-command-dialog footer :is(button[type=submit],.copy-open,.matrix-import-confirm,.mt-stage,
-    [data-blank-action=dropNew],[data-specimen-action=dropNew],button.primary):enabled,
+    [data-specimen-action=dropNew],button.primary):enabled,
   dialog.ff-preferences :is(.qr-primary,.fa-query,.fa-close,.sd-tools .sd-save,.ff-analysis-controls button.primary):enabled,
   .audit-columns button[type=submit],.ff-gate-filter button[type=submit],.template-shelf footer button.ts-primary:enabled,
   .ff-report .ff-overlay button.overlay-ok, .sample-report .report-titlebar button.report-print,

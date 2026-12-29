@@ -42,6 +42,7 @@ export default function LogicalGateEditor({sample,gate,color,blackDefault,format
   }
   const labelFor=(id:string)=>{
     const name=names.get(id)??'—';
+    if (!name) return id;
     return duplicates.has(name) ? name+" · "+id : name;
   };
   const suggestion=logicalName(op,names.get(left)??'',names.get(right)??'',taken);

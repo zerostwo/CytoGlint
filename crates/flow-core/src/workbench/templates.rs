@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod named_plot;
 mod plate;
+mod replacement;
 mod specimen;
 
 const FORMAT: &str = "flowforge-analysis-template";
@@ -231,6 +232,9 @@ fn select_keywords(
 
 impl Template {
     fn from_sample(sample: &Sample, plot_id: Option<&str>) -> Result<Self, String> {
+        Self::extract(sample, plot_id, plot_id.is_none())
+    }
+    fn extract(sample: &Sample, plot_id: Option<&str>, include_gain: bool) -> Result<Self, String> {
         if !sample.supports_template() {
             return Err("Templates require ordinary plots without live controls".into());
         }
@@ -263,7 +267,7 @@ impl Template {
             }
         }
         let data = sample.data();
-        let gains = sample.post_gain.as_ref().filter(|_| plot_id.is_none());
+        let gains = sample.post_gain.as_ref().filter(|_| include_gain);
         if let Some(values) = gains {
             if values.len() != data.channels.len() {
                 return Err("Post gain sample or channels changed".into());
@@ -376,19 +380,19 @@ impl Template {
             }
         }
         let mut ids = HashSet::new();
-        for (id, name) in self
+        for (id, name, optional) in self
             .plots
             .iter()
-            .map(|p| (&p.id, &p.name))
-            .chain(self.gates.iter().map(|g| (&g.id, &g.name)))
+            .map(|p| (&p.id, &p.name, false))
+            .chain(self.gates.iter().map(|g| (&g.id, &g.name, g.geometry().is_some())))
         {
             if id.trim().is_empty()
                 || id.len() > 256
                 || !ids.insert(id)
-                || name.trim().is_empty()
+                || (name.trim().is_empty() && !(optional && name.is_empty()))
                 || name.len() > 4096
             {
-                return Err("Template IDs must be unique and names must be nonempty".into());
+                return Err("Template IDs must be unique and only geometric gate names may be empty".into());
             }
         }
         if self.plots.iter().any(|p| {
@@ -472,6 +476,9 @@ fn mapped_ids<'a, 'b>(
     }
     let mut ids = HashMap::new();
     for (id, name) in incoming {
+        if mode == Mode::Match && name.is_empty() {
+            return Err("Cannot match unnamed gates by name".into());
+        }
         if mode == Mode::Match && !names.insert(name) {
             return Err(format!("Ambiguous template name {name}"));
         }

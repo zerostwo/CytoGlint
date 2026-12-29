@@ -15,6 +15,11 @@ test("nested percentage belongs to the actual named parent, total is separately 
   assert.deepEqual(scopeSummary(sample,child,false,format),{count:"Child · 42",fraction:"60.00% of parent Both (70)",total:"All events 100"});
   assert.equal(scopeSummary(sample,child,true,format).fraction,"占父群 Both (70) 的 60.00%");
 });
+test("clearing a name does not drop its identity or substitute the total for an unnamed parent",()=>{
+  const gates=sample.gates.map(g=>({...g,name:""}));
+  assert.deepEqual(scopeSummary({...sample,gates},gates[1],false,format),
+    {count:"c · 42",fraction:"60.00% of parent logic (70)",total:"All events 100"});
+});
 test("missing or unavailable parent never borrows the total, zero and unavailable are distinct",()=>{
   assert.equal(scopeSummary({...sample,gates:[]},child,false,format).fraction,"60.00% of parent Unknown (N/A)");
   assert.equal(scopeSummary({...sample,gates:[{...root,available:false}]},child,false,format).fraction,"60.00% of parent Both (N/A)");

@@ -45,7 +45,7 @@ export default function GateQuickActions({ gates, selected: current, picked, dis
         >
           {summary && <option value="multi-selection" disabled>{summary}</option>}
           <option value="">{zh ? "未选择" : "None"}</option>
-          {gates.map(g => <option key={g.id} value={g.id} disabled={g.available === false}>{g.name}</option>)}
+          {gates.map(g => <option key={g.id} value={g.id} disabled={g.available === false}>{g.name || g.id}</option>)}
         </select>
       </label>
       <div className="gate-quick-group">
@@ -64,7 +64,7 @@ export default function GateQuickActions({ gates, selected: current, picked, dis
       </div>
       {point && selected && !unavailable && (
         <GateMenu point={point} close={close} label={menu} createPlot={act}>
-          <strong>{selected.name}</strong>
+          <strong>{selected.name || selected.id}</strong>
           {gatePlotKinds.map(kind => (
             <button type="button" role="menuitem" key={kind} onClick={() => act(kind)}>
               <span>{kind==="djf"||kind==="proliferation"?<FitGlyph cycle={kind==="djf"}/>:<PlotGlyph kind={kind}/>}</span><span>{t(`plots.create.${kind}`)}</span>

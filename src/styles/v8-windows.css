@@ -240,7 +240,7 @@
       border-color:var(--ff-hair);
     }
     & :is(button,.bt-file,.bt-progress,.bt-columns,.bt-multi,.bt-sources,.bt-formula,.bt-channel-picker,
-          .bt-heat-sources,.bt-heat-controls[data-editing=true],.bt-heat-caption,.ff-template-fields,.ff-template-switch) {
+          .bt-heat-sources,.bt-heat-controls[data-editing=true],.bt-heat-caption,.ff-template-fields) {
       color:var(--ff-ink);
       background-color:var(--ff-chrome);
       border-color:var(--ff-hair);

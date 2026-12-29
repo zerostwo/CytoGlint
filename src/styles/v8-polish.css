@@ -95,7 +95,6 @@
 .workbench.hosted.ff-studio .workbench-status .ready-dot {background:var(--ff-blue)}
 .workbench.hosted.ff-studio .workbench-status .tile-scale button:enabled:hover {color:var(--ff-blue)}
 
-.workbench.hosted.ff-studio .workbench-status .quick-reading {color:var(--ff-ink)}
 .workbench.hosted.ff-studio .plots-grid .plot-titlebar .icon-button[aria-expanded=true] {
   color:var(--ff-blue); background:var(--ff-paper);
 }

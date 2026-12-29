@@ -46,9 +46,7 @@ export type TemplateAction = {
   distribute?: boolean;
   group?: string;
   specimenId?: string;
-  sampleTemplate?: () => void;
   source: string;
-  switchTo?: string;
   plot?: string;
   targets?: string[];
   load?: boolean;

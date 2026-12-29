@@ -242,6 +242,21 @@ test("reject dependent, ambiguous or stale assignments before asking for an anal
   await assert.rejects(buildExperimentCopy(w,rows,layout,all,noRead,false),/work list/);
 });
 
+test("planned geometric gates can carry empty captions while IDs and plot names stay required", async t => {
+  const {w,rows,layout,read} = source(t);
+  const template = rows[0].template!;
+  template.gates[0].name = "";
+  const {text} = await buildExperimentCopy(w,rows,layout,all,read,false);
+  const reopened = reopen(t,text).rows[0].template!;
+  assert.equal(reopened.gates[0].name, "");
+  assert.equal(reopened.gates[0].id, template.gates[0].id);
+  template.plots[0].name = "";
+  await assert.rejects(buildExperimentCopy(w,rows,layout,all,read,false), /First · .*analysis/);
+  template.plots[0].name = "Plot";
+  template.gates[0].id = "";
+  await assert.rejects(buildExperimentCopy(w,rows,layout,all,read,false), /First · .*analysis/);
+});
+
 test("reject opaque nested payloads, dangling template links and stale reads without modifying existing plans", async t => {
   const {w,rows,layout,read} = source(t);
   const unsafe = structuredClone(rows);

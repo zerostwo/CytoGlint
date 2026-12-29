@@ -569,6 +569,12 @@ async function test() {
       results.bars=await sizes();
       await checkLayout("smallBars");
       assert.equal(await rails.first().locator(".quick-track:visible").count(),2);
+      const geometry = ({w,h,axis,canvas})=>({w,h,axis,canvas});
+      assert.deepEqual(results.bars.map(geometry), results.small.map(geometry));
+      assert.ok(await rails.first().locator(".quick-matrix").isVisible());
+      await rails.first().locator(".quick-switch").click();
+      assert.equal(await rails.first().locator(".quick-history button:visible").count(),3);
+      await rails.first().locator(".quick-switch").click();
       for (const t of results.bars) assert.deepEqual(t.clip,[]);
       await l(".studio-quick .toggle-bars").click();
     }
@@ -608,13 +614,22 @@ async function test() {
       assert.deepEqual(await page.evaluate(()=>view.gates[1]),gate);
       await edit();
       await editor.fill("  ");
-      await editor.press("Enter");
-      assert.equal(await editor.count(),1);
+      await editor.press("Tab");
+      await page.waitForFunction(()=>view.gates[1]?.name==="");
+      await frame();
+      assert.deepEqual(await page.evaluate(()=>view.gates[1]),{...gate,name:""});
+      const percent = (await checkLayout("percentOnly"))[1].labels.find(l=>/^[\d.]+%$/.test(l.text));
+      assert.ok(percent);
+      await page.mouse.click(percent.x,percent.y);
+      await editor.waitFor();
+      assert.equal(await editor.inputValue(),"");
       await editor.fill("Gate 改名");
       await editor.press("Enter");
       await page.waitForFunction(()=>view.gates[1]?.name==="Gate 改名");
       await frame();
       assert.deepEqual(await page.evaluate(()=>view.gates[1]),{...gate,name:"Gate 改名"});
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(()=>view.gates[1]?.name==="");
       await page.keyboard.press("Control+z");
       await page.waitForFunction(name=>view.gates[1]?.name===name,gate.name);
       await frame();

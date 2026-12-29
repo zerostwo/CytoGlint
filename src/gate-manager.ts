@@ -7,7 +7,7 @@ import { parsePercentiles, rankName, requests, type Population } from "./PlotSta
 // repeated, but cannot shadow an existing logical gate.
 export function gateNameIssue(gates: readonly Gate[], gate: Gate, value: string, zh: boolean) {
   const name = value.trim();
-  if (!name) return zh ? "请输入门名。" : "Enter a gate name.";
+  if (!name) return "shape" in gate ? "" : zh ? "请输入门名。" : "Enter a gate name.";
   if (gate.logic && name.length > 32)
     return zh ? "逻辑门名称最长 32 个字符。" : "Logical gate names are limited to 32 characters.";
   if (gates.some(other => other.id !== gate.id && (gate.logic || other.logic) && other.name === name))

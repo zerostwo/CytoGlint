@@ -225,6 +225,7 @@ export default function QuickComparison({
     return count;
   }, [populations]);
   function gateName({ gate: { id, name } }: ComparisonRow) {
+    if (!name) return id;
     return names.get(name) === 1 ? name : name + " · " + id;
   }
   const gateSelect = (which: "a" | "b", row: ComparisonRow) =>

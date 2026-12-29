@@ -397,7 +397,7 @@ export default function PlotMenu({
   const swatches = targets.map(g => gateColor(g.id, gateFormat(g), gateStyles?.get(g.id)));
   const color = swatches[0];
   const mixed = swatches.some(ink => ink !== color);
-  const names = targets.map(g => g.name).join(", ");
+  const names = targets.map(g => g.name || g.id).join(", ");
   const groupTitle = zh ? "已选 " + targets.length + " 个门" : targets.length + " gates selected";
   const order = local && targets.length ? gatePriority(s.gates, priority) : [];
   const precedence = zh ? "颜色优先级" : "Color precedence";
@@ -552,14 +552,14 @@ export default function PlotMenu({
             setPicking(false);
           }
         }}>
-        <strong title={names}>{multi ? groupTitle : selected?.name} · {changeColor}</strong>
+        <strong title={names}>{multi ? groupTitle : names} · {changeColor}</strong>
         <GatePalette color={color} mixed={mixed} back={() => setPicking(false)}
           apply={hex => act(() => patchGateStyle(ids, { color: hex }))} />
       </div>
     );
   }
   const label = (en: string, cn: string) => zh ? cn : en;
-  const gateTitle = multi ? groupTitle : targets[0]?.name ?? label("Gate", "门");
+  const gateTitle = multi ? groupTitle : names || label("Gate", "门");
   const pages: Record<Page,string> = {
     plot: label("Plot", "图形"), gate: label("Gate", "门"),
     child: label("Create plot", "新建子图"), draw: label("Gate tools", "圈门工具"),
@@ -620,7 +620,7 @@ export default function PlotMenu({
       </strong>
       {page === "plot" && <>
         {link("type",t(`plots.kind.${p.kind}`))}
-        {link("parent",s.gates.find(g=>g.id===p.population_gate_id)?.name??t("app.allEvents"))}
+        {link("parent",s.gates.find(g=>g.id===p.population_gate_id)?.name || p.population_gate_id || t("app.allEvents"))}
         {link("display")}
         {link("draw")}
         {link("analysis")}

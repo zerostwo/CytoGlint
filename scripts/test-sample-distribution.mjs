@@ -189,13 +189,12 @@ try{
   // gates from a drop. Check both pointer and keyboard entry points.
   const treeSource=page.locator('[data-tree-sample]').first();
   const ownSpecimen=page.locator('[data-branch-id="x"]');
-  const inSpecimen=()=>dialog.getByRole('button',{name:'Apply to specimen'});
   await treeSource.dragTo(ownSpecimen);
-  await dialog.getByRole('alert').waitFor();
-  assert.match(await dialog.getByRole('alert').innerText(),/Synthetic 3/);
-  assert(await inSpecimen().isDisabled());
+  const error=page.locator('.workbench-message[role=alert]');
+  await error.waitFor();
+  assert.match(await error.innerText(),/channel|FSC-A/i);
+  assert.equal(await dialog.count(),0);
   assert.equal((await monitor('apply_template')).length,0);
-  await click('Cancel');
   await page.goto(origin+"/?specimen=ok");
   await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
   await treeSource.focus();
@@ -208,21 +207,17 @@ try{
   await page.keyboard.press('Escape');
   assert.equal((await monitor('apply_template')).length,0);
   await treeSource.dragTo(ownSpecimen);
-  await inSpecimen().waitFor();
-  await dialog.locator('li').first().waitFor();
-  assert.equal(await dialog.locator('li').count(),2);
-  assert.match(await dialog.locator('li').first().innerText(),/Synthetic 2/);
-  assert.match(await dialog.locator('li').last().innerText(),/Synthetic 3/);
+  const byDrag=(await after('replace_sample_analysis')).rows;
+  assert.equal(await dialog.count(),0);
   await shot('specimen-drop');
-  await inSpecimen().click();
-  const byDrag=(await after('apply_template')).rows;
   const beforeDrag=(await monitor('import_project'))[0].rows;
   assert.deepEqual(gateCounts(byDrag),[1,1,1,0,0]);
   assert.deepEqual(byDrag.slice(1,3).map(s=>[s.gates[0][1],s.events]),[[133,501],[72,502]]);
   assert(byDrag.slice(1,3).every(s=>!s.post && !s.compensation));
   assert.deepEqual(byDrag[0],beforeDrag[0]);
   assert.deepEqual(byDrag.slice(3),beforeDrag.slice(3));
-  assert.deepEqual(gateCounts(await history('Undo',1)),[1,1,0,0,0]);
+  assert.deepEqual(await history('Undo',1),beforeDrag);
+  assert.deepEqual(await history('Redo',1),byDrag);
   assert.deepEqual(await history('Undo',2),beforeDrag);
   console.log('PASS drag to own specimen, keyboard cancellation, incompatible channel blocked, namesake excluded, 133/501 and 72/502 hits, undo');
   await page.getByRole('button',{name:'New specimen…',exact:true}).click();
@@ -245,6 +240,26 @@ try{
   assert.deepEqual(imported.slice(5).map(s=>s.events),[4,4]);
   await shot('specimen-import');
   console.log('PASS create specimen and import two FCS samples directly into the new branch');
+  await page.goto(origin);
+  await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
+  const row=i=>page.locator('summary[data-tree-sample="'+ids[i]+'"]');
+  const initial=(await monitor('import_project'))[0].rows;
+  await row(1).click();
+  assert.equal((await after('select_sample')).active,ids[1]);
+  assert.equal(await row(1).locator('.sample-expander').getAttribute('aria-expanded'),'false');
+  await row(2).click({modifiers:['Control']});
+  assert.equal(await page.locator('summary[data-tree-sample].tree-selected').count(),2);
+  // The pointer selects one target even when both recipients are marked.
+  for (const i of [1,2]) {
+    await treeSource.dragTo(row(i));
+    const changed=(await after('replace_sample_analysis',i)).rows;
+    assert.equal(await dialog.count(),0);
+    const expected=structuredClone(initial);
+    expected[i].gates=[['Gate Synthetic',i===1?133:72]];
+    assert.deepEqual(changed,expected);
+    assert.deepEqual(await history('Undo',i),initial);
+  }
+  console.log('PASS single-click activation without expansion, same- and cross-specimen drops, selected siblings untouched');
   await page.goto(origin);
   await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
   await open();
@@ -333,6 +348,8 @@ try{
   const branch=branches.first().locator('summary[data-branch-id]');
   const settings=tree.locator('.active-sample [data-tree-cytometer]');
   const analysis=tree.locator('.active-sample [data-tree-analysis]');
+  assert(await settings.isHidden());
+  await sd(2).locator('.sample-expander').click();
   await settings.waitFor();
   await tree.locator('[data-view-folder=heat]').click();
   await tree.locator('.tree-views nav .tree-children > button').first().waitFor();
@@ -373,6 +390,8 @@ try{
   await divider.press('End');
   await sd(1).click();
   await page.waitForFunction(()=>new URL(location.href).searchParams.get('sd')==='1');
+  assert(await settings.isHidden());
+  await sd(1).locator('.sample-expander').click();
   // Follow the selected branch down to its gate, then back to the plot.
   // The plot's expander must not double as its activation/drag target.
   assert.equal(await branch.locator('.tree-count').innerText(),'2');
@@ -407,10 +426,8 @@ try{
   assert.equal(await tree.locator('[data-tree-sample]').count(),4);
   await shot('ncf-tree');
   await sd(1).dragTo(branches.first().locator('summary[data-branch-id]'));
-  await dialog.locator('li').first().waitFor();
-  assert.equal(await dialog.locator('li').count(),1);
-  await inSpecimen().click();
-  const gated=(await after('apply_template')).rows;
+  const gated=(await after('replace_sample_analysis')).rows;
+  assert.equal(await dialog.count(),0);
   assert.deepEqual(gateCounts(gated),[1,1,0,0]);
   assert.deepEqual(gated.map(s=>s.compensation),experiment.rows.map(s=>s.compensation));
   assert.deepEqual(gated.map(s=>s.events),[200,200,200,200]);
@@ -418,7 +435,19 @@ try{
   console.log('PASS single NCF tree: all 4 SDs, two specimen branches, 24px rows, search, local switching, scoped transfer and undo');
   await page.goto(origin+'/?ncf='+sha+'&sd=1&engine=browser');
   await page.locator('.ncf-tube[aria-current=true]').waitFor();
-  await page.locator('.ncf-current [data-tree-cytometer]').waitFor();
+  const wellRow=page.locator('.ncf-tube[aria-current=true]');
+  const wellSettings=page.locator('.ncf-current [data-tree-cytometer]');
+  assert(await wellSettings.isHidden());
+  await wellRow.click();
+  assert(await wellSettings.isHidden());
+  await page.locator('.ncf-current > .sample-expander').click();
+  await wellSettings.waitFor();
+  await wellRow.click();
+  await wellSettings.waitFor();
+  await wellRow.press('ArrowLeft');
+  assert(await wellSettings.isHidden());
+  await wellRow.press('ArrowRight');
+  await wellSettings.waitFor();
   await shot('single-well-tree');
   await open();
   await click('All in scope');
@@ -450,6 +479,7 @@ try{
     await well(n).click();
     await page.waitForFunction(index=>document.querySelectorAll('.ncf-tube')[index-1]?.ariaCurrent==='true',n);
     await page.waitForFunction(()=>!document.querySelector('.ncf-tube:disabled'));
+    assert(await wellSettings.isHidden());
   };
   await focusWell(2);
   const reopened=(await monitor('apply_template')).at(-1).rows[0];
@@ -506,6 +536,7 @@ try{
   await page.clock.setFixedTime(new Date(await page.evaluate(()=>new Date().setHours(22))));
   await page.goto(origin+'/?ncf='+sha+'&sha='+sha+'&sd=2');
   await page.waitForSelector('.ff-studio[data-theme="dark"]');
+  await sd(2).locator('.sample-expander').click();
   await settings.waitFor();
   assert.equal(await tree.locator('.tree-outline').evaluate(el=>el.scrollWidth===el.clientWidth),true);
   await shot('ncf-tree-dark');

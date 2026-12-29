@@ -23,6 +23,14 @@ test("a damaged ancestry cannot cause an infinite loop or identify the wrong gat
   assert.equal(populationChoices(loop, new Set(), 42, "All events", "Ungated","Control")[0].detail,"Child › Control");
 });
 
+test("unnamed gates and their ancestors stay identifiable in the population picker", () => {
+  const rows = populationChoices(gates.map(g => ({...g, name:""})), new Set(), 32, "All events", "Ungated", "");
+  assert.equal(rows[0].label, "All events");
+  assert.equal(rows[1].label, "a");
+  assert.equal(rows[2].detail, "a › b");
+  assert.equal(rows[2].id, "b");
+});
+
 test("numbers in hidden gate IDs do not match a different region name", () => {
   const rows = populationChoices([
     {id: "g26", name: "Region 10", parent_id: null, count: 1},

@@ -12,6 +12,8 @@ import { withPlannedNotes } from "./sample-removal";
 import { MatrixImportReview } from "./matrix-import";
 type Engine = {
   free: () => void;
+  begin_plot_transfer?: () => void;
+  take_plot_transfer?: () => Float64Array<ArrayBuffer>;
   import_ncf_review: (name: string, bytes: Uint8Array, spec: string) => string;
   dispatch_delta?: (command: string, payload: string) => string;
   dispatch_interactive?: (command: string, payload: string) => string;
@@ -44,8 +46,13 @@ async function initialize() {
     `${import.meta.env.BASE_URL}wasm/${ENGINE_VERSION}/flow_core.js`,
     self.location.origin,
   ).href;
-  const module = await import(/* @vite-ignore */ url);
-  await module.default();
+  // Request both pinned resources together on the first local analysis.
+  // Library browsing and server-only sessions still need neither resource.
+  const [module, binary] = await Promise.all([
+    import(/* @vite-ignore */ url),
+    fetch(new URL("flow_core_bg.wasm", url)),
+  ]);
+  await module.default({module_or_path:binary});
   createEngine = () => new module.Analyzer();
   analyzer = createEngine();
 }
@@ -56,6 +63,7 @@ self.onmessage = (event: MessageEvent) => {
 };
 async function analyze(event: MessageEvent) {
   const { id, command, payload } = event.data;
+  let takePlots: (() => Float64Array<ArrayBuffer>) | undefined;
   try {
     // A later write, owner change or second import invalidates staged files.
     if (!["matrix_commit","matrix_discard","preview_gate","view","sample_details","export_project","export_draft"].includes(command))
@@ -79,6 +87,15 @@ async function analyze(event: MessageEvent) {
     }
     if (!analyzer) await initialize();
     const start = performance.now();
+    // Keep transactions which may stage or switch analyzers on the ordinary
+    // self-contained JSON protocol. Only one command can own this buffer.
+    if (event.data.transferPlots && analyzer.begin_plot_transfer && analyzer.take_plot_transfer &&
+        !command.startsWith("removal_") && !command.startsWith("matrix_") &&
+        !command.startsWith("export_") && !command.startsWith("stage_") &&
+        !payload?.placement?.planned && command !== "paste_sample_events") {
+      analyzer.begin_plot_transfer();
+      takePlots = analyzer.take_plot_transfer.bind(analyzer);
+    }
     let result: unknown;
     // Hash the same bytes supplied to the engine, once, before the File can
     // change on disk. Only successful FCS imports publish these receipts.
@@ -205,12 +222,20 @@ async function analyze(event: MessageEvent) {
     if (result instanceof Uint8Array) {
       const bytes = result.slice();
       self.postMessage({ id, result: bytes }, [bytes.buffer]);
-    } else self.postMessage({ id, result, action: command, receipts, removalToken:removals.token });
+    } else {
+      const plots = takePlots?.();
+      takePlots = undefined;
+      const message = { id, result, action: command, receipts, removalToken:removals.token };
+      if (plots?.length) self.postMessage({ ...message, plots }, [plots.buffer]);
+      else self.postMessage(message);
+    }
   } catch (e) {
     self.postMessage({
       id,
       error: e instanceof Error ? e.message : String(e),
       sid: remote?.session,
     });
+  } finally {
+    takePlots?.();
   }
 }

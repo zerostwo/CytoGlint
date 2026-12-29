@@ -21,6 +21,9 @@ pub(super) fn gate_ids(
     let mut ids = HashMap::new();
     let mut seen = HashSet::new();
     for g in &template.gates {
+        if g.name.is_empty() {
+            return Err("Cannot match unnamed gates by name".into());
+        }
         let owner = g
             .owner_plot_id()
             .map(|p| {

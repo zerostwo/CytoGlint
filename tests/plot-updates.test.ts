@@ -65,7 +65,7 @@ test('gate previews share the accepted drawing baseline without consuming it', (
 });
 
 
-test("adding a plot preserves identical event pixels but never stale data, styles, geometry or exports", () => {
+test("fresh previews and plot additions preserve identical pixels but never stale data, styles, geometry or exports", () => {
   const old = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", { configurable: true, value: { devicePixelRatio: 1 } });
   try {
@@ -75,11 +75,11 @@ test("adding a plot preserves identical event pixels but never stale data, style
     const tile = { matches: () => false, querySelectorAll: () => [base, overlay] } as unknown as Element;
     const calls: string[] = [];
     const options = {};
-    let plots = 0;
-    function draw(data: object, color = "blue", width = 220) {
-      const n = ++plots;
+    let updates = 0;
+    function draw(data: object, color = "blue", width = 220, motion?: object) {
+      const n = ++updates;
       paintLayer(base, { width, height: 220 }, (_, print) => calls.push((print ? "export" : "draw") + n),
-        "Axis " + n, undefined, { plots, data, inputs: [options, color] });
+        "Axis " + n, undefined, { data, inputs: [options, color, motion] });
     }
     draw(drawing());
     draw(drawing());
@@ -99,6 +99,24 @@ test("adding a plot preserves identical event pixels but never stale data, style
     Reflect.set(window, "devicePixelRatio", 2);
     draw(drawing(), "red", 221);
     assert.deepEqual(calls.slice(2), ["draw3", "draw4", "draw5", "draw6", "draw7", "draw8", "draw9"]);
+
+    // A commit can repeat a large preview exactly. Even changes to a single
+    // overlapping event near the end or to a separate drag projection matter.
+    const cloud = (last = 1, member = true) => ({
+      ...drawing(),
+      points: [...Array(4096).fill([1, 1, true]), [last, 1, member]],
+    });
+    calls.length = 0;
+    draw(cloud());
+    draw(cloud());
+    draw(cloud(1 + Number.EPSILON));
+    draw(cloud(1 + Number.EPSILON, false));
+    const motion = [[1, 2, true]];
+    draw(cloud(1 + Number.EPSILON, false), "blue", 220, motion);
+    draw(cloud(1 + Number.EPSILON, false), "blue", 220, motion);
+    draw(cloud(1 + Number.EPSILON, false), "blue", 220, [[2, 2, true]]);
+    draw(cloud(1 + Number.EPSILON, false));
+    assert.deepEqual(calls, ["draw10", "draw12", "draw13", "draw14", "draw16", "draw17"]);
   } finally {
     if (old) Object.defineProperty(globalThis,"window",old);
     else Reflect.deleteProperty(globalThis,"window");

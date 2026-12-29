@@ -87,6 +87,10 @@ test("explicit target in the same sample uses its own population; name-based tar
   source.plots.push(sourceParentPlot); source.gates.push(sourceParent);
   a.population_gate_id = sourceParent.id; g.parent_id = sourceParent.id;
   assert.equal(row(gateForCopy(a,source)!).action,"add");
+  sourceParent.name = parent.name = "";
+  assert.equal(row(gateForCopy(a,source)!).action,"skip");
+  assert.equal(row(gateForCopy(a,source)!, b.id).action,"add");
+  sourceParent.name = parent.name = "All live";
   const destination = gate("g2",b);
   target.gates.push(destination); destination.parent_id=null;
   assert.match(row(item,b.id).reason!,/parent/i);

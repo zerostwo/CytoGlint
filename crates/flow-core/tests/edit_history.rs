@@ -35,6 +35,63 @@ fn count(s: &Session, id: &str) -> u64 {
         .unwrap()
 }
 #[test]
+fn clear_geometric_names_preserves_ids_events_membership_and_project_reedit() {
+    let mut s = setup();
+    let p = plot(&s);
+    let parent = gate(&mut s, &p);
+    s.dispatch(
+        "create_plot",
+        json!({"kind":"histogram","population_gate_id":parent,"settings":settings(0,1)}),
+    )
+    .unwrap();
+    s.dispatch(
+        "add_gate",
+        json!({"plot_id":plot(&s),"name":"child","shape":{"type":"range","min":15.,"max":25.}}),
+    )
+    .unwrap();
+    let child = s.active().unwrap().gates[1].id.clone();
+    let original = s.active().unwrap().original.columns.clone();
+    let before = s.view().unwrap();
+    let mut expected = before["gates"].clone();
+    for row in expected.as_array_mut().unwrap() {
+        row["name"] = json!("");
+    }
+    for (id, name) in [(&parent, "   "), (&child, "")] {
+        s.dispatch("set_gate", json!({"id":id,"name":name}))
+            .unwrap();
+    }
+    let cleared = s.view().unwrap();
+    assert_eq!(cleared["gates"], expected);
+    assert_eq!(cleared["statistics"], before["statistics"]);
+    assert_eq!(
+        s.active().unwrap().plots[1].population_gate_id.as_ref(),
+        Some(&parent)
+    );
+    assert_eq!(count(&s, &parent), 800);
+    assert_eq!(count(&s, &child), 400);
+    let saved = s.export_project().unwrap();
+    for invalid in [Value::Null, json!("x".repeat(4097))] {
+        assert!(s
+            .dispatch("set_gate", json!({"id":child,"name":invalid}))
+            .is_err());
+    }
+    assert_eq!(s.export_project().unwrap(), saved);
+    s.dispatch("undo_edit", json!({})).unwrap();
+    assert_eq!(s.active().unwrap().gates[1].name, "child");
+    s.dispatch("redo_edit", json!({})).unwrap();
+    assert_eq!(s.view().unwrap()["gates"], expected);
+    let mut reopened = Session::default();
+    reopened.import_project(&saved).unwrap();
+    assert_eq!(reopened.view().unwrap()["gates"], expected);
+    reopened
+        .dispatch("set_gate", json!({"id":parent,"name":"Again"}))
+        .unwrap();
+    assert_eq!(reopened.active().unwrap().gates[0].name, "Again");
+    assert_eq!(reopened.active().unwrap().original.columns, original);
+    assert_eq!(count(&reopened, &parent), 800);
+    assert_eq!(count(&reopened, &child), 400);
+}
+#[test]
 fn destructive_conversion_is_one_atomic_edit_and_range_survives() {
     let mut s = setup();
     let p = plot(&s);

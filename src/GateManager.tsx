@@ -202,7 +202,7 @@ export default function GateManager(p: GateManagerProps) {
       {
         key: "parent",
         label: t("app.parent"),
-        value: (g) => (g.parent_id ? (gates.get(g.parent_id)?.name ?? "—") : t("app.allEvents")),
+        value: (g) => (g.parent_id ? (gates.get(g.parent_id)?.name || g.parent_id) : t("app.allEvents")),
       },
     ];
     if (tube)
@@ -812,7 +812,8 @@ export default function GateManager(p: GateManagerProps) {
               f = p.format(g);
             const colored = showsEventColor(f, style),
               color = gateColor(g.id, f, style);
-            const editStyle = (priority ? changeColor : zh ? "门格式" : "Gate format") + " · " + g.name;
+            const displayName = g.name || g.id;
+            const editStyle = (priority ? changeColor : zh ? "门格式" : "Gate format") + " · " + displayName;
             const swatch = (
               <button
                 className="gate-swatch"
@@ -1004,14 +1005,14 @@ export default function GateManager(p: GateManagerProps) {
                       type="checkbox"
                       checked={colored}
                       disabled={busy}
-                      aria-label={(zh ? "门着色 · " : "Show color · ") + g.name}
+                      aria-label={(zh ? "门着色 · " : "Show color · ") + displayName}
                       onChange={(e) => p.onStyle(active ? ids : [g.id], { colorMembers: e.target.checked })}
                     />
                     {swatch}
                   </td>
                 )}
                 <td>
-                  <div className="gm-name" title={g.name} style={{ paddingInlineStart: Math.min(depth, 18) * 13 }}>
+                  <div className="gm-name" title={displayName} style={{ paddingInlineStart: Math.min(depth, 18) * 13 }}>
                     {tree && branch ? (
                       <button
                         type="button"
@@ -1020,7 +1021,7 @@ export default function GateManager(p: GateManagerProps) {
                         aria-label={
                           (collapsed.has(g.id) ? (zh ? "展开" : "Expand") : zh ? "折叠" : "Collapse") +
                           " · " +
-                          g.name
+                          displayName
                         }
                         aria-expanded={!collapsed.has(g.id)}
                         onClick={() => fold(toggle(collapsed, g.id))}
@@ -1032,7 +1033,11 @@ export default function GateManager(p: GateManagerProps) {
                     ) : null}
                     {!priority && swatch}
                     {naming ? <form className="gm-rename" onSubmit={e=>{e.preventDefault();void saveName()}}
-                      onBlur={e=>{if (!e.currentTarget.contains(e.relatedTarget)) cancelName(false)}}
+                      onBlur={e=>{
+                        if (e.currentTarget.contains(e.relatedTarget)) return;
+                        if (!editing.value.trim() && !nameError && g.name) void saveName();
+                        else cancelName(false);
+                      }}
                       onMouseDown={e=>{if ((e.target as Element).closest("button")) e.preventDefault()}}
                       onClick={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}
                       onContextMenu={e=>e.stopPropagation()}
@@ -1058,7 +1063,7 @@ export default function GateManager(p: GateManagerProps) {
                         (active && rowTransfer?.copy && p.onCopy ? " Control+C Meta+C" : "")}
                       disabled={busy}
                       title={
-                        g.name +
+                        displayName +
                         (active && rowTransfer?.copy && p.onCopy ? (zh ? " · Ctrl+C 复制门" : " · Ctrl+C Copy gate") : "") +
                         (active && rowTransfer?.duplicate ? (zh ? " · Ctrl+D 创建副本" : " · Ctrl+D Duplicate") : "") +
                         " · " +
@@ -1076,7 +1081,7 @@ export default function GateManager(p: GateManagerProps) {
                               : "Drag to a plot title to gate it. Double-click for child plot.")
                       }
                     >
-                      {g.name}
+                      {displayName}
                     </button>}
                   </div>
                 </td>
@@ -1092,7 +1097,7 @@ export default function GateManager(p: GateManagerProps) {
                     className="icon-button"
                     disabled={busy || g.can_rename === false}
                     title={g.can_rename === false ? t("controlGates.protectedName") : undefined}
-                    aria-label={t(isLogicalGate(g) ? "logic.editNamed" : "edit.rename", { name: g.name })}
+                    aria-label={t(isLogicalGate(g) ? "logic.editNamed" : "edit.rename", { name: displayName })}
                     onClick={() => p.onRename(g)}
                   >
                     {isLogicalGate(g) ? <GitMerge size={12} /> : <Pencil size={12} />}
@@ -1100,7 +1105,7 @@ export default function GateManager(p: GateManagerProps) {
                   <button
                     className="icon-button"
                     disabled={busy || g.available === false}
-                    aria-label={t("plots.fromNamedGate", { name: g.name })}
+                    aria-label={t("plots.fromNamedGate", { name: displayName })}
                     onClick={() => p.onCreate(g)}
                   >
                     <Plus size={12} />
@@ -1109,7 +1114,7 @@ export default function GateManager(p: GateManagerProps) {
                     className="icon-button destructive"
                     disabled={busy || g.can_delete === false}
                     title={g.can_delete === false ? t("controlGates.protectedGate") : undefined}
-                    aria-label={t("app.deleteGate", { name: g.name })}
+                    aria-label={t("app.deleteGate", { name: displayName })}
                     onClick={() => p.onDelete(g)}
                   >
                     <Trash2 size={12} />

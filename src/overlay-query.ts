@@ -91,6 +91,7 @@ export function overlayAxisIssues(base:Sample, plot:PlotState, sample:Sample, zh
 // A present but unusable gate must never be resolved that way.
 export function overlayGateProblem(sample:Sample, parent:string|null, zh:boolean) {
   if(parent===null)return;
+  if(parent==="")return zh?"未命名的门无法按名称匹配":"Cannot match unnamed gates by name";
   const gates=sample.gates.filter(g=>g.name===parent);
   if(gates.length>1)return (zh?"门重名":"Duplicate gate")+" · "+parent;
   if(gates.length && (gates[0].available===false || !count(gates[0].count) || gates[0].count>sample.events))
@@ -162,7 +163,8 @@ export function overlayChoices(w: Pick<Workspace, "samples" | "plot_views">, bas
 // Match one primary projection per sample. Never silently replace an unavailable
 // or ambiguous same-name parent with All, or a primary drawing with a variant.
 export function matchedPopulation(options: ProjectionChoice[], name: string | null) {
-  if (!options.length) return;
+  // Empty labels cannot identify corresponding populations across samples.
+  if (!options.length || name === "") return;
   if (name !== null) {
     const gates = options[0].sample.gates.filter((g) => g.name === name);
     if (gates.length > 1) return;
@@ -206,7 +208,7 @@ export function overlaySampleRows(choices: ProjectionChoice[], layers: OverlayLa
     const gates = new Map<string | null, string>();
     for (const c of group) {
       if (c.variant !== undefined || used.has(c.id)) continue;
-      if (c.gate === null || count.get(c.gate) === 1) gates.set(c.gate, c.id);
+      if (c.gate === null || (c.gate && count.get(c.gate) === 1)) gates.set(c.gate, c.id);
     }
     return gates.size ? [{ choice: auto ?? group[0], auto: auto && !used.has(auto.id) ? auto.id : undefined, gates }] : [];
   });
@@ -220,7 +222,7 @@ export function overlayGateOptions(
   const names = new Set<string | null | undefined>();
   if (includeAuto) names.add(undefined);
   names.add(null);
-  for (const row of rows) for (const gate of row.choice.sample.gates) names.add(gate.name);
+  for (const row of rows) for (const gate of row.choice.sample.gates) if (gate.name) names.add(gate.name);
   // Keep a chosen name visible when a sample changes. Never switch to a
   // different population or apply only the portion that still matches.
   if (selected !== undefined) names.add(selected);

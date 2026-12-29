@@ -173,7 +173,8 @@ export function BarsGlyph() {
   </svg>;
 }
 
-export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,rawReason,labels}: {
+export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,rawReason,labels,preview}: {
+  preview?: ReactNode;
   labels:{previous:string; next:string};
   rawReason?:string;
   file?: string; well?: string; name:string; zh:boolean; sourceTitle?:string;
@@ -189,6 +190,7 @@ export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,r
       </>}
       {well && <span>{well}</span>}<strong title={name}>{name}</strong>
     </div>
+    {preview}
     <div>
       {rawReason && <>
         <button type="button" className="raw-origin" popoverTarget="raw-details"

@@ -34,6 +34,9 @@ import {api, hosted, type Library} from './library';
 import {getLocale} from './locale-store';
 import {OpeningScreen} from './SampleTransfer';
 
+// The service marker is fixed at startup. Rechecking it with html:has([name])
+// makes even React's temporary input name changes invalidate the page styles.
+document.documentElement.toggleAttribute("data-flow-service", hosted);
 const root = createRoot(document.getElementById("root")!);
 async function boot() {
   const params = new URLSearchParams(location.search);

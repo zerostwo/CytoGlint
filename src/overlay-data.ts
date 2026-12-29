@@ -193,7 +193,7 @@ export function overlaySources(
 
 export function matchingSampleLayers(sources: OverlaySource[], ids: string[]) {
   const matches: string[] = [];
-  if (!sources.length) return matches;
+  if (!sources.length || sources[0].gate === "") return matches;
   for (const id of new Set(ids)) {
     const candidates = sources.filter((s) => s.sample.id === id && s.id !== sources[0].id);
     const same = candidates.find((s) => s.gate === sources[0].gate);

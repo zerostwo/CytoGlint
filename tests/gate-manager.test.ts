@@ -53,7 +53,9 @@ test("name-only edits mirror logical uniqueness and UTF-16 limits without changi
   assert.match(gateNameIssue(gates,logic,"𠮷".repeat(17),true),/32/);
   assert.match(gateNameIssue(gates,logic,"  A ",false),/unique/);
   assert.match(gateNameIssue(gates,b,"A or B",true),/不能/);
-  assert.match(gateNameIssue(gates,b,"   ",false),/Enter/);
+  assert.equal(gateNameIssue(gates,b,"   ",false),"");
+  assert.equal(gateNameIssue([{...a,name:""},b,logic],b,"",true),"");
+  assert.match(gateNameIssue(gates,logic,"   ",false),/Enter/);
   assert.equal(gateNameIssue(gates,b,"A",false),"");
   assert.equal(gateNameIssue(gates,b,"r".repeat(64),false),"");
   assert.deepEqual(gates,before);

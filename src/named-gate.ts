@@ -56,7 +56,7 @@ function parentPath(sample: Sample, plot: PlotState, compare: boolean) {
   while (id) {
     const gate = gates.get(id);
     if (!gate || seen.has(id)) return;
-    if (compare && !isGeometricGate(gate)) return;
+    if (compare && (!isGeometricGate(gate) || !gate.name.trim())) return;
     seen.add(id);
     path.push(gate.name);
     id = gate.parent_id;

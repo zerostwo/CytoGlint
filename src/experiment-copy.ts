@@ -274,8 +274,8 @@ function portable(t: AnalysisTemplate) {
   if (!t.labels || t.version === 3 || t.channels.length > 1024 || t.plots.length > 256 || t.gates.length > 4096 ||
       !definition(t.plots, [plot]) || !definition(t.gates, [gate])) return false;
   const plots = new Set(t.plots.map(p => p.id)), gates = new Set(t.gates.map(g => g.id));
-  if ([...t.plots, ...t.gates].some(item => !item.name.trim() || !item.id.trim()) ||
-      t.gates.some(g => plots.has(g.id))) return false;
+  if (t.plots.some(p => !p.name.trim() || !p.id.trim()) ||
+      t.gates.some(g => !g.id.trim() || plots.has(g.id) || (!g.name.trim() && (g.name !== "" || !("shape" in g))))) return false;
   const ref = (id?: string | null) => id == null || gates.has(id);
   const axis = (index: number) => Number.isInteger(index) && index >= 0 && index < t.channels.length;
   const validAxes = (s: Omit<PlotSettings, "max_points">) =>

@@ -133,6 +133,19 @@ test("Rows use complete events, plotted parent and matching gates. Preview and o
   assert.equal(invalid[0].cells[2], null);
   assert.equal(populations([{ ...src, view: { ...src.view, sample_id: "bad" } }]).length, 0);
 });
+test("unnamed rows retain distinct gate IDs, counts and parent denominators", () => {
+  const src = source();
+  for (const gate of src.sample.gates) gate.name = "";
+  const fields = ["count", "parent", "total"];
+  const rows = gridRows(populations([src]), columns(src, fields, l), new Map(), requests(fields), false, l);
+  assert.deepEqual(rows.map(row => row.cells), [
+    ["All events", 100, null, 100],
+    ["child", 40, 50, 40],
+    ["leaf", 20, 50, 20],
+  ]);
+  assert.equal(src.sample.gates[1].name, "");
+});
+
 function projected(req: OverlayRequest): OverlayResponse {
   const parent_count = req.gate_id === "leaf" ? 20 : 40;
   const x = {

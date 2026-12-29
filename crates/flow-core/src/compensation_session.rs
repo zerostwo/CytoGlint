@@ -379,10 +379,21 @@ impl Session {
         changes: &[CompensationSnapshot],
         hierarchy: Option<&crate::experiment_hierarchy::ExperimentHierarchy>,
     ) -> Result<Value, String> {
+        self.render_ordinary_transfer(changes, hierarchy, true)
+    }
+
+    // A tree drop and its undo own both the plot graph and the model. Stage
+    // the same validated working arrays, but never record a second undo step.
+    pub(crate) fn render_ordinary_transfer(
+        &mut self,
+        changes: &[CompensationSnapshot],
+        hierarchy: Option<&crate::experiment_hierarchy::ExperimentHierarchy>,
+        record: bool,
+    ) -> Result<Value, String> {
         let mut view = Value::Null;
         self.apply_compensation_transaction_inner(
             changes,
-            true,
+            record,
             &self.spectral_specimens.clone(),
             &self.spectral_library.clone(),
             hierarchy,
@@ -800,12 +811,14 @@ impl Session {
             }
             self.experiment_hierarchy = prior;
             *view = result?;
-            view["can_undo_compensation"] = Value::Bool(undoable);
-            view["can_redo_compensation"] = Value::Bool(false);
-            if let Some(samples) = view["samples"].as_array_mut() {
-                for sample in samples {
-                    sample["can_undo_compensation"] = Value::Bool(undoable);
-                    sample["can_redo_compensation"] = Value::Bool(false);
+            if record {
+                view["can_undo_compensation"] = Value::Bool(undoable);
+                view["can_redo_compensation"] = Value::Bool(false);
+                if let Some(samples) = view["samples"].as_array_mut() {
+                    for sample in samples {
+                        sample["can_undo_compensation"] = Value::Bool(undoable);
+                        sample["can_redo_compensation"] = Value::Bool(false);
+                    }
                 }
             }
         }
@@ -949,6 +962,14 @@ impl Session {
             self.compensation_future.last()
         }
         .ok_or("没有可撤销或重做的补偿事务")?;
+        for expected in if undo { &tx.after } else { &tx.before } {
+            if self.has_matrix_edit(&expected.sample_id)
+                && self.samples[self.sample_index(&expected.sample_id)?].compensation_state
+                    != expected.model
+            {
+                return Err("Restore the corresponding analysis replacement before changing compensation history".into());
+            }
+        }
         // Pure annotation edits are independent of event data and models. Never
         // clone the whole event roster or refit an auto matrix just to undo a label.
         if tx.organization.is_some() && tx.before.is_empty() && tx.after.is_empty()

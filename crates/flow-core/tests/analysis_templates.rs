@@ -104,6 +104,30 @@ fn template(s: &mut Session) -> Value {
 }
 
 #[test]
+fn unnamed_gates_transfer_by_id_and_never_match_by_empty_name() {
+    let mut s = setup();
+    let target = s.samples[1].id.clone();
+    for id in ["source-parent", "source-sibling"] {
+        s.dispatch("set_gate", json!({"id":id,"name":""})).unwrap();
+    }
+    let t = template(&mut s);
+    let replace = json!({"targets":[target],"mode":"replace","template":t});
+    s.dispatch("apply_template", replace).unwrap();
+    let gates = &s.samples[1].gates;
+    assert!(gates[0].name.is_empty() && gates[1].name.is_empty());
+    assert_ne!(gates[0].id, gates[1].id);
+    assert_eq!(gates[2].logic().unwrap().right_id, gates[0].id);
+    assert_eq!(s.samples[0].masks().unwrap(), s.samples[1].masks().unwrap());
+    let before = s.export_project().unwrap();
+    let by_name = json!({"targets":[target],"mode":"match","template":t});
+    assert!(s
+        .dispatch("apply_template", by_name)
+        .unwrap_err()
+        .contains("unnamed"));
+    assert_eq!(s.export_project().unwrap(), before);
+}
+
+#[test]
 fn metadata_only_reorders_channels_preserves_ncf_logic_and_frozen_gates() {
     let mut s = setup();
     let target = s.samples[1].id.clone();

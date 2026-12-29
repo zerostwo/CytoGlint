@@ -16,10 +16,6 @@
   min-width: 0;
   min-height: 320px;
 }
-.workbench .plot-tile:has(.quick-comp-header) {
-  height: calc(max(460px, 100cqh - 2px) + var(--ps-height, 0px));
-  width: 100%;
-}
 .plots-grid:has(> .plot-tile:nth-child(2):last-child) > .plot-tile:first-child {
   justify-self: end;
 }
@@ -621,7 +617,7 @@
 .plot-axis-menu footer>div { flex-wrap:wrap; }
 .plot-axis-menu button:disabled { opacity:.5; }
 .hosted.compact-grid .plots-grid { gap:6px; padding:7px; grid-template-columns:repeat(var(--plot-columns),minmax(248px,1fr)); }
-.hosted.compact-grid .plot-tile:has(.has-axes):not(:has(.quick-comp-header)) {
+.hosted.compact-grid .plot-tile:has(.has-axes) {
   width:100%; height:calc(clamp(292px,calc((100cqw + 6px) / var(--plot-columns) + 37px),480px) + var(--ps-height, 0px));
   min-height:0; border-radius:6px;
 }
@@ -629,15 +625,6 @@
 .hosted.compact-grid :is(.plot-population,.plot-tile-footer) { padding:2px 6px; font-size:10px; }
 .hosted.compact-grid .axis-caption { font-size:10px; gap:3px; }
 .hosted.compact-grid .plot-focus { gap:3px; }
-.hosted .plot-tile .quick-plot-grid { grid-template-rows:auto minmax(140px,1fr); grid-template-columns:minmax(0,1fr) 85px; padding-right:0; }
-.hosted .plot-tile .quick-plot-content { grid-row:2; grid-column:1; }
-.hosted .plot-tile .quick-slider.vertical { grid-row:2; width:100%; margin:0; padding:4px; }
-.hosted .plot-tile .quick-slider.horizontal { grid-column:1/-1; grid-row:1; grid-template-columns:minmax(64px,25%) 1fr 84px; padding:4px 9px; gap:6px; }
-.hosted .quick-history { flex-wrap:wrap; gap:0; }
-.hosted .plot-tile .quick-preview-status { color:#834701; font-size:11px; padding:3px 7px; background:#fff6e5; }
-.hosted .plot-tile .quick-comp-header span { display:none; }
-.hosted .quick-comp-header { flex-wrap:wrap; gap:2px; }
-.hosted .plot-tile:has(.quick-comp-header) { min-height:510px; }
 .scope-sample { max-width:150px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#075b58; }
 .plot-menu,.batch-analysis { background:white; color:#234255; font:12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; box-shadow:0 6px 22px #082f4933; border:1px solid #acbece; border-radius:3px; }
 .plot-menu { position:fixed; display:grid; padding:6px; width:min(300px,96vw); max-height:95vh; overflow:auto; gap:4px; z-index:130; outline:none; }

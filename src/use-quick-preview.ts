@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { previewQuickWorkspace } from "./bridge";
 import {
   LatestPreviewQueue,
@@ -9,13 +9,16 @@ import type { Workspace } from "./types";
 
 type Result = { base: Workspace | null; workspace: Workspace; percent: number; input: Input };
 
-// Full previews follow a moving slider at most once per interval. Only replace
-// the displayed bundle (points, populations and statistics) as a single unit.
+// A full solve can take longer than the interval between pointer events.
+// Keep the last completed statistics labelled with their coefficient, but
+// never substitute older point coordinates for a newer pointer projection.
 export function useQuickPreview(
   accepted: Workspace | null,
   fail: (message: string) => void,
 ) {
   const [draft, setDraft] = useState<Result | null>(null);
+  const [intermediate, setIntermediate] = useState<Result | null>(null);
+  const [updating, setUpdating] = useState(false);
   const revision = useRef(accepted);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pending = useRef<Input | null>(null);
@@ -41,11 +44,25 @@ export function useQuickPreview(
             percent: quickPercent(sample, input.source, input.target),
           };
         },
-        setDraft,
-        (error) => {
+        // Allow the next pointer position to interrupt rendering a completed
+        // preview. Resolution, cancellation and the final edit stay urgent.
+        result => startTransition(() => {
+          if (pending.current !== result.input) {
+            if (result.input.interaction) setIntermediate(result);
+            return;
+          }
+          setIntermediate(null);
+          setDraft(result);
+          setUpdating(false);
+        }),
+        (error, input) => {
+          if (pending.current !== input) return;
+          setUpdating(false);
+          setIntermediate(null);
           setDraft(null);
           fail(String(error));
         },
+        result => { if (result.input.interaction) setIntermediate(result); },
       ),
     [fail],
   );
@@ -57,34 +74,44 @@ export function useQuickPreview(
   }, [queue]);
   const cancel = useCallback(() => {
     freeze();
+    setUpdating(false);
     setDraft(null);
+    setIntermediate(null);
   }, [freeze]);
   // A new accepted workspace can reuse the same sample and plot IDs. Never
   // carry a pending solve (or a plotted response) across that revision.
   useLayoutEffect(() => {
     revision.current = accepted;
     setDraft(null);
+    setIntermediate(null);
+    setUpdating(false);
     return freeze;
   }, [freeze, accepted]);
+  // A new motion immediately invalidates the previous drawing as a final
+  // result. The serial resolver may still be checking the new coefficient.
+  const moving = useCallback(() => {
+    pending.current = null;
+    setUpdating(true);
+  }, []);
   const request = useCallback(
-    (input: Input) => {
-      // An older coefficient must never label the statistics for a newer drag.
-      queue.cancel();
-      setDraft(null);
+    (input: Input, immediate = false) => {
+      moving();
+      if (!input.interaction) queue.cancel();
       pending.current = input;
-      // Large acquisitions keep the lightweight plot preview during motion.
-      // Wait for a pause before putting a full-population solve on the worker.
+      // Throttle while moving, including on large acquisitions. Never
+      // restart the timer on every pointer event and starve the statistics.
       if (timer.current !== undefined) {
-        const base = revision.current;
-        if(!base?.samples.some(s=>s.id===base.active_id && s.events>=250000))return;
+        if (!immediate) return;
         clearTimeout(timer.current);
       }
+      const base = revision.current;
+      const large = base?.samples.some(s=>s.id===base.active_id && s.events>=250000);
       timer.current = setTimeout(() => {
         timer.current = undefined;
         if (pending.current) queue.enqueue(pending.current);
-      }, 120);
+      }, immediate ? 0 : large ? 360 : 120);
     },
-    [queue],
+    [moving,queue],
   );
   const projection = useMemo(() => {
     const preview = draft?.workspace;
@@ -115,5 +142,27 @@ export function useQuickPreview(
       plot_views: accepted.plot_views.map((p) => byPlot.get(p.id) ?? p),
     };
   }, [draft, accepted]);
-  return { cancel, freeze, request, projection, percent: projection ? draft?.percent : undefined, channels: projection ? draft?.input : undefined };
+  const last = intermediate?.base === accepted &&
+    intermediate.workspace.active_id === accepted?.active_id &&
+    intermediate.input.plot_id === accepted?.active_plot_id &&
+    intermediate.workspace.active_plot_id === accepted?.active_plot_id ? intermediate : null;
+  const readout = useMemo(() => {
+    if (!last || !accepted) return projection;
+    const base = projection ?? accepted;
+    const samples = new Map(last.workspace.samples.map(s => [s.id, s]));
+    const views = new Map(last.workspace.plot_views.map(v => [v.id, v]));
+    return {
+      ...base,
+      samples: base.samples.map(s => samples.get(s.id) ?? s),
+      gates: last.workspace.gates,
+      statistics: last.workspace.statistics,
+      plot_views: base.plot_views.map(v => {
+        const update = views.get(v.id);
+        return update?.sample_id === v.sample_id ? {...v, gates: update.gates} : v;
+      }),
+    };
+  }, [accepted, projection, last]);
+  const result = last ?? (projection ? draft : null);
+  return { cancel, freeze, request, moving, updating, projection, readout,
+    percent: result?.percent, channels: result?.input };
 }

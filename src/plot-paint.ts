@@ -11,10 +11,10 @@ export type PlotScene = {
   axisDescription?: string;
 };
 export type PlotSource = Element | PlotScene;
-type EventLayer = { plots: number; data: object; inputs: readonly unknown[] };
+type EventLayer = { data: object; inputs: readonly unknown[] };
 
-// A change in the per-plot preview budget can cause the engine to send a
-// fresh drawing even when the point cap and every value are unchanged.
+// Preview, commit and per-plot budget changes can send a fresh drawing
+// even when every value is unchanged.
 // Compare only wire data (dense arrays and plain objects), never the sample,
 // live workspace, statistics, or a subset of the displayed coordinates.
 function sameValues(a: unknown, b: unknown): boolean {
@@ -57,7 +57,7 @@ export function paintLayer(
   // existing screen pixels need no update. Never skip a resize or DPR change.
   layers.set(node, { width, height, paint, axisDescription, paper, events, dpr });
   const old = previous?.events;
-  if (events && old && events.plots > old.plots && unchangedSize &&
+  if (events && old && unchangedSize &&
       previous.dpr === dpr && previous.width === width && previous.height === height &&
       old.inputs.length === events.inputs.length &&
       old.inputs.every((input, i) => Object.is(input, events.inputs[i])) &&

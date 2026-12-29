@@ -318,6 +318,16 @@ test("gate captions keep the percentage intact, including when the name contains
   assert.equal(fitGateLabel(name,"",8,measure).text,"CD45+…07");
 });
 
+test("a cleared gate keeps the parent percentage as an editable label without changing its ID", () => {
+  const label = fitGateLabel("", "75.25%", 50, s => s.length);
+  assert.deepEqual(label, { text: "75.25%", name: "" });
+  const box = labelBox("gate-3", [1,2], label.text.length, 12, {left:0,top:0,width:50,height:50});
+  assert.equal(labelAt([box], [box.left + 6, box.top + 4])?.id, "gate-3");
+  assert.equal(hitsGateName(box, box.left + 6, true), true);
+  assert.equal(hitsGateName(box, box.left + 6, false), false);
+  assert.equal(hitsGateName(box, box.left + 3, true), false);
+});
+
 test("gate captions keep grapheme clusters and use the displayed name for hit tests", () => {
   const fit = fitGateLabel("ÁBCDEFGH🔬","50%",10,s => Array.from(s).length);
   assert.equal(fit.text,"Á…🔬 · 50%");

@@ -147,14 +147,23 @@ export class LatestPreviewQueue<T,R>{
   private generation=0;
   private send:(input:T)=>Promise<R>;
   private paint:(result:R)=>void;
-  private fail:(error:unknown)=>void;
-  constructor(send:(input:T)=>Promise<R>,paint:(result:R)=>void,fail:(error:unknown)=>void){this.send=send;this.paint=paint;this.fail=fail;}
+  private fail:(error:unknown,input:T)=>void;
+  private progress?: (result:R)=>void;
+  constructor(send:(input:T)=>Promise<R>, paint:(result:R)=>void,
+    fail:(error:unknown,input:T)=>void, progress?: (result:R)=>void) {
+    this.send=send;this.paint=paint;this.fail=fail;this.progress=progress;
+  }
   enqueue(input:T):void{this.pending={input,generation:this.generation};void this.pump();}
   cancel():void{this.generation++;this.pending=null;}
   private async pump():Promise<void>{
     if(this.inFlight||!this.pending)return;const request=this.pending;this.pending=null;this.inFlight=true;
-    try{const result=await this.send(request.input);if(request.generation===this.generation&&!this.pending)this.paint(result);}
-    catch(error){if(request.generation===this.generation&&!this.pending)this.fail(error);}
+    try {
+      const result=await this.send(request.input);
+      if(request.generation!==this.generation)return;
+      if(this.pending)this.progress?.(result);
+      else this.paint(result);
+    }
+    catch(error){if(request.generation===this.generation&&!this.pending)this.fail(error,request.input);}
     finally{this.inFlight=false;void this.pump();}
   }
 }

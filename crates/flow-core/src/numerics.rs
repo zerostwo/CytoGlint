@@ -285,46 +285,7 @@ pub fn unmix(
     {
         return Err("detector columns must have identical lengths and finite values".into());
     }
-    let scale = if let Some(weights) = weights {
-        if weights.len() != rows || weights.iter().any(|v| !v.is_finite() || *v <= 0.0) {
-            return Err("weights must be finite, positive and match detector rows".into());
-        }
-        weights.iter().map(|v| v.sqrt()).collect::<Vec<_>>()
-    } else {
-        vec![1.0; rows]
-    };
-    let matrix = DMatrix::from_fn(rows, sources, |r, c| mixing[r][c] * scale[r]);
-    if matrix.iter().any(|v| !v.is_finite()) {
-        return Err("weighted matrix overflow".into());
-    }
-    let svd = matrix.svd(true, true);
-    let largest = svd.singular_values.iter().copied().fold(0.0, f64::max);
-    let tolerance = largest * rows.max(sources) as f64 * f64::EPSILON;
-    let rank = svd
-        .singular_values
-        .iter()
-        .filter(|v| **v > tolerance)
-        .count();
-    if rank < sources {
-        return Err(format!(
-            "rank-deficient mixing matrix: rank {rank}/{sources}"
-        ));
-    }
-    let smallest = svd
-        .singular_values
-        .iter()
-        .copied()
-        .fold(f64::INFINITY, f64::min);
-    let condition_number = largest / smallest;
-    if !condition_number.is_finite() || condition_number > 1e12 {
-        return Err("mixing matrix is too ill-conditioned (>1e12)".into());
-    }
-    let mut warnings = Vec::new();
-    if condition_number > 1e6 {
-        warnings.push("condition number >1e6: results may amplify measurement noise".into());
-    }
-    let inverse = svd.pseudo_inverse(tolerance).map_err(|e| e.to_string())?;
-    let operator = DMatrix::from_fn(sources, rows, |s, r| inverse[(s, r)] * scale[r]);
+    let (operator, mut diagnostics) = prepare_operator(mixing, weights)?;
     // A small quick-compensation change commonly leaves most entries exactly
     // zero. Preserve SVD coefficients (including tiny nonzero terms) and
     // summation order. Dense and non-finite inputs retain the original path.
@@ -398,17 +359,140 @@ pub fn unmix(
     if !residual_rms.is_finite() {
         return Err("residual diagnostic overflowed".into());
     }
+    diagnostics.residual_rms = residual_rms;
     Ok(UnmixResult {
         columns: output,
-        diagnostics: MatrixDiagnostics {
+        diagnostics,
+    })
+}
+
+// Shared by the full diagnostic solve and the ordinary working layer. Both
+// paths use the same SVD, rank tolerance, weighting and conditioning checks.
+fn prepare_operator(
+    mixing: &[Vec<f64>],
+    weights: Option<&[f64]>,
+) -> Result<(DMatrix<f64>, MatrixDiagnostics), String> {
+    let rows = mixing.len();
+    let sources = mixing[0].len();
+    let scale = if let Some(weights) = weights {
+        if weights.len() != rows || weights.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+            return Err("weights must be finite, positive and match detector rows".into());
+        }
+        weights.iter().map(|v| v.sqrt()).collect::<Vec<_>>()
+    } else {
+        vec![1.0; rows]
+    };
+    let matrix = DMatrix::from_fn(rows, sources, |r, c| mixing[r][c] * scale[r]);
+    if matrix.iter().any(|v| !v.is_finite()) {
+        return Err("weighted matrix overflow".into());
+    }
+    let svd = matrix.svd(true, true);
+    let largest = svd.singular_values.iter().copied().fold(0.0, f64::max);
+    let tolerance = largest * rows.max(sources) as f64 * f64::EPSILON;
+    let rank = svd
+        .singular_values
+        .iter()
+        .filter(|v| **v > tolerance)
+        .count();
+    if rank < sources {
+        return Err(format!(
+            "rank-deficient mixing matrix: rank {rank}/{sources}"
+        ));
+    }
+    let smallest = svd
+        .singular_values
+        .iter()
+        .copied()
+        .fold(f64::INFINITY, f64::min);
+    let condition_number = largest / smallest;
+    if !condition_number.is_finite() || condition_number > 1e12 {
+        return Err("mixing matrix is too ill-conditioned (>1e12)".into());
+    }
+    let mut warnings = Vec::new();
+    if condition_number > 1e6 {
+        warnings.push("condition number >1e6: results may amplify measurement noise".into());
+    }
+    let inverse = svd.pseudo_inverse(tolerance).map_err(|e| e.to_string())?;
+    let operator = DMatrix::from_fn(sources, rows, |s, r| inverse[(s, r)] * scale[r]);
+    Ok((
+        operator,
+        MatrixDiagnostics {
             rank,
             rows,
             columns: sources,
             condition_number,
-            residual_rms,
+            residual_rms: 0.,
             warnings,
         },
-    })
+    ))
+}
+
+/// Apply an already validated ordinary matrix to borrowed detector columns.
+/// The working layer consumes values and warnings only. Public diagnostic
+/// solves still compute the complete residual in the original event order.
+pub(crate) fn compensate_working(
+    columns: &[&[f32]],
+    mixing: &[Vec<f64>],
+) -> Result<(Vec<Vec<f32>>, Vec<String>), String> {
+    // Up to 1024 terms, each at most 1e100 * f32::MAX, over <= 1e8
+    // observations: the sum of squared residuals is below 1e292. For
+    // larger coefficients keep the diagnostic overflow check as well.
+    if mixing.iter().flatten().any(|k| k.abs() > 1e100) {
+        let owned: Vec<_> = columns.iter().map(|c| c.to_vec()).collect();
+        let result = compensate(&owned, mixing)?;
+        return Ok((result.columns, result.diagnostics.warnings));
+    }
+    if columns
+        .iter()
+        .any(|column| column.iter().any(|v| !v.is_finite()))
+    {
+        return Err("detector columns must have identical lengths and finite values".into());
+    }
+    let (operator, diagnostics) = prepare_operator(mixing, None)?;
+    let events = columns[0].len();
+    let mut output = Vec::with_capacity(columns.len());
+    // Block over independent events so the inner loop streams contiguous
+    // values. Retain detector order and every nonzero coefficient, however
+    // small. Exact zeros need the dense dot product to preserve signed zero.
+    let mut block = [0.0_f64; 512];
+    for row in 0..columns.len() {
+        let terms: Vec<_> = columns
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &column)| {
+                let k = operator[(row, i)];
+                (k != 0.).then_some((k, column))
+            })
+            .collect();
+        let mut values = Vec::with_capacity(events);
+        for start in (0..events).step_by(block.len()) {
+            let len = (events - start).min(block.len());
+            let sums = &mut block[..len];
+            sums.fill(-0.);
+            for &(k, column) in &terms {
+                for (sum, &v) in sums.iter_mut().zip(&column[start..start + len]) {
+                    *sum += k * v as f64;
+                }
+            }
+            for (offset, &sum) in sums.iter().enumerate() {
+                let value = if sum == 0. {
+                    columns
+                        .iter()
+                        .enumerate()
+                        .map(|(i, c)| operator[(row, i)] * c[start + offset] as f64)
+                        .sum::<f64>()
+                } else {
+                    sum
+                };
+                if !value.is_finite() || value.abs() > f32::MAX as f64 {
+                    return Err("unmixed result exceeds float32 range".into());
+                }
+                values.push(value as f32);
+            }
+        }
+        output.push(values);
+    }
+    Ok((output, diagnostics.warnings))
 }
 
 #[test]

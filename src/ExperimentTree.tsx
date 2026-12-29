@@ -46,6 +46,7 @@ import {treeExpansion} from './tree-operations';
 import {fileScope, type ScopeTools} from './scope-tree';
 
 type LinkCounts = {linked:number; total:number};
+const sampleIcon = <TestTube size={14} aria-hidden/>;
 const plotBranch = (sample:string, plot:string) => "plot:"+JSON.stringify([sample,plot]);
 // Compute eligibility once and roll up counts to each ancestor. A control
 // specimen reports its own published links in the enclosing scope.
@@ -111,12 +112,12 @@ const pendingKey = (parent:string | null, name:string | null) => "planned:" + JS
 
 
 export default function ExperimentTree({
-  workspace, plateControl, workLayout, studio = false,
+  workspace, previewGates, plateControl, workLayout, studio = false,
   source, raw,
   additions, fits=[],onFit,fitLabel,fitView,views,
   busy: workspaceBusy,
   onSample: selectSample,
-  onDeletePlot,onDeletePlots,onTemplate,sampleBundles,onRenameSample,
+  onDeletePlot,onDeletePlots,onTemplate,onReplaceAnalysis,sampleBundles,onRenameSample,
   onPlot,
   onReveal,
   onBatchGates,onBatchQc,onEventFiles,onImages,onAutoSetup,onAbsolute,onImport,onInfo,onApplyAliases,onKeywords,onMerge,onMergeInfo,mergedIds,templateSession,plans,plateInfo,blank,specimenTemplates,compensationTree,
@@ -142,6 +143,7 @@ export default function ExperimentTree({
   onDeletePlot?:(plot:PlotState)=>void;
   onDeletePlots?:(sample:Sample)=>void;
   sampleBundles?:import("./sample-bundle").SampleBundleTools;
+  onReplaceAnalysis?: (source: string, targets: string[]) => void;
   onTemplate?:(action:import("./template-file").TemplateAction)=>void;
   views?:React.ReactNode;
   fits?:import('./fit-record').FitRecord[];
@@ -166,6 +168,7 @@ export default function ExperimentTree({
   onRun:(action:()=>Promise<Workspace | void>)=>Promise<boolean>;
   error:string;
   workspace: Workspace;
+  previewGates?: ReadonlyMap<string, Gate>;
   busy: boolean;
   onSample: (id: string) => void;
   onRenameSample: (sample: Sample) => void;
@@ -224,11 +227,12 @@ export default function ExperimentTree({
   const [selection, setSelection] = useState<TreeSelection & {report?:boolean;analysis?:boolean}>({kind:'root'});
   const [organizing,setOrganizing]=useState(false);
   const hierarchy=workspace.experiment_hierarchy;
+  const largeTree=workspace.samples.length>=5;
   const [expanded,setExpanded]=useState<Record<string,boolean>>(()=>{
     const initial:Record<string,boolean>={};
     // For large imports, show the active path and keep sibling specimens
     // within reach. Never re-fold a branch the user subsequently opened.
-    if (studio && raw && workspace.active_id && workspace.samples.length >= 5) {
+    if (studio && raw && workspace.active_id && largeTree) {
       for (const node of hierarchy?.nodes ?? []) {
         if (node.kind==="specimen" && node.sample_ids.length && !node.sample_ids.includes(workspace.active_id))
           initial["node:"+node.id]=false;
@@ -292,7 +296,10 @@ export default function ExperimentTree({
     for(let node=row?.parentElement?.parentElement;node&&node!==treeRef.current;node=node.parentElement){
       if(node.dataset.treeGroup)path['node:'+node.dataset.treeGroup]=true;
     }
-    if(Object.keys(path).length)setExpanded(current=>({...current,...path}));
+    // The file and specimen folders default to open. Most sample switches
+    // need only scroll, without rendering a second copy of the entire tree.
+    if(row)setExpanded(current=>Object.keys(path).some(key=>current[key]===false)
+      ? {...current,...path} : current);
     const frame=requestAnimationFrame(()=>row?.scrollIntoView({block:'nearest'}));
     return()=>cancelAnimationFrame(frame);
   },[workspace.active_id]);
@@ -312,7 +319,7 @@ export default function ExperimentTree({
   const commands=useTreeCommands({workspace,numberLabels,fitLabel,enabled:!source,blank:source ? undefined : blank,busy,selection,choose,organize:()=>setOrganizing(true),
     specimenTemplates:source ? undefined : specimenTemplates,
     compensationTree:source ? undefined : compensationTree,
-    reportTools:source ? undefined : reportTools,
+    reportTools:source ? undefined : reportTools, onReplaceAnalysis,
     scopeTools:source ? undefined : scopeTools,
     onOrdinarySetup, onAggregate, onControlPlan, onReviewPlan, controlPlanIds, expand,onReveal,onBatchGates,onBatchQc,onEventFiles,onImages,onAutoSetup,onAbsolute,onImport,onInfo,onApplyAliases,onKeywords,onMerge,onMergeInfo,mergedIds,onGateAction,gateTools,onDeletePlot,onDeletePlots,onTemplate,sampleBundles,onReport,onBatchReport,onRun,onSample,onRenameSample,onPlot,onCreate,onGate,onLogicalGate,onModel});
   const clickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -320,7 +327,7 @@ export default function ExperimentTree({
   );
   useEffect(() => () => clearTimeout(clickTimer.current), [workspace.active_id,busy]);
   useEffect(()=>{if(commands.manyLeaves)clearTimeout(clickTimer.current)},[commands.manyLeaves]);
-  const gateRow = (s: Sample, g: Gate) => (
+  const gateRow = (s: Sample, g: Gate, reading = previewGates?.get(g.id) ?? g) => (
     <button
       className={`experiment-gate ${selected('other',g.id) ? "tree-selected" : ""}`}
       key={g.id}
@@ -355,8 +362,8 @@ export default function ExperimentTree({
       }}
     >
       {isLogicalGate(g)?<GitMerge size={11}/>:<Square size={11} />}
-      <span>{g.name}</span>
-      <small>{formatAvailableNumber(g.percent_parent,g.available,1,'%')}</small>
+      <span>{g.name || g.id}</span>
+      <small>{formatAvailableNumber(reading.percent_parent,reading.available,1,'%')}</small>
     </button>
   );
   const showLinks = !!compensationTree && !source;
@@ -435,7 +442,7 @@ export default function ExperimentTree({
   };
   const sampleAnalysis=(s:Sample)=>{
     const analysisOpen=expanded['analysis:'+s.id]??!studio;
-    const logical = s.gates.filter(isLogicalGate);
+    const logical = analysisOpen ? s.gates.filter(isLogicalGate) : [];
     const logicalKey = 'logical:'+s.id;
     const logicalProps = commands.props({kind:"other",id:logicalKey,sample:s,logical:true});
     const addLogical = t('logic.createFor',{name:s.name});
@@ -506,7 +513,7 @@ export default function ExperimentTree({
                       <Plus size={12} />
                     </button>
                   </summary>
-                  <div className="tree-children">
+                  {analysisOpen && <div className="tree-children">
                   {s.plots?.map((plot) => {
                     const gates = s.gates?.filter(g => g.owner_plot_id === plot.id);
                     const key = plotBranch(s.id,plot.id);
@@ -591,18 +598,16 @@ export default function ExperimentTree({
                         .map((g) => gateRow(s, g))}</div>
                     </details>
                   )}
-                  </div>
+                  </div>}
                   </details>
     </div>;
   };
-  // An explicit fold/expand choice in the tree overrides this initial state.
-  const defaultExpanded = (id: string) =>
-    workspace.active_id === id || (!studio && (!hosted || workspace.samples.length < 5));
   const sampleRow=(s:Sample)=>{
     const record=acquisitions?.samples.get(s.id);
     if(acquisitions && !record)return null;
     const name=record?.name ?? s.name;
-    const open=expanded['sample:'+s.id]??defaultExpanded(s.id);
+    // Activation (including raw acquisition loading) never changes disclosure.
+    const open=expanded['sample:'+s.id]??false;
     const position = platePosition(s.location,plateInfo);
     const location = (hosted || position) && s.location
       ? (record?.sd ? s.location.well : position?.short ?? locationName(s)) : undefined;
@@ -627,30 +632,25 @@ export default function ExperimentTree({
                       event.preventDefault();
                       if(busy)return;
                       commands.sampleClick(event,s);
-                      if(record?.sd && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+                      if(!event.ctrlKey && !event.metaKey && !event.shiftKey &&
                          s.id!==workspace.active_id && event.detail<2)onSample(s.id);
                     }}
                     onKeyDown={event=>{
                       if(event.target!==event.currentTarget || commands.keyboard(event,{kind:'sample',id:s.id,sample:s}))return;
                       if(event.key==='Enter'){event.preventDefault();if(!busy)onSample(s.id);}
-                      else if((event.key==='ArrowLeft'&&open)||(event.key==='ArrowRight'&&!open)){
-                        event.preventDefault();setExpanded(previous=>({...previous,['sample:'+s.id]:event.key==='ArrowRight'}));
-                      }
                     }}
                     className={selected('sample',s.id)||commands.markedIds.includes(s.id)?'tree-selected':''}
-                    onDoubleClick={(event) => {
-                      event.preventDefault();
-                      if(!record?.sd)commands.sampleDoubleClick(s);
-                    }}
                   >
-                    <button type="button" className="sample-expander" aria-label={t(open?'plots.collapseSample':'plots.expandSample',{sample:name})} aria-expanded={open} onClick={event=>{event.stopPropagation();toggle(event,'sample:'+s.id,defaultExpanded(s.id));}} onDoubleClick={event=>event.stopPropagation()}><TreeFold open={open}/></button>
+                    <button type="button" className="sample-expander" aria-label={t(open?'plots.collapseSample':'plots.expandSample',{sample:name})} aria-expanded={open} onClick={event=>{event.stopPropagation();toggle(event,'sample:'+s.id,false);}}><TreeFold open={open}/></button>
                     {mergedIds?.has(s.id)
                       ? <GitMerge size={13} role="img" aria-label={locale==="zh-CN"?"合并样本":"Merged sample"} data-merged-sample={s.id} />
-                      : <TestTube size={14} aria-hidden/>}
+                      : sampleIcon}
                     <span data-manual-compensation={manual.length>0||undefined} title={title}>{name}</span>
                     {(location || record?.sd) && <span className="tree-location">{location || "SD "+record?.sd}</span>}
                   </summary>
-                  {(!inventory || open) && sampleAnalysis(s)}
+                  {/* Keep sample rows for keyboard navigation and range selection.
+                      Only small standalone trees pre-render their local controls. */}
+                  {(open || (!studio && !inventory && !largeTree)) && sampleAnalysis(s)}
                 </details>
     );
   };

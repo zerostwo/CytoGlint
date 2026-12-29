@@ -301,14 +301,6 @@
 .ff-studio .ff-axis-matrix .ff-channel-row button[aria-pressed=true] span { color: inherit; }
 .ff-studio .ff-channel-list p { padding: 0 9px; color: var(--ff-muted); }
 
-/* In very narrow compensation rows the live numbers own the available
-   space. The complete event count remains in the title and accessibility text. */
-@container quick-population (width < 65px) {
-  .ff-studio .plots-grid[data-small] .plot-population:not(:has(.workspace-layer-tools,.recent-events)) > span:last-child {
-    clip-path: inset(50%);
-  }
-}
-
 /* Keep the native disabled state and worker lock throughout an edit. Only
    the edited tile shows sustained progress, without changing its geometry. */
 .workbench.hosted.ff-studio [data-plot-wait]:disabled {
@@ -335,5 +327,4 @@
     line-height: 15px;
   }
   & .plot-population { flex-basis: 15px; }
-  & > .plot-titlebar + .plot-tile-canvas:has(.quick-strip) { margin-top: 15px; }
 }

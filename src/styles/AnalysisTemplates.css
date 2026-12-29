@@ -199,19 +199,6 @@ dialog .ff-analysis-content label.ff-template-rename {
 }
 
 
-.ff-template-switch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border: 1px solid var(--rule);
-  background: #f5f9fb;
-  color: var(--sea);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 /* Analysis template previews use the same palette and row density as the workbench. */
 .ff-studio dialog.ff-preferences.ff-analysis-dialog {
   --ink: var(--ff-ink);
@@ -259,8 +246,7 @@ dialog .ff-analysis-content label.ff-template-rename {
   vertical-align: top;
 }
 .ff-studio .ff-analysis-dialog .ff-analysis-list th,
-.ff-studio .ff-analysis-dialog .ff-template-fields,
-.ff-studio .ff-analysis-dialog .ff-template-switch {background:var(--ff-head)}
+.ff-studio .ff-analysis-dialog .ff-template-fields {background:var(--ff-head)}
 .ff-studio .ff-analysis-dialog .ff-template-fields .ff-analysis-list {background:var(--ff-paper)}
 .ff-studio .ff-analysis-dialog .ff-analysis-content :is([role="alert"], .ff-mismatch) {
   color: #784603;

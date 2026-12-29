@@ -634,6 +634,30 @@ impl CompensationState {
         original.validate()?;
         original.require_channels(&self.channels)?;
         self.validate(original.channels.len())?;
+        if self.method == "compensation" {
+            let inputs: Vec<_> = self.channels.iter()
+                .map(|&i| original.columns[i].as_slice())
+                .collect();
+            let (output, warnings) = numerics::compensate_working(&inputs, &self.matrix)?;
+            // Move each solved column directly into its detector slot. Only
+            // untouched parameters need a copy of the original observations.
+            let mut replaced = vec![None; original.channels.len()];
+            for (&index, values) in self.channels.iter().zip(output) {
+                replaced[index] = Some(values);
+            }
+            let mut working = Dataset {
+                name: original.name.clone(),
+                channels: original.channels.clone(),
+                columns: replaced.into_iter().zip(&original.columns)
+                    .map(|(values, input)| values.unwrap_or_else(|| input.clone()))
+                    .collect(),
+                unavailable_channels: original.unavailable_channels.clone(),
+                metadata: original.metadata.clone(),
+            };
+            self.mark_processed(&mut working);
+            working.validate()?;
+            return Ok((working, warnings));
+        }
         if self.method == "unmixed" {
             // Stored values already are the source basis. Do not run a reference
             // solve or append duplicate sources, even for an identity residual.

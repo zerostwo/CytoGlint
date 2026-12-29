@@ -71,12 +71,13 @@ export function NcfNavigator({
     view: () => { if (!busy) showOverview(true); },
   }));
   const plate=plateControl?.open ?? localOpen, setPlate=plateControl?.change ?? setLocalOpen;
-  const [expanded, setExpanded] = useState(true);
+  const [expandedTube, setExpandedTube] = useState<string>();
+  const expanded = expandedTube === tube.id;
   const [fileOpen,setFileOpen] = useState(true);
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const current = useRef<HTMLButtonElement>(null);
   const rowActions = sampleRowActions<Acquisition>(busy,
-    s => s.id === tube.id ? setExpanded(old => !old) : open(s), rename);
+    s => { if (s.id !== tube.id) open(s); }, rename);
   const wells = ncf!.samples;
   const index = wells.indexOf(tube);
   const plateId = tube.spec?.plate ?? "";
@@ -102,7 +103,7 @@ export function NcfNavigator({
     [s.well, s.group, sampleName(s), "SD " + s.id, fmt(s.events) + (zh?" 事件":" events")].join(" · ");
   useEffect(() => {
     setQuery("");
-    setExpanded(true);
+    setExpandedTube(undefined);
     setFileOpen(true);
     setFolded(old => {
       const next = new Set(old);
@@ -231,6 +232,11 @@ export function NcfNavigator({
             const draggable=!!groupDrop&&!busy&&wellGateCount(s)>0;
             const menu = active && onActiveMenu;
             return <div key={s.id} className={active?"ncf-current":undefined}>
+              {active&&<button type="button" className="sample-expander" disabled={busy}
+                aria-label={t(expanded?"plots.collapseSample":"plots.expandSample",{sample:sampleName(s)})}
+                aria-expanded={expanded} onClick={()=>setExpandedTube(expanded?undefined:s.id)}>
+                <TreeFold open={expanded}/>
+              </button>}
               <button className="ncf-tube" disabled={busy}
                 draggable={draggable} data-group-gates={hasGroupGates(s.id)||undefined}
                 onDragStart={e=>{
@@ -242,7 +248,7 @@ export function NcfNavigator({
                 onDragEnd={()=>{drag.current=null;highlight(undefined);}}
                 ref={active?current:undefined}
                 aria-label={title(s)}
-                aria-current={active} aria-expanded={active?expanded:undefined}
+                aria-current={active}
                 aria-haspopup={menu ? "menu" : undefined}
                 onClick={actions.onClick}
                 onContextMenu={menu ? event => menu(event, () => rename(s)) : actions.onContextMenu}
@@ -251,10 +257,10 @@ export function NcfNavigator({
                     menu(event, () => rename(s));
                   else actions.onKeyDown(event);
                 }}
-                title={title(s)+(draggable?(zh?" · 拖到组名应用圈门":" · Drag onto a group to apply gates"):"")+(active?(zh?" · 展开或收起当前分析":" · Toggle plots and gates"):"")+
+                title={title(s)+(draggable?(zh?" · 拖到组名应用圈门":" · Drag onto a group to apply gates"):"")+
                   (menu ? (zh?" · F2 重命名 · 右键菜单":" · F2 to rename · Right-click for menu")
                     : (zh?" · F2 或右键重命名":" · F2 or right-click to rename"))}>
-                {active?<TreeFold open={expanded}/>:<i className="tree-fold" aria-hidden/>}
+                <i className="tree-fold" aria-hidden/>
                 <TestTube size={14}/>
                 <b>{sampleName(s)}</b>
                 <span className="tree-location">{s.well || "SD "+s.id}</span>

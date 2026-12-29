@@ -2,9 +2,10 @@ import {SquareMinus, SquarePlus} from "lucide-react";
 import type {KeyboardEvent} from "react";
 import "./styles/TreeOutline.css";
 
+const opened = <SquareMinus className="tree-fold" size={13} aria-hidden/>;
+const closed = <SquarePlus className="tree-fold" size={13} aria-hidden/>;
 export function TreeFold({open}: {open: boolean}) {
-  const Icon = open ? SquareMinus : SquarePlus;
-  return <Icon className="tree-fold" size={13} aria-hidden/>;
+  return open ? opened : closed;
 }
 
 function parentRow(row:HTMLElement) {
@@ -33,10 +34,12 @@ export function treeArrows(event: KeyboardEvent<HTMLDivElement>) {
   const dir = event.key;
   if (dir === "Home" || dir === "End") return rows[dir==="Home" ? 0 : rows.length-1].focus();
   if (dir === "ArrowDown" || dir === "ArrowUp") return rows[index + (dir==="ArrowDown" ? 1 : -1)]?.focus();
-  // Plot activation and folding its gates are separate actions on the same row.
+  // Activating a sample or plot and folding its children are separate actions.
   const control = row.matches(".experiment-plot")
     ? row.parentElement?.querySelector<HTMLButtonElement>(":scope > .tree-plot-fold") ?? row
-    : row;
+    : row.matches(".ncf-tube")
+      ? row.parentElement?.querySelector<HTMLButtonElement>(":scope > .sample-expander") ?? row
+      : row.querySelector<HTMLButtonElement>(":scope > .sample-expander") ?? row;
   const branch = row.matches("summary") ? row.parentElement as HTMLDetailsElement : null;
   const open = branch?.open ?? (control.hasAttribute("aria-expanded") ? control.ariaExpanded==="true" : undefined);
   if (open !== undefined && open !== (dir==="ArrowRight")) {

@@ -1,7 +1,9 @@
 // Run after build:engines with Node 24 and Playwright Chromium installed.
 // PLAYWRIGHT_MODULE may be an absolute path to playwright/index.mjs.
 // node scripts/bench-sample-import.mjs [measured runs] [channels] [baseline checkout]
-// Use the same engine for both checkouts. Timings are for the browser bridge
+// By default both checkouts must use the same engine. Pass --compare-engines
+// after the checkout to measure a paired engine and worker change.
+// Timings are for the browser bridge
 // and worker. They exclude network, synthetic input creation and React paint.
 import { createServer } from "vite";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -34,7 +36,7 @@ try {
     for (const [name,server] of trial % 2 ? [...servers] : [...servers].reverse()) {
       await page.goto(server.resolvedUrls.local[0]);
       const version=await page.evaluate(async()=> (await import("/src/engine-version.ts")).ENGINE_VERSION);
-      if (engine && version!==engine) throw Error("Mismatched engine");
+      if (engine && version!==engine && !process.argv.includes("--compare-engines")) throw Error("Mismatched engine");
       engine=version;
       const stats = await page.evaluate(measure, {channels,events,checkFailures:!trial});
       console.log(JSON.stringify({name,trial,engine,...stats}));

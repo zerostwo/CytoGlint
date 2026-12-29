@@ -365,18 +365,6 @@ export function WorkspaceGroupDialog({
           ))}
         </ul>
       )}
-      {action.sampleTemplate && (
-        <button
-          className="secondary"
-          disabled={busy || stale || (!problem && !review)}
-          onClick={() => {
-            close?.();
-            action.sampleTemplate?.();
-          }}
-        >
-          {l("Use full sample template…", "改用完整样本模板…")}
-        </button>
-      )}
       {stale || problem || error ? (
         <p role="alert">
           {stale

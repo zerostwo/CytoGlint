@@ -50,6 +50,16 @@ struct Plan {
 }
 
 fn ordinary(s: &Sample) -> bool {
+    ordinary_detector_data(s)
+        && !s.original.metadata.keys().any(|key| {
+            crate::fcs_compensation::normalized_key(key).starts_with("FLOWFORGE_NCF_")
+        })
+}
+
+// Replacing an in-memory analysis is independent of editing an acquisition
+// plate or its published compensation scope. Ordinary NCF detector data can
+// therefore use this check without enabling those operations for source files.
+pub(crate) fn ordinary_detector_data(s: &Sample) -> bool {
     !s.legacy_working
         && !s.is_only_unmixed()
         && s.fcs_spectral_basis.is_none()
@@ -64,8 +74,7 @@ fn ordinary(s: &Sample) -> bool {
         && !(s.working.is_some() && s.compensation_state.is_none())
         && !s.original.metadata.iter().any(|(key, value)| {
             let key = crate::fcs_compensation::normalized_key(key);
-            key.starts_with("FLOWFORGE_NCF_")
-                || matches!(
+            matches!(
                     key.as_str(),
                     "NCSPECTRA" | "NCSPECTRAINFO" | "SPECTRALMATRIX" | "UNMIXINGMATRIX"
                 )

@@ -105,7 +105,7 @@ function GateNameEditor({ gate, editor, rename, close, background }: {
     input.current?.select();
   }, [saving]);
   async function accept() {
-    if (saving || !trimmed) return;
+    if (saving) return;
     if (trimmed === gate.name) return close();
     setSaving(true);
     if (await rename(gate, trimmed)) close();
@@ -117,9 +117,13 @@ function GateNameEditor({ gate, editor, rename, close, background }: {
     onDoubleClick={event => event.stopPropagation()}>
     <input ref={input} value={name} readOnly={saving} aria-label={t("app.gateName")}
       title={locale === "zh-CN" ? "Enter 保存 · Esc 取消" : "Enter to save · Esc to cancel"}
-      aria-invalid={!trimmed} size={Math.max(3, Array.from(name).length + 1)}
+      size={Math.max(3, Array.from(name).length + 1)}
       onChange={event => setName(event.target.value)}
-      onBlur={() => { if (!saving) close(); }}
+      onBlur={() => {
+        if (saving) return;
+        if (!trimmed) void accept();
+        else close();
+      }}
       onKeyDown={event => {
         event.stopPropagation();
         if (event.nativeEvent.isComposing || saving) return;
@@ -129,7 +133,7 @@ function GateNameEditor({ gate, editor, rename, close, background }: {
           else void accept();
         }
       }} />
-    {value && <span> · {value}</span>}
+    {value && <span>{trimmed && " · "}{value}</span>}
   </span>;
 }
 
@@ -347,6 +351,9 @@ export default function Plot({
       ? { width: 200, height: 200, displayWidth: 200, displayHeight: 200 }
       : { width: 180, height: 140, displayWidth: 180, displayHeight: 140 },
   );
+  // The worksheet mounts at a provisional size. Its layout effect supplies
+  // the actual size synchronously, before the first frame or observer callback.
+  const [measured, setMeasured] = useState(!axes || !!exportWidth);
   const [start, setStart] = useState<Point | null>(null),
     [cursor, setCursor] = useState<Point | null>(null),
     [vertices, setVertices] = useState<Point[]>([]);
@@ -568,6 +575,7 @@ export default function Plot({
       const style = getComputedStyle(node);
       measure(parseFloat(style.width) || 0, parseFloat(style.height) || 0);
     }
+    setMeasured(true);
     const obs = new ResizeObserver(([{ contentRect }]) =>
       measure(contentRect.width, contentRect.height),
     );
@@ -650,7 +658,21 @@ export default function Plot({
       window.removeEventListener("blur", blur);
     };
   }, [moving, drop]);
+  // A resize of the host's longer side can leave the drawing square unchanged.
+  // Retain bottom trim for short tiles and the CSS scale used by thumbnails.
+  const frameInputs = [
+    measured,
+    globalThis.devicePixelRatio,
+    size.width,
+    size.height,
+    pad.bottom,
+    scaledThumbnail,
+    !!axes,
+    axes?.compact,
+    viewport,
+  ];
   const eventInputs = [
+    ...frameInputs,
     appearance,
     screenAppearance,
     studioRamp,
@@ -664,20 +686,18 @@ export default function Plot({
     axes?.plot.name,
     titleStyle.text,
     titleText,
-    box,
+    thumbnail,
+    scaledThumbnail && size.displayWidth,
+    scaledThumbnail && size.displayHeight,
     density,
     showOutliers,
     xLabel,
     yLabel,
     locale,
-    scaledThumbnail,
-    !!axes,
-    axes?.compact,
-    viewport,
   ];
   useLayoutEffect(() => {
     const node = canvas.current;
-    if (!node) return;
+    if (!node || !measured) return;
     paintLayer(node, size, (ctx, printing, report, onPaper) => {
       const appearance = printing ? saved : screenAppearance;
       const ink = (color: string) => !printing && dark && color === defaultFormat.text ? "#e3e9ee" : color;
@@ -850,9 +870,10 @@ export default function Plot({
       const pixelY = (y: number) =>
         pad.top + height - ((y - bounds[2]) / spanY) * height;
       const cells = data?.event_grid && thumbnail ? data.event_grid : undefined;
+      const frame = !printing && !cells ? motionPoints : undefined;
       const points: [number,number,boolean,number?][] = cells && data
         ? Array.from(occupiedCells(cells,data.bounds))
-        : (!printing && motionPoints) || data?.points || [];
+        : frame?.points ?? data?.points ?? [];
       if(layers){
         const xp=(x:number)=>viewport?.bi&&viewport.x?pixelX(viewport.bi.project([x,0])[0]):pixelX(x);
         const yp=(y:number)=>viewport?.bi&&viewport.y?pixelY(viewport.bi.project([0,y])[1]):pixelY(y);
@@ -884,7 +905,9 @@ export default function Plot({
         const dots = !printing && studioRamp && !appearance.smoothDensity && !cells
           ? studioDots(points.length) : undefined;
         let max = 1;
-        for (const [x, y, member, weight=1] of points) {
+        for (let i = 0; i < points.length; i++) {
+          const point = points[i], member = point[2], weight = point[3] ?? 1;
+          const x = frame?.x?.[i] ?? point[0], y = frame?.y?.[i] ?? point[1];
           if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
           const projected = viewport?.bi?.project([x, y]);
           const px = pixelX(projected ? projected[0] : x),
@@ -944,20 +967,16 @@ export default function Plot({
           ctx.globalAlpha = (appearance.opacity / 100) * (inside ? 1 : 0.45);
           for (let i = 0; i < points.length; i++) {
             const point = points[i],
-              color = eventColors?.[points === motionPoints && data
+              color = eventColors?.[frame && data
                 ? Math.floor(i * data.points.length / points.length) : i];
-            if (
-              (color ? 2 : Number(point[2])) !== pass ||
-              !Number.isFinite(point[0]) ||
-              !Number.isFinite(point[1])
-            )
-              continue;
+            if ((color ? 2 : Number(point[2])) !== pass) continue;
+            const x = frame?.x?.[i] ?? point[0], y = frame?.y?.[i] ?? point[1];
+            if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
             if (cells) ctx.globalAlpha = stackedOpacity(appearance.opacity/100, point[3] ?? 1);
             if (color) ctx.fillStyle = color;
-            const projected =
-              viewport?.bi?.project([point[0], point[1]]) ?? point;
-            const px = pixelX(projected[0]),
-              py = pixelY(projected[1]);
+            const projected = viewport?.bi?.project([x, y]);
+            const px = pixelX(projected ? projected[0] : x),
+              py = pixelY(projected ? projected[1] : y);
             if (appearance.pointShape === "circle") {
               ctx.beginPath();
               ctx.arc(px, py, d / 2, 0, 2 * Math.PI);
@@ -1043,7 +1062,7 @@ export default function Plot({
       xCaption.visible && xLabel ? ["X", xLabel, multipliers.x].filter(Boolean).join(" ") : "",
       yCaption.visible && yLabel ? ["Y", yLabel, multipliers.y].filter(Boolean).join(" ") : "",
     ].filter(Boolean).join(" · "), paper?.size, axes?.compact && data ? {
-      plots: axes.sample.plots.length, data, inputs: eventInputs,
+      data, inputs: eventInputs,
     } : undefined);
   }, [data, ...eventInputs]);
   // Each response includes fresh gate objects for all tiles, even those with
@@ -1095,7 +1114,7 @@ export default function Plot({
   // Gate motion never repaints the event layer or reinitializes its bitmap.
   useLayoutEffect(() => {
     const node = overlay.current;
-    if (!node) return;
+    if (!node || !measured) return;
     labelBoxes.current = [];
     drawnHandles.current = [];
     // Reuse this frame's measured text during replay. Detached export
@@ -1464,7 +1483,7 @@ export default function Plot({
     bounds[2],
     bounds[3],
     selected,
-    box,
+    ...frameInputs,
     start,
     cursor,
     vertices,
@@ -1473,9 +1492,6 @@ export default function Plot({
     locale,
     moving,
     pending,
-    !!axes,
-    axes?.compact,
-    viewport,
   ]);
   function gateAt(point: Point) {
     const [x, y] = point;
@@ -1582,7 +1598,7 @@ export default function Plot({
                   labelDrag.current = { box, start, pointerId: e.pointerId };
                   gatePress.current = {
                     id: box.id, target: "label", selected: box.id === selected,
-                    moved: false, name: hitsGateName(box, start[0]),
+                    moved: false, name: hitsGateName(box, start[0], visibleGates.find(g => g.id === box.id)?.name === ""),
                   };
                   if (!applying.current) clickStart.current = start;
                   e.currentTarget.style.cursor = "grabbing";

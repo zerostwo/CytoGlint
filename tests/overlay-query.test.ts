@@ -71,6 +71,21 @@ test("Overlay sources do not require projected data or a same-axis plot, and use
   other.gates[0].name = "Keep";
   assert.deepEqual(requestedLayers(overlayChoices(w, base, plot), [other.id]), []);
 });
+test("cleared names remain selectable by ID but cannot auto-match other samples or imply All", () => {
+  const { base, plot, w, other } = fixture();
+  plot.population_gate_id = "a";
+  base.gates[0].name = other.gates[0].name = "";
+  const list = overlayChoices(w, base, plot);
+  assert.equal(list[0].gateId, "a");
+  assert.equal(list.find(c => c.gateId === "b")?.parentCount, 50);
+  assert.deepEqual(requestedLayers(list, [other.id]), []);
+  assert.match(overlayGateProblem(other, "", false)!, /unnamed/);
+  assert.deepEqual(overlayGateOptions(overlaySampleRows(list, []), true), [
+    { name: undefined, count: 0, ids: [] },
+    { name: null, count: 1, ids: [choiceId(other.id, null)] },
+  ]);
+});
+
 test("Ambiguous, missing marker and unavailable channels cannot be mapped; histograms ignore Y", () => {
   const { base, plot, w, other } = fixture();
   const allowed = () => overlayChoices(w, base, plot).filter((c) => c.sample === other);

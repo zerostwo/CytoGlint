@@ -10,7 +10,7 @@ export function populationChoices(
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const index = new Map(gates.map(g => [g.id, g]));
   const rows = [null, ...gates].map(g => {
-    const name = g?.name ?? all;
+    const name = g ? g.name || g.id : all;
     const path = [name];
     const visited = new Set([g?.id]);
     let next = g?.parent_id;
@@ -18,7 +18,7 @@ export function populationChoices(
       visited.add(next);
       const parent = index.get(next);
       if (!parent) break;
-      path.push(parent.name);
+      path.push(parent.name || parent.id);
       next = parent.parent_id;
     }
     const trail = path.reverse().join(" › ");

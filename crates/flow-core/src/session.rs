@@ -1034,6 +1034,7 @@ impl Session {
         if command == "map_well" { return self.map_well(payload); }
         if command == "rename_sample" { return self.rename_sample(payload, None); }
         if command == "apply_template" { return self.apply_template(payload); }
+        if command == "replace_sample_analysis" { return self.replace_sample_analysis(payload); }
         #[cfg(any(feature = "wasm", test))]
         if command == "paste_sample_events" { return self.paste_sample_events(payload); }
         if command == "apply_compensation_transfer" { return self.apply_compensation_transfer(payload); }

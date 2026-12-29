@@ -93,7 +93,7 @@ export default function PlotStatisticsGrid({
       else if (!row.gate && values?.has(row.key)) displayed.set(row.key, values.get(row.key)!);
     }
   }
-  const rows = disabled
+  const rows = disabled && !draft
     ? []
     : gridRows(displayJobs, cols, displayed, options, state.preferNcf, l, state.setting);
   const { grid, range, events, navigate, dragging } = useStatisticsRange(
@@ -332,7 +332,7 @@ export default function PlotStatisticsGrid({
             </tr>
           </thead>
           <tbody>
-            {disabled &&
+            {disabled && !draft &&
               jobs.map((_, i) => (
                 <tr key={"busy" + i} aria-hidden="true">
                   <td colSpan={cols.length}>—</td>
@@ -383,7 +383,7 @@ export default function PlotStatisticsGrid({
                       {c.id === "layer" && <i style={{ background: r.color }} />}
                       {c.id === "gate" && (foreign || ncf) ? (
                         <span className="ps-gate-label">
-                          <span>{foreign ? (r.projection?.name ?? r.gate?.name) : display}</span>
+                          <span>{foreign ? (r.projection?.name || r.gate?.name || r.gate?.id) : display}</span>
                           {foreign && <strong> *</strong>}
                           {ncf && <sup title={detail}>†</sup>}
                         </span>

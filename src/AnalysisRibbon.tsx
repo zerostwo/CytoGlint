@@ -40,7 +40,7 @@ function GateName({ gate, disabled, rename }: Pick<GateProps, "gate" | "disabled
   const dirty = gate && draft !== gate.name;
   const locked = disabled || !gate || gate.can_rename === false;
   const name = draft.trim();
-  const valid = !!name && new TextEncoder().encode(name).length <= 4096;
+  const valid = name ? new TextEncoder().encode(name).length <= 4096 : !!gate && isGeometricGate(gate);
   const apply = zh ? "确定门名 (Enter)" : "Apply gate name (Enter)";
   return <form className="gr-rename" onSubmit={e => {
     e.preventDefault();
@@ -96,7 +96,7 @@ export function GateRibbon({ gates, gate: g, style, format, disabled, select, ed
         disabled={disabled || !gates.length} onChange={e => select(gates.find(item => item.id === e.target.value))}>
         <option value="">{l("Select gate", "选择门")}</option>
         {gates.map(item => <option value={item.id} key={item.id}>
-          {item.name}{item.available === false ? " ⚠" : ""}
+          {item.name || item.id}{item.available === false ? " ⚠" : ""}
         </option>)}
       </select>
       {g && <GateName key={JSON.stringify([g?.id,g?.name])} gate={g} disabled={disabled} rename={rename}/>}

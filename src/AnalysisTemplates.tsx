@@ -18,7 +18,6 @@ import {
 import type { Sample, Workspace } from "./types";
 import { formatFieldValue } from "./display-number";
 import { translateDiagnostic } from "./i18n-core";
-import { matchesSwitchPreview } from "./template-drop";
 import { matchesPlotPreview, plotProblem } from "./plot-template";
 import { hierarchyPath } from "./experiment-hierarchy";
 import { distributionIssue, distributionTargets, matchesDistribution } from "./sample-distribution";
@@ -53,7 +52,6 @@ function TemplateDialog(props:Props) {
         if (!props.busy) props.close?.();
       }}
       className="ff-preferences ff-analysis-dialog"
-      data-template-switch={props.action.switchTo}
       aria-labelledby="template-title"
     >
       <header>
@@ -71,15 +69,13 @@ function TemplateDialog(props:Props) {
 export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, run, close }: Props) {
   const l = (en: string, cn: string) => (zh ? cn : en);
   const source = samples.find((s) => s.id === action.source) ?? samples[0];
-  const { switchTo, distribute } = action;
+  const { distribute } = action;
   const opened = useRef(samples);
-  const destination = switchTo ? samples.find((s) => s.id === switchTo) : undefined;
   const [plot, choose] = useState(action.plot ?? "");
   const [fromFile, load] = useState(!!action.load);
   const single = !!plot && !fromFile;
-  const stale = (!!switchTo || single || distribute) && (
+  const stale = (single || distribute) && (
     opened.current !== samples || source.id !== action.source ||
-    (!!switchTo && (!destination || source.id === switchTo)) ||
     (single && !source.plots.some(p => p.id === plot && p.kind !== "spectrum"))
   );
   const [exported, setExported] = useState<AnalysisTemplate>();
@@ -96,9 +92,9 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
   const [file, setFile] = useState<{ name: string; entries: AnalysisTemplate[]; index: number }>();
   const entry = file?.entries[file.index];
   const [targets, select] = useState<string[]>(
-    switchTo ? [switchTo] : (action.targets ?? (action.load ? [source.id] : [])),
+    action.targets ?? (action.load ? [source.id] : []),
   );
-  const [mode, setMode] = useState<Mode>(switchTo ? "replace" : (action.mode ?? "append"));
+  const [mode, setMode] = useState<Mode>(action.mode ?? "append");
   const owner = fromFile ? "file" : source.id;
   const byId = useMemo(() => new Map(samples.map((s) => [s.id, s])), [samples]);
   const keywordGroups = useMemo(() => action.collection
@@ -111,9 +107,9 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
         {
           id: owner,
           title: source.name,
-          fields: fromFile ? entry?.keywords : plot || switchTo ? undefined : source.annotations?.keywords,
+          fields: fromFile ? entry?.keywords : plot ? undefined : source.annotations?.keywords,
         },
-      ], [action.collection, byId, owner, source, fromFile, entry, plot, switchTo]);
+      ], [action.collection, byId, owner, source, fromFile, entry, plot]);
   // Default whole templates to user fields only. An explicit empty map opts out.
   const allKeywords = useMemo(
     () => new Map(keywordGroups.map(({ id, fields }) => [id, Object.keys(fields ?? {})])),
@@ -136,7 +132,7 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
   const input = useRef<HTMLInputElement>(null);
   const [scope, setScope] = useState("");
   const options = distribute ? distributionTargets(samples, source.id, hierarchy, scope)
-    : samples.filter((s) => (switchTo ? s.id === switchTo : fromFile || s.id !== source.id));
+    : samples.filter((s) => fromFile || s.id !== source.id);
   const issues = useMemo(() => new Map(samples.map(s => [
     s.id, exported && distributionIssue(exported, s, zh),
   ])), [samples, exported, zh]);
@@ -153,7 +149,6 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
         { format, version: 1, channels, labels, plots, gates, active_plot_id };
       return { targets, mode, template };
     }
-    if (switchTo) return { source_id: action.source, targets: [switchTo], mode: "replace" };
     return {
       targets,
       mode,
@@ -162,7 +157,7 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
         : { source_id: source.id, plot_id: plot || undefined }),
       ...(names.length ? { keyword_names: names, rename_conflicts: rename } : {}),
     };
-  }, [targets, fromFile, entry, source, plot, mode, samples, names, rename, switchTo, action.source, stale, distribute, exported, sourceProblem, incompatible, copyGain, hierarchy, scope]);
+  }, [targets, fromFile, entry, source, plot, mode, samples, names, rename, stale, distribute, exported, sourceProblem, incompatible, copyGain, hierarchy, scope]);
   useEffect(() => {
     show(undefined);
     confirm(undefined);
@@ -188,7 +183,6 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
   );
   const wrongPreview = current?.data && plan && (
     (distribute && !matchesDistribution(plan,current.data,source,byId)) ||
-    (switchTo && !matchesSwitchPreview(plan, current.data, source, destination)) ||
     (mode === "plot" && !matchesPlotPreview(plan, current.data, samples))
   );
   const preview = wrongPreview ? undefined : current?.data;
@@ -388,17 +382,7 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
           <input type="checkbox" disabled={disabled} checked={copyGain} onChange={e=>{clear();setCopyGain(e.target.checked);}}/>
           {l("Also apply post gain on template channels", "同时套用模板通道的后增益")}
         </label>}
-      </> : switchTo ? (
-        <div className="ff-template-switch" data-source-id={action.source} data-target-id={switchTo}>
-          <bdi>
-            {source.name} · {action.source}
-          </bdi>
-          <span aria-hidden="true">→</span>
-          <bdi>
-            {destination?.name} · {switchTo}
-          </bdi>
-        </div>
-      ) : (
+      </> : (
         <div className="ff-analysis-controls">
           <select
             disabled={disabled}
@@ -479,22 +463,20 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
             ))}
           </select>
         )}
-        {!switchTo && (
-          <select
-            disabled={disabled}
-            aria-label={l("Apply mode", "套用方式")}
-            value={mode}
-            onChange={(e) => {
-              clear();
-              setMode(e.target.value as Mode);
-            }}
-          >
-            {single && <option value="plot">{l("Add or replace by plot name", "按图名新增或替换")}</option>}
-            <option value="append">{l("Append", "追加")}</option>
-            {!distribute && <option value="match">{l("Match by name", "按名称匹配")}</option>}
-            <option value="replace">{l("Replace analysis", "替换分析")}</option>
-          </select>
-        )}
+        <select
+          disabled={disabled}
+          aria-label={l("Apply mode", "套用方式")}
+          value={mode}
+          onChange={(e) => {
+            clear();
+            setMode(e.target.value as Mode);
+          }}
+        >
+          {single && <option value="plot">{l("Add or replace by plot name", "按图名新增或替换")}</option>}
+          <option value="append">{l("Append", "追加")}</option>
+          {!distribute && <option value="match">{l("Match by name", "按名称匹配")}</option>}
+          <option value="replace">{l("Replace analysis", "替换分析")}</option>
+        </select>
         <span>
           {preview
             ? preview.plot_count +
@@ -525,7 +507,7 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
         <button disabled={disabled || !targets.length} onClick={()=>set([])}>{l("Clear", "清空")}</button>
         {incompatible > 0 && <span role="alert">{incompatible} {l("incompatible. No changes applied.", "个不兼容，未应用。")}</span>}
       </div>}
-      {!switchTo && !distribute && picker}
+      {!distribute && picker}
       {!!names.length && !!targets.length && (
         <label className="ff-template-rename">
           <input
@@ -547,15 +529,13 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
               <tr>
                 <th>
                   <label>
-                    {!switchTo && (
-                      <input
-                        type="checkbox"
-                        aria-label={l("All / none", "全选 / 清空")}
-                        disabled={disabled}
-                        checked={targets.length === options.length}
-                        onChange={(e) => set(e.target.checked ? options.map((s) => s.id) : [])}
-                      />
-                    )}
+                    <input
+                      type="checkbox"
+                      aria-label={l("All / none", "全选 / 清空")}
+                      disabled={disabled}
+                      checked={targets.length === options.length}
+                      onChange={(e) => set(e.target.checked ? options.map((s) => s.id) : [])}
+                    />
                     {l("Target", "目标样本")}
                   </label>
                 </th>
@@ -574,16 +554,14 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
                   <tr key={s.id} data-sample-id={s.id}>
                     <td>
                       <label>
-                        {!switchTo && (
-                          <input
-                            type="checkbox"
-                            disabled={disabled}
-                            checked={targets.includes(s.id)}
-                            onChange={(e) =>
-                              set(e.target.checked ? [...targets, s.id] : targets.filter((id) => id !== s.id))
-                            }
-                          />
-                        )}
+                        <input
+                          type="checkbox"
+                          disabled={disabled}
+                          checked={targets.includes(s.id)}
+                          onChange={(e) =>
+                            set(e.target.checked ? [...targets, s.id] : targets.filter((id) => id !== s.id))
+                          }
+                        />
                         {s.display_name || s.name} · {s.id}
                       </label>
                       {change && (
@@ -670,8 +648,8 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
       )}
       {(stale || wrongPreview) && (
         <div role="alert">
-          {distribute ? l("Workspace or preview changed. Reopen this dialog.", "工作区或预览已变化，请重新打开。") : single ? l("Plot preview changed. Copy the plot again.", "图模板预览已变更，请重新复制图。")
-            : l("Workspace changed. Drag the sample again.", "工作区已变更，请重新拖入样本。")}
+          {single ? l("Plot preview changed. Copy the plot again.", "图模板预览已变更，请重新复制图。")
+            : l("Workspace or preview changed. Reopen this dialog.", "工作区或预览已变化，请重新打开。")}
         </div>
       )}
       {(sourceProblem || sourceError || warning || previewProblem || (failed && error)) && (
@@ -683,7 +661,7 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
             : distribute ? l("Undo per target sample", "可按目标样本逐个撤销") : l("Undo per sample", "可按样本撤销"))}
         </span>
         <button
-          className={switchTo ? "primary ff-switch-apply" : "primary"}
+          className="primary"
           disabled={disabled || !plan || !preview || (!!guarded && confirmed !== preview)}
           onClick={async () => {
             if (!plan || !preview) return;
@@ -696,9 +674,7 @@ export function TemplateEditor({ samples, hierarchy, action, busy, error, zh, ru
             } else fail(true);
           }}
         >
-          {distribute ? l("Apply", "应用") + " (" + targets.length + ")" : switchTo ? (
-            l("Apply & switch", "套用并切换")
-          ) : (
+          {distribute ? l("Apply", "应用") + " (" + targets.length + ")" : (
             <>
               {mode === "append" ? l("Append template", "追加模板") : l("Apply template", "套用模板")} (
               {targets.length})

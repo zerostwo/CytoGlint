@@ -1,4 +1,4 @@
-import { motionPlan } from "../src/quick-motion.ts";
+import { motionPlan, type MotionFrame } from "../src/quick-motion.ts";
 import { logicleScale } from "../src/axis-preview.ts";
 import type { Workspace } from "../src/types";
 import {matchingLibrarySources,selectSpecimenSource,validLibraryAfOwner} from '../src/spectral-specimen-selectors.ts';
@@ -27,6 +27,22 @@ test('preview queue only sends in-flight plus latest, and never paints supersede
   const sent:number[]=[],painted:number[]=[],resolvers:((n:number)=>void)[]=[];
   const queue=new LatestPreviewQueue<number,number>(input=>{sent.push(input);return new Promise(resolve=>resolvers.push(resolve));},result=>painted.push(result),()=>assert.fail('unexpected error'));
   queue.enqueue(1);queue.enqueue(2);queue.enqueue(3);assert.deepEqual(sent,[1]);resolvers[0](1);await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(sent,[1,3]);assert.deepEqual(painted,[]);resolvers[1](3);await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(painted,[3]);
+});
+test('only current gestures can report intermediate statistics, never paint older plots',async()=>{
+  const completed:number[]=[],progress:number[]=[],resolvers:((n:number)=>void)[]=[];
+  const queue=new LatestPreviewQueue<number,number>(
+    ()=>new Promise(resolve=>resolvers.push(resolve)),n=>completed.push(n),
+    ()=>assert.fail('unexpected error'),n=>progress.push(n));
+  const finish=async(n:number)=>{resolvers.shift()!(n);await new Promise(resolve=>setImmediate(resolve));};
+  queue.enqueue(1);queue.enqueue(2);queue.enqueue(3);
+  await finish(1);
+  assert.deepEqual(progress,[1]);assert.deepEqual(completed,[]);
+  queue.cancel();queue.enqueue(4);
+  await finish(3);
+  assert.deepEqual(progress,[1]);assert.deepEqual(completed,[]);
+  queue.enqueue(5);
+  await finish(4);await finish(5);
+  assert.deepEqual(progress,[1,4]);assert.deepEqual(completed,[5]);
 });
 test('slider range follows applied percentage at precise thresholds',()=>{
   for(const [value,maximum]of [[0,100],[99.99,100],[100,300],[199.99,300],[200,800],[800,800]])assert.equal(quickSliderMaximum(value),maximum);
@@ -351,6 +367,11 @@ test("standard detector IDs need no acknowledgement, scatter aliases never autho
   assert.equal(check("Unknown-A"),"confirm");
 });
 
+function motionRows(frame: MotionFrame) {
+  return frame.points.map(([x,y,member], i) =>
+    [frame.x?.[i] ?? x, frame.y?.[i] ?? y, member] as const);
+}
+
 test("display projection uses all detector paths, gains and event identities without modifying the baseline", () => {
   const linear = {type:"linear"};
   const plot = (id:string,x:number,y:number) => ({id,kind:"scatter",settings:{x,y,x_transform:linear,y_transform:linear}});
@@ -366,7 +387,7 @@ test("display projection uses all detector paths, gains and event identities wit
   ]} as unknown as Workspace;
   const before = structuredClone(base);
   const plan = motionPlan(base, "p", {source:0,target:1,percent:30})!;
-  const main = plan.get("p")!(30)!, peer = plan.get("q")!(30)!;
+  const main = motionRows(plan.get("p")!(30)!), peer = motionRows(plan.get("q")!(30)!);
   for (const [i,[x,y,member]] of main.entries()) {
     const [other,receiver] = peer[1-i];
     assert.equal(member,!i);
@@ -375,13 +396,33 @@ test("display projection uses all detector paths, gains and event identities wit
     assert(Math.abs(.3*x/2+y/3-(i?-40:20))<1e-9);
     assert(Math.abs(.5*y/3+other-(i?50:65))<1e-9);
   }
-  assert.deepEqual(plan.get("p")!(10),base.plot_views[0].data.points);
+  assert.deepEqual(motionRows(plan.get("p")!(10)!),base.plot_views[0].data.points);
   assert.deepEqual(base,before);
   base.plot_views[1].data.indices=[0,7];
   assert(!motionPlan(base,"p",{source:0,target:1,percent:30})?.has("q"));
   assert.equal(motionPlan(base,"p",{source:1,target:2,percent:30}),undefined);
   base.active_id="other";
   assert.equal(motionPlan(base,"p",{source:0,target:1,percent:30}),undefined);
+});
+
+test("motion keeps independent f64 frames and the opening membership at each sampled ordinal", () => {
+  const linear = {type:"linear"};
+  const points = Array.from({length:30001}, (_, i) => [i+0.125, i/3, i%3 === 0]);
+  const base = {active_id:"s", samples:[{id:"s", plots:[{id:"p",kind:"scatter",
+    settings:{x:1,y:0,x_transform:linear,y_transform:linear}}]}],
+    plot_views:[{id:"p",sample_id:"s",data:{bounds:[0,32000,0,32000],points}}]} as unknown as Workspace;
+  const project = motionPlan(base,"p",{source:0,target:1,percent:25})!.get("p")!;
+  const first = project(25)!, second = project(50)!;
+  assert.equal(first.points.length,20000);
+  assert.equal(first.points,second.points);
+  assert.equal(first.y,undefined);
+  assert.notEqual(first.x,second.x);
+  for (let i = 0; i < first.points.length; i++) {
+    const j = Math.floor(i * points.length / first.points.length);
+    assert.equal(first.points[i],points[j]);
+    assert.equal(first.x![i], j+0.125 - 0.25*(j/3));
+    assert.equal(second.x![i], j+0.125 - 0.5*(j/3));
+  }
 });
 
 test("Bi motion recomputes from opening events, retaining zero and signed spillover with missing matrix channels", () => {
@@ -393,7 +434,7 @@ test("Bi motion recomputes from opening events, retaining zero and signed spillo
   }]}],plot_views:[{id:"p",sample_id:"s",data:{bounds:[-1,1,-1,1],points}}]} as unknown as Workspace;
   const project = motionPlan(base,"p",{source:0,target:1,percent:15})!.get("p")!;
   for (const percent of [15,67.89,0,15]) {
-    const next = project(percent)!;
+    const next = motionRows(project(percent)!);
     for (const [i,v] of [-40000,-1,0,1,40000].entries()) {
       assert.equal(next[i][0],points[i][0]);
       assert(Math.abs(next[i][1]-forward(-v*percent/100))<1e-6);

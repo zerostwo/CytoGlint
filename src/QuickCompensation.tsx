@@ -3,7 +3,7 @@ import NumberField from "./NumberField";
 import {residualPairAllowed} from './residual-edit';
 import { useI18n } from "./i18n";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Grid3X3, Info, RotateCcw, RotateCw, TriangleAlert } from "lucide-react";
+import { Ellipsis, Grid3X3, Info, SlidersHorizontal, RotateCcw, RotateCw, TriangleAlert } from "lucide-react";
 import "./styles/QuickCompensation.css";
 import QuickComparison, {type ComparisonChoice,type ComparisonReader} from "./QuickComparison";
 import {comparisonKey, comparisonRows, type ComparisonDraft} from "./quick-comparison";
@@ -300,6 +300,10 @@ function Slider({
   };
   // A retry may resolve to a safe coefficient different from the request.
   const shown = (dragging || finishing) && resolving ? pointerValue ?? current.current : current.current;
+  // During a gesture the readout and accessible slider own the live value.
+  // Writing the hidden native field also rebuilds its internal text on every
+  // move. Sync it as soon as the readout closes, including retry and cancel.
+  const fieldNumber = dragging ? value : shown;
   // A typed coefficient can exceed the initial drag scale. Expand its
   // displayed range without changing the sensitivity of an ongoing gesture.
   const [displayMin, displayMax] = numericEdited.current && !dragging && (shown < minimum || shown > maximum)
@@ -428,12 +432,12 @@ function Slider({
           aria-label={t("signal.numberAria", { direction: label })}
           aria-invalid={!!warning}
           aria-describedby={warning ? warningId : undefined}
-          style={{ width: Math.min(6, Math.max(3, formatNumber(shown).length)) + 0.5 + "ch" }}
+          style={{ width: Math.min(6, Math.max(3, formatNumber(fieldNumber).length)) + 0.5 + "ch" }}
           title={warning || direction}
           min={inputMin}
           max={inputMax}
           step="0.01"
-          value={dragging || finishing ? shown : draft}
+          value={dragging || finishing ? fieldNumber : draft}
           disabled={disabled||finishing||resolving||dragging}
           onChange={(event) => {
             numericEdited.current=true;setDraft(event.target.value);
@@ -466,14 +470,18 @@ function Slider({
       </label>
       {warning && <span className={invalid ? "quick-input-warning" : "quick-feedback"}
         id={warningId} role="alert" title={warning}>{warning}</span>}
-      {resolving && <span className="quick-feedback" role="status">{t("signal.resolvingQuick")}</span>}
+      {/* Keep the status node in place. Repeated insertion/removal while dragging
+          forces the browser to re-evaluate ancestor :has() selectors. */}
+      <span className="quick-feedback" role="status" style={{ display: resolving ? undefined : "none" }}>
+        {t("signal.resolvingQuick")}
+      </span>
     </div>
   );
 }
 
 // The axes already describe the exact square after centering, zoom and rounding.
 // Measure their edges instead of duplicating Plot's padding or resizing its host.
-function useRailBounds(eligible: boolean) {
+function useRailBounds(eligible: boolean, folded: boolean) {
   const strip = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const row = strip.current;
@@ -481,10 +489,26 @@ function useRailBounds(eligible: boolean) {
     if (!row || !tile) return;
     const x = tile.querySelector(".plot-axis-x");
     const y = tile.querySelector(".plot-axis-y");
+    const header = tile.querySelector<HTMLElement>(".plot-titlebar");
+    const title = header?.querySelector(".plot-focus");
+    const dock = row.parentElement;
+    if (!header || !title || !dock) return;
     const measure = () => {
-      row.toggleAttribute("data-wide", tile.clientWidth >= 380);
+      // On narrow tiles share the header with the window actions. The strip
+      // stays in the slider's event subtree, outside normal canvas layout.
+      const compact = !!row.querySelector(".quick-switch") &&
+        tile.clientWidth < (tile.closest(".tile-zoom") ? 560 : 370);
+      tile.toggleAttribute("data-quick-compact", compact);
+      row.toggleAttribute("data-wide", tile.clientWidth >= 440);
+      row.toggleAttribute("data-tight", tile.clientWidth < 228);
+      const host = dock.getBoundingClientRect();
+      const bar = header.getBoundingClientRect();
+      tile.style.setProperty("--quick-gap", row.offsetWidth + 2 + "px");
+      const next = title.nextElementSibling?.getBoundingClientRect();
+      const edge = next?.width ? next.left - 2 : bar.right - 3;
+      row.style.right = host.right - edge + "px";
+      row.style.top = bar.top - host.top + (bar.height - row.offsetHeight) / 2 + "px";
       const box = row.getBoundingClientRect();
-      tile.style.setProperty("--quick-gap", Math.ceil(box.width) + "px");
       if (!eligible || !x || !y) return;
       const horizontal = x.getBoundingClientRect();
       const vertical = y.getBoundingClientRect();
@@ -498,14 +522,15 @@ function useRailBounds(eligible: boolean) {
     };
     measure();
     const observer = new ResizeObserver(measure);
-    for (const node of [tile, row, x, y, tile.querySelector(".plot-canvas-host")]) {
+    for (const node of [tile, header, title, row, dock, x, y, tile.querySelector(".plot-canvas-host")]) {
       if (node) observer.observe(node);
     }
     return () => {
       observer.disconnect();
       tile.style.removeProperty("--quick-gap");
+      tile.removeAttribute("data-quick-compact");
     };
-  }, [eligible]);
+  }, [eligible, folded]);
   return strip;
 }
 
@@ -719,7 +744,8 @@ function QuickControls({
   const eligible = enabled && !reason && !needsConfirmation;
   const mixed = useMixedPulse(eligible, sample, x, y, compareSession);
   const numericOnly = !!mixed && mixed !== "single";
-  const strip = useRailBounds(eligible && !numericOnly);
+  const [folded, fold] = useState(false);
+  const strip = useRailBounds(eligible && !numericOnly, folded);
   const zh = locale === "zh-CN";
   const reverseCell = lastCell?.sampleId === sample.id && lastCell.source === y && lastCell.target === x;
   const cell = eligible && !spectral && !numericOnly
@@ -779,7 +805,7 @@ function QuickControls({
   const insufficient = activeComparison && rows.length<2;
   const hint = [title, warning, reason, confirm, insufficient && (zh?"当前图需两个非空同级门以比较均值和中位数。":"Draw two non-empty gates at this level to compare their means and medians."), (eligible || inactiveOutputs) && status, eligible && !numericOnly && t("signal.quickShortcuts"), eligible && !spectral && !mixed && t("signal.quickPulseFinalize")].filter(Boolean).join("\n");
   return (
-    <div ref={strip} className="quick-strip" role="group" aria-label={title}
+    <div ref={strip} className="quick-strip" data-folded={folded || undefined} role="group" aria-label={title}
       onClick={e => e.stopPropagation()}
       onInput={e=>{if((e.target as Element).closest(".quick-number"))setTyping(true);}} onBlur={()=>setTyping(false)}>
       {enabled && (
@@ -853,8 +879,14 @@ function QuickControls({
           />
         </>
       )}
+      {enabled && <button type="button" className="quick-switch" disabled={busy || previewing}
+        aria-label={folded ? title : (zh ? "显示图窗口按钮" : "Show plot window buttons")}
+        title={folded ? title : (zh ? "显示图窗口按钮" : "Show plot window buttons")}
+        onClick={() => fold(!folded)}>
+        {folded ? <SlidersHorizontal size={14}/> : <Ellipsis size={15}/>}
+      </button>}
       <div className="quick-history">
-        {onMatrix && <button disabled={busy || previewing} title={matrixHint} aria-label={matrix} onClick={() => onMatrix(cell)}><Grid3X3 size={12} /></button>}
+        {onMatrix && <button className="quick-matrix" disabled={busy || previewing} title={matrixHint} aria-label={matrix} onClick={() => onMatrix(cell)}><Grid3X3 size={12} /></button>}
         <button disabled={busy || !sample.can_undo_compensation} onClick={onUndo}
           aria-label={t("signal.undo")} title={t("signal.undoTitle")}>
           <RotateCcw size={12} />

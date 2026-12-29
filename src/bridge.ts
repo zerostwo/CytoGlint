@@ -5,6 +5,7 @@ import { analysisOptions } from "./analysis-options";
 import {boundPresentation,checkedServerProject,encodeWebProject,serializePresentation,splitPresentation,type OpenedProject,type Presentation} from "./project-presentation";
 import type {AnalysisTemplate,TemplatePlan,TemplatePreview} from "./template-file";
 import {plotUpdates} from "./plot-updates";
+import {restorePlotTransfer} from "./plot-transfer";
 import {scaleMode} from "./plot-scale-sync";
 import {splitAxisReset} from "./axis-reset";
 import {translateDiagnostic} from './i18n-core';
@@ -73,6 +74,7 @@ function createWorker(){
       try {
         if(data.sid)sessions.set(currentWorker,data.sid);
         if(data.error)throw new Error(data.error);
+        if(data.plots)restorePlotTransfer(data.result,data.plots);
         if(data.action==="import_project"){sources.clear();inputs.clear();}
         if(data.receipts?.length && Array.isArray(data.result?.samples)){
           // import_fcs and staged imports append in file order.
@@ -117,7 +119,7 @@ async function send<T>(owner:Worker, command:string, payload:unknown):Promise<T>
     const files=(payload as {files?:File[]})?.files;
     requests.set(id,{owner,files,resolve:resolve as (value:unknown)=>void,reject});
     const bytes=(payload as {bytes?:ArrayBuffer})?.bytes;
-    try { owner.postMessage({id,command,payload},bytes?[bytes]:[]); }
+    try { owner.postMessage({id,command,payload,transferPlots:true},bytes?[bytes]:[]); }
     catch(error) { requests.delete(id);reject(error); }
   });
 }
@@ -627,6 +629,7 @@ export const previewTemplate=(input:TemplatePlan)=>request<TemplatePreview>('pre
 export const importTemplate=(input:TemplatePlan)=>request<Workspace>('apply_template',input);
 export const setPlotPopulations=(sample_id:string,plot_ids:string[],gate_id:string|null)=>request<Workspace>('set_plot_populations',{sample_id,plot_ids,gate_id});
 export const applyTemplate=(source_id:string,targets:string[])=>request<Workspace>('apply_template',{source_id,targets});
+export const replaceSampleAnalysis=(source_id:string,targets:string[])=>request<Workspace>('replace_sample_analysis',{source_id,targets});
 export const previewQuickWorkspace=(input:import('./quick-compensation').QuickPreviewInput)=>request<{workspace:Workspace}>('preview_quick_workspace',input);
 
 

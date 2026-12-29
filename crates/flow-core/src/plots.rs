@@ -1398,6 +1398,8 @@ fn render_indexed_plot(
             (cache.register(&p.x_transform, &tx, &data.columns[p.x], index),
              cache.register(&p.y_transform, &ty, &data.columns[p.y], index))
         } else { (None, None) };
+        points.reserve_exact(ranks.len());
+        indices.reserve_exact(ranks.len());
         for rank in ranks {
             let rank = rank + skip;
             let i = if let Some(index) = source_rows {
@@ -1418,8 +1420,8 @@ fn render_indexed_plot(
                 bounds[1] = bounds[1].max(x);
                 bounds[2] = bounds[2].min(y);
                 bounds[3] = bounds[3].max(y);
-                points.push(json!([x, y, selected.is_none_or(|m| m[i])]));
-                indices.push(i);
+                points.push(Value::Array(vec![x.into(), y.into(), selected.is_none_or(|m| m[i]).into()]));
+                indices.push(Value::from(i));
             }
         }
         pad_bounds(&mut bounds);
@@ -1451,7 +1453,11 @@ fn render_indexed_plot(
             "y":crate::plot_axis_ticks::ticks(y_transform, [bounds[2],bounds[3]], count)
         })
     };
-    let mut result = json!({"available":true,"unavailable_reason":null,"plot_id":plot.id,"sample_id":sample_id,"points":points,"indices":indices,"total":data.events(),"sample_total":data.events(),"population_total":total,"shown":points.len(),"sampled":sampled,"display_excluded":display_excluded,"bounds":bounds,"raw_bounds":raw_bounds,"histogram":histogram,"axis_ticks":axis_ticks(5),"compact_axis_ticks":axis_ticks(3)});
+    let mut result = json!({"available":true,"unavailable_reason":null,"plot_id":plot.id,"sample_id":sample_id,"total":data.events(),"sample_total":data.events(),"population_total":total,"shown":points.len(),"sampled":sampled,"display_excluded":display_excluded,"bounds":bounds,"raw_bounds":raw_bounds,"histogram":histogram,"axis_ticks":axis_ticks(5),"compact_axis_ticks":axis_ticks(3)});
+    // Move large arrays into each envelope. json! serializes existing Values
+    // recursively, allocating a fresh vector for every point on each pass.
+    result["points"] = Value::Array(points);
+    result["indices"] = Value::Array(indices);
     if recent.is_some() {
         result["full_population_total"] = json!(full_total);
     }
@@ -2534,7 +2540,9 @@ impl Session {
                         .ok_or("Gate does not exist")?;
                     if let Some(name) = payload.get("name") {
                         let name = name.as_str().ok_or("Invalid gate name")?.trim();
-                        if name.is_empty() || name.len() > 4096 {
+                        // A geometric gate is referenced by ID. An empty caption
+                        // leaves its population, shape and downstream plots intact.
+                        if (name.is_empty() && g.geometry().is_none()) || name.len() > 4096 {
                             return Err("Gate name must contain 1..=4096 bytes".into());
                         }
                         crate::control_gates::validate_main_name(
@@ -2748,7 +2756,10 @@ impl Session {
                     })
                     .cloned()
                     .collect();
-                views.push(json!({"id":p.id,"sample_id":s.id,"data":data,"gates":owned}));
+                let mut view = json!({"id":p.id,"sample_id":s.id});
+                view["data"] = data;
+                view["gates"] = Value::Array(owned);
+                views.push(view);
             }
             if Some(&s.id) == self.active_id.as_ref() {
                 active_gates = gs;
@@ -2827,7 +2838,12 @@ impl Session {
         }
         let active = self.active().ok();
         let mut workspace =
-            json!({"emission_axis_preferences":self.emission_axis_preferences,"can_undo_compensation":!self.compensation_history.is_empty(),"can_redo_compensation":!self.compensation_future.is_empty(),"experiment_hierarchy":hierarchy,"explicit_experiment_hierarchy":self.experiment_hierarchy.is_some(),"edit_history":self.edit_history_view(),"compensation_copy_sources":self.specimen_copy_sources(),"ordinary_specimens":self.ordinary_specimen_views()?,"spectral_specimens":self.spectral_views(),"spectral_library":self.spectral_library,"samples":summaries,"active_id":self.active_id,"plots":active.map(|s|s.plots.as_slice()).unwrap_or(&[]),"active_plot_id":active.and_then(|s|s.active_plot_id.as_ref()),"plot_views":views,"gates":active_gates,"selected_gate":active.and_then(|s|s.selected_gate.as_ref()),"settings":active.map(|s|s.settings.clone()).unwrap_or_default(),"plot":active_plot,"statistics":statistics,"fcs_compensation_import":active.and_then(|s|s.fcs_compensation_import.as_ref()),"fcs_only_unmixed":active.is_some_and(|s|s.is_only_unmixed()),"warnings":active_warnings,"elapsed_ms":0});
+            json!({"emission_axis_preferences":self.emission_axis_preferences,"can_undo_compensation":!self.compensation_history.is_empty(),"can_redo_compensation":!self.compensation_future.is_empty(),"experiment_hierarchy":hierarchy,"explicit_experiment_hierarchy":self.experiment_hierarchy.is_some(),"edit_history":self.edit_history_view(),"compensation_copy_sources":self.specimen_copy_sources(),"ordinary_specimens":self.ordinary_specimen_views()?,"spectral_specimens":self.spectral_views(),"spectral_library":self.spectral_library,"active_id":self.active_id,"plots":active.map(|s|s.plots.as_slice()).unwrap_or(&[]),"active_plot_id":active.and_then(|s|s.active_plot_id.as_ref()),"selected_gate":active.and_then(|s|s.selected_gate.as_ref()),"settings":active.map(|s|s.settings.clone()).unwrap_or_default(),"fcs_compensation_import":active.and_then(|s|s.fcs_compensation_import.as_ref()),"fcs_only_unmixed":active.is_some_and(|s|s.is_only_unmixed()),"warnings":active_warnings,"elapsed_ms":0});
+        workspace["samples"] = Value::Array(summaries);
+        workspace["plot_views"] = Value::Array(views);
+        workspace["plot"] = active_plot;
+        workspace["gates"] = Value::Array(active_gates);
+        workspace["statistics"] = Value::Array(statistics);
         // Advertise named group creation only on engines that apply it atomically.
         workspace["named_partitions"] = Value::Bool(true);
         if comparison_ids.is_some() {

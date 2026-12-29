@@ -282,8 +282,8 @@
 .experiment-tree .tree-pending > summary {color:#245b84;background:#eef7fb}
 .experiment-panel .tree-tools:has([data-blank-action]) button:not(.tree-organize) {padding-inline:3px}
 .tree-command-dialog footer:has([data-blank-action],[data-specimen-action]) {flex-wrap:wrap}
-.tree-command-dialog footer :is([data-blank-action="dropNew"], [data-specimen-action="dropNew"]) {background:#00776c;color:#fff}
-.tree-command-dialog footer :is([data-blank-action="dropNew"], [data-specimen-action="dropNew"]):enabled:hover {background:#00655c}
+.tree-command-dialog footer [data-specimen-action="dropNew"] {background:#00776c;color:#fff}
+.tree-command-dialog footer [data-specimen-action="dropNew"]:enabled:hover {background:#00655c}
 .experiment-tree summary[data-specimen-copied] > svg:nth-child(2) {color:#925100;fill:#f9d684}
 .tree-context button[data-specimen-action="export"] {border-bottom-color:#dce7ef}
 

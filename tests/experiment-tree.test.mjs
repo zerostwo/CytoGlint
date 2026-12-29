@@ -22,9 +22,23 @@ test('tree renders actual optional nested containers, zero-event samples and dis
  for(const text of ['Study One','Direct','Batch','Nested','Control','Empty','Compensation control specimen','Open Compensation for raw','Open Reference spectra for raw'])assert.ok(html.includes(text),text);
  assert.ok(!html.includes('OBSOLETE GROUP'));
  assert.match(html,/experiment-sample active-sample/);
- assert.match(html,/aria-label="Collapse sample control" aria-expanded="true"/);
+ assert.match(html,/aria-label="Expand sample control" aria-expanded="false"/);
+ assert.match(html,/aria-label="Expand sample raw" aria-expanded="false"/);
+ assert.doesNotMatch(html,/<details[^>]*open=""[^>]*class="experiment-sample/);
  assert.ok(!html.includes('HeatMaps'));
  assert.ok(!html.includes('Instrument Settings'));
+});
+
+test('studio and large standalone trees keep every sample row without mounting hidden analysis controls',()=>{
+ const samples=Array.from({length:96},(_,i)=>sample('s'+i));
+ const view={active_id:'s37',samples,experiment_hierarchy:{name:'Plate',nodes:[node('box',null,'specimen',samples.map(s=>s.id))]}};
+ for (const [studio,workspace] of [[true,view],[false,view],[true,common.workspace]]) {
+   const html=renderToStaticMarkup(createElement(Tree,{...common,workspace,studio}));
+   assert.equal(html.match(/data-tree-sample=/g)?.length,workspace.samples.length);
+   assert.equal(html.match(/class="sample-expander"/g)?.length,workspace.samples.length);
+   assert.match(html,/experiment-sample active-sample/);
+   assert.doesNotMatch(html,/sample-children|data-tree-analysis|data-tree-cytometer/);
+ }
 });
 
 test('container deletion checks whole subtree; ordinary/control sample moves and cyclic targets are filtered',()=>{
@@ -698,7 +712,8 @@ test('raw SDs decorate the single workspace tree without duplicating imported or
  assert.doesNotMatch(html,/raw-tabs|raw-columns|>All |>Loaded |<span>Events<\/span>/);
  assert.match(html,/class="experiment-root [^"]*" aria-expanded="true"/);
  assert.match(html,/class="tree-children file-children"/);
- assert.match(html,/class="tree-children sample-children"/);
+ assert.doesNotMatch(html,/class="tree-children sample-children"/);
+ assert.match(html,/aria-label="Expand sample control" aria-expanded="false"/);
  assert.match(html,/data-sd="4" aria-label="SD 4 · control · 0 events"/);
  assert.equal(html.match(/data-tree-sample=/g)?.length,2);
  assert.equal(html.match(/data-sd=/g)?.length,3);
