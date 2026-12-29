@@ -11,7 +11,7 @@ case "$1" in
             exit 1
         fi
         python -I -B check_runtime.py
-        exec gunicorn --bind 0.0.0.0:9118 --workers 1 --threads 6 --timeout 300 app:app
+        exec gunicorn --no-control-socket --bind 0.0.0.0:9118 --workers 1 --threads 6 --timeout 300 --limit-request-line 4096 app:app
         ;;
     *)
         exec "$@"

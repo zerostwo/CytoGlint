@@ -90,6 +90,10 @@ def main():
         owner = account("init", "owner")
         member = account("add", "member")
         compose("up", "-d", "--wait", "--wait-timeout", "90")
+        # Gunicorn can report a healthy HTTP listener even if its optional
+        # control socket failed to start on the read-only root filesystem.
+        logs = compose("logs", "--no-color", "web", capture_output=True).stdout
+        assert b"Control server error" not in logs, "Gunicorn control socket failed"
         request("/api/library", status=401)
         request("/login", owner, 303)
         assert b"flow-service" in request("/")
