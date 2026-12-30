@@ -83,6 +83,11 @@ struct Prepared {
     gates: Vec<Gate>,
 }
 
+enum OrdinaryView<'a> {
+    Transfer(&'a mut Value),
+    Preview(&'a mut Value, crate::plots::QuickPreview),
+}
+
 impl Prepared {
     fn exchange_ordinary(&mut self, sample: &mut Sample) {
         use std::mem::swap;
@@ -400,7 +405,7 @@ impl Session {
             &self.ordinary_specimens.clone(),
             None,
             false,
-            Some(&mut view),
+            Some(OrdinaryView::Transfer(&mut view)),
         )?;
         if view.is_null() { return self.view(); }
         Ok(view)
@@ -417,7 +422,7 @@ impl Session {
         ordinary_specimens: &[crate::ordinary_specimen::OrdinarySpecimen],
         replay: Option<(&CompensationTransaction, bool)>,
         explicit_native_publication: bool,
-        transfer_view: Option<&mut Value>,
+        ordinary_view: Option<OrdinaryView<'_>>,
     ) -> Result<(), String> {
         let native_groups = if replay.is_some() || explicit_native_publication {
             std::borrow::Cow::Borrowed(specimens)
@@ -798,14 +803,22 @@ impl Session {
                     .iter()
                     .any(|c| c.sample_id == b.sample_id && c.legacy)
         });
-        if let Some(view) = transfer_view {
-            // Ordinary transfers leave the spectral registers unchanged. Swap
+        if let Some(render) = ordinary_view {
+            // Ordinary edits leave the spectral registers unchanged. Swap
             // proposed values into the workspace just long enough to check it.
+            let (view, preview) = match render {
+                OrdinaryView::Transfer(v) => (v, None),
+                OrdinaryView::Preview(v, p) => (v, Some(p)),
+            };
+            let preview_only = preview.is_some();
             let prior = std::mem::replace(&mut self.experiment_hierarchy, hierarchy.cloned());
             for p in &mut prepared {
                 p.exchange_ordinary(&mut self.samples[p.index]);
             }
-            let result = self.view();
+            let result = match preview {
+                Some(p) => self.render_quick_preview(p),
+                None => self.view(),
+            };
             for p in &mut prepared {
                 p.exchange_ordinary(&mut self.samples[p.index]);
             }
@@ -820,6 +833,9 @@ impl Session {
                         sample["can_redo_compensation"] = Value::Bool(false);
                     }
                 }
+            }
+            if preview_only {
+                return Ok(());
             }
         }
         for p in prepared {
@@ -900,10 +916,10 @@ impl Session {
         }
         Ok(())
     }
-    pub fn commit_compensation_model(
-        &mut self,
+    fn stage_compensation_model(
+        &self,
         mut model: Option<CompensationState>,
-    ) -> Result<(), String> {
+    ) -> Result<CompensationSnapshot, String> {
         let sample = self.active()?;
         if let Some(candidate) = &model {
             // Check the submitted domain before an equivalent linked operator
@@ -949,6 +965,42 @@ impl Session {
         }
         crate::auto_compensation_live::mark_manual_change(&mut changed, sample.base_data())?;
         crate::reference_spectra_session::sync_reference_solver(&mut changed, sample)?;
+        Ok(changed)
+    }
+
+    /// Called only for one independent ordinary sample in a temporary session.
+    /// All validation and solve steps match a commit, but the accepted sample
+    /// and its histories must survive even a failed draft render.
+    pub(crate) fn preview_ordinary_model(
+        &mut self,
+        model: CompensationState,
+        preview: crate::plots::QuickPreview,
+    ) -> Result<Value, String> {
+        let changed = self.stage_compensation_model(Some(model))?;
+        let changes = self.reconcile_auto_candidates(vec![changed], &[], false)?;
+        if changes.is_empty() {
+            return self.render_quick_preview(preview);
+        }
+        let mut view = Value::Null;
+        self.apply_compensation_transaction_inner(
+            &changes,
+            true,
+            &[],
+            &[],
+            None,
+            &[],
+            None,
+            false,
+            Some(OrdinaryView::Preview(&mut view, preview)),
+        )?;
+        Ok(view)
+    }
+
+    pub fn commit_compensation_model(
+        &mut self,
+        model: Option<CompensationState>,
+    ) -> Result<(), String> {
+        let changed = self.stage_compensation_model(model)?;
         if self.commit_native_residual_edit(&changed)? {
             return Ok(());
         }

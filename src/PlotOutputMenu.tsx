@@ -3,20 +3,23 @@ import { ChevronDown, ChevronRight, ClipboardCopy, FileDown } from "lucide-react
 import { navigatePlotOutput, PlotOutputItems, type PlotShareProps } from "./PlotShare";
 import { copyPlotFromMenu } from "./plot-output-key";
 import { outputPosition } from "./plot-output-position";
+import { useSubmenuHover } from "./plot-submenu";
 
 type Group = "copy" | "save";
 type Open = { group: Group; focus: "first" | "last" | "hover" };
-type Props = PlotShareProps & { studio?: boolean; shortcut?: boolean; fit: boolean; saveAs?: () => void; close: () => void };
+type Props = PlotShareProps & { siblingOpen?: boolean; studio?: boolean; shortcut?: boolean; fit: boolean; saveAs?: () => void; close: () => void };
 
-export default function PlotOutputMenu({ close, saveAs, studio, shortcut, ...items }: Props) {
+export default function PlotOutputMenu({ close, saveAs, studio, shortcut, siblingOpen, ...items }: Props) {
   const { zh, image, stats, channels, share } = items;
   const [open, show] = useState<Open>();
   const row = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
-  const timer = useRef<number | undefined>(undefined);
   const id = useId();
-  const cancelHover = () => window.clearTimeout(timer.current);
-  useLayoutEffect(() => cancelHover, []);
+  const {cancel: cancelHover, schedule} = useSubmenuHover();
+
+  useLayoutEffect(() => {
+    if (siblingOpen) show(undefined);
+  }, [siblingOpen]);
 
   // Keep the fixed popup inside the plot menu's DOM for its outside-click
   // handler, without clipping it to the scrollable parent.
@@ -39,7 +42,10 @@ export default function PlotOutputMenu({ close, saveAs, studio, shortcut, ...ite
       Object.assign(menu.style, { left: left + "px", top: top + "px", maxHeight: maxHeight + "px" });
     };
     const outside = (event: Event) => {
-      if (!anchor.contains(event.target as Node)) show(undefined);
+      if (!anchor.contains(event.target as Node)) {
+        cancelHover();
+        show(undefined);
+      }
     };
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "ArrowLeft") return;
@@ -76,9 +82,10 @@ export default function PlotOutputMenu({ close, saveAs, studio, shortcut, ...ite
     const quick = copy ? (zh ? "复制图像" : "Copy plot") : (zh ? "另存为…" : "Save as…");
     const disabled = !image && (!copy || !(stats || channels));
     return (
-      <span className="plot-output-split" onPointerLeave={() => {
-        if (expanded && open.focus === "hover") show(undefined);
-      }}>
+      <span className="plot-output-split" onPointerEnter={expanded ? cancelHover : undefined}
+        onPointerLeave={() => {
+          if (expanded && open.focus === "hover") schedule(() => show(undefined));
+        }}>
         <button
           type="button"
           role={items.fit ? "menuitem" : undefined}
@@ -116,8 +123,7 @@ export default function PlotOutputMenu({ close, saveAs, studio, shortcut, ...ite
           disabled={disabled}
           onPointerEnter={event => {
             if (event.pointerType !== "mouse" || disabled || expanded) return;
-            cancelHover();
-            timer.current = window.setTimeout(() => show({group, focus: "hover"}), 200);
+            schedule(() => show({group, focus: "hover"}));
           }}
           onPointerLeave={cancelHover}
           onClick={() => {

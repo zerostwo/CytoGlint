@@ -1,5 +1,6 @@
-import type { LucideIcon } from "lucide-react";
-import { useLayoutEffect, useRef, type MouseEvent } from "react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { placePlotSubmenu, useSubmenuHover } from "./plot-submenu";
 
 export type ReportPoint = { left: number; top: number; x: number; y: number; item?: string };
 export function reportPoint(e: MouseEvent<HTMLElement>, width: number, item?: string) {
@@ -15,14 +16,13 @@ export function reportPoint(e: MouseEvent<HTMLElement>, width: number, item?: st
 type Entry = {
   name: string;
   icon?: LucideIcon;
-  action: () => void;
   disabled?: boolean;
   expand?: boolean;
   initial?: boolean;
   shortcut?: string;
   checked?: boolean;
   id?: string;
-};
+} & ({ action: () => void; submenu?: never } | { submenu: () => Entry[]; action?: never });
 
 export default function ReportContext({
   point,
@@ -46,6 +46,29 @@ export default function ReportContext({
   trigger?: HTMLButtonElement;
 }) {
   const menu = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const popupId = useId();
+  const {schedule, cancel} = useSubmenuHover();
+  // Only the live plot provides child choices. Other report commands still
+  // require an explicit click or key, even when they navigate to another page.
+  const [branch, show] = useState<{name:string; button:HTMLButtonElement; focus:boolean}>();
+  const child = branch && groups.flat().find(entry => entry.name === branch.name)?.submenu;
+  useLayoutEffect(() => {
+    if (!branch || !popup.current) return;
+    const root = menu.current!, node = popup.current;
+    const place = () => {
+      if (!placePlotSubmenu(root, branch.button, node)) show(undefined);
+    };
+    place();
+    const selected = node.querySelector<HTMLButtonElement>("button[data-initial]:enabled") ??
+      node.querySelector<HTMLButtonElement>("button:enabled");
+    if (branch.focus) selected?.focus({preventScroll:true});
+    if (selected) selected.scrollIntoView({block:"nearest"});
+    root.addEventListener("scroll", place);
+    return () => {
+      root.removeEventListener("scroll", place);
+    };
+  }, [branch]);
   useLayoutEffect(() => {
     const node = menu.current!;
     const d = node.closest("dialog")!;
@@ -63,15 +86,50 @@ export default function ReportContext({
       if (!node.contains(e.target as Node) && !trigger?.contains(e.target as Node)) close();
     };
     document.addEventListener("pointerdown", dismiss, true);
+    window.addEventListener("resize", close);
     // Selecting an item adds a toolbar and may scroll the report as this menu opens.
     // Ignore that initial layout scroll, then dismiss on subsequent outside scrolling.
     const frame = requestAnimationFrame(() => document.addEventListener("scroll", dismiss, true));
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", dismiss, true);
+      window.removeEventListener("resize", close);
       document.removeEventListener("scroll", dismiss, true);
     };
   }, [point]);
+  const commands = (group:Entry[]) => group.map(({ name, icon: Icon, disabled, action, expand, checked, id, initial, shortcut, submenu }) => (
+    <button
+      role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={checked}
+      data-shortcut={shortcut}
+      aria-keyshortcuts={shortcut?.startsWith("Ctrl+")
+        ? shortcut.replace("Ctrl", "Control") + " " + shortcut.replace("Ctrl", "Meta") : shortcut}
+      key={id ?? name}
+      aria-haspopup={expand || submenu ? "menu" : undefined}
+      aria-expanded={submenu && branch?.name === name}
+      aria-controls={submenu && branch?.name === name ? popupId : undefined}
+      onPointerEnter={!submenu && !branch ? undefined : e => {
+        if (e.pointerType !== "mouse" || popup.current?.contains(e.currentTarget)) return;
+        const button = e.currentTarget;
+        if (submenu && !disabled) schedule(() => show({name,button,focus:false}));
+        else if (branch) schedule(() => show(undefined));
+      }}
+      onPointerLeave={submenu || branch ? cancel : undefined}
+      data-initial={initial || undefined}
+      disabled={disabled}
+      onClick={e => {
+        cancel();
+        if (submenu) return show({name,button:e.currentTarget,focus:true});
+        if (checked === undefined) close();
+        action();
+      }}
+    >
+      {checked !== undefined && <span className="report-choice" aria-hidden>{checked ? "✓" : ""}</span>}
+      {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
+      {Icon && <Icon size={13} aria-hidden style={{ verticalAlign: "middle", marginInlineEnd: 7 }} />}
+      {name}{(expand || submenu) && <ChevronRight size={14} aria-hidden style={{float:"right"}}/>}
+    </button>
+  ));
   return (
     <div
       role="menu"
@@ -105,13 +163,23 @@ export default function ReportContext({
               if (button && !button.disabled) button.click();
               else if (inherited && !inherited.disabled) {
                 close();
-                inherited.action();
+                inherited.action?.();
               }
             }
             return;
           }
         }
-        const buttons = Array.from(menu.current!.querySelectorAll<HTMLButtonElement>("button:enabled"));
+        cancel();
+        if (branch && (e.key === "Escape" || e.key === "ArrowLeft")) {
+          e.preventDefault();
+          e.stopPropagation();
+          show(undefined);
+          branch.button.focus({preventScroll:true});
+          return;
+        }
+        const current = (e.target as HTMLElement).closest<HTMLElement>('[role=menu]') ?? menu.current!;
+        const buttons = Array.from(current.querySelectorAll<HTMLButtonElement>("button:enabled"))
+          .filter(b => b.closest('[role=menu]') === current);
         const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (e.key === "Escape") close();
         else if (e.key === "ArrowLeft" && back) back();
@@ -128,32 +196,15 @@ export default function ReportContext({
         e.preventDefault();
       }}
     >
+      {child && <div ref={popup} role="menu" id={popupId} aria-label={branch?.name}
+        className="report-context report-actions" onPointerEnter={cancel}>
+        {commands(child())}
+      </div>}
       {groups
         .filter((g) => g.length)
         .map((group, i) => (
           <div key={i} role="group">
-            {group.map(({ name, icon: Icon, disabled, action, expand, checked, id, initial, shortcut }) => (
-              <button
-                role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
-                aria-checked={checked}
-                data-shortcut={shortcut}
-                aria-keyshortcuts={shortcut?.startsWith("Ctrl+")
-                  ? shortcut.replace("Ctrl", "Control") + " " + shortcut.replace("Ctrl", "Meta") : shortcut}
-                key={id ?? name}
-                aria-haspopup={expand ? "menu" : undefined}
-                data-initial={initial || undefined}
-                disabled={disabled}
-                onClick={() => {
-                  if (checked === undefined) close();
-                  action();
-                }}
-              >
-                {checked !== undefined && <span className="report-choice" aria-hidden>{checked ? "✓" : ""}</span>}
-                {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
-                {Icon && <Icon size={13} aria-hidden style={{ verticalAlign: "middle", marginInlineEnd: 7 }} />}
-                {name}{expand && <span aria-hidden style={{float:"right"}}>›</span>}
-              </button>
-            ))}
+            {commands(group)}
           </div>
         ))}
     </div>

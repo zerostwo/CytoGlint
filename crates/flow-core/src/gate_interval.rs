@@ -145,10 +145,50 @@ pub(super) fn positions<'a>(
     }
 }
 
+// One sample in one render pass. A detector often occurs on several axes.
+// Extrema may be reduced independently only when every event is valid on
+// both axes. Otherwise the joint scan below must exclude the same rows.
+#[derive(Default)]
+pub(super) struct Extents(std::collections::HashMap<usize, Option<[f32; 2]>>);
+
+impl Extents {
+    fn axis(&mut self, channel: usize, (t, kernel, values): Axis<'_>) -> Option<[f64; 2]> {
+        if !regular(t) || values.is_empty() {
+            return None;
+        }
+        let [lo, hi] = (*self.0.entry(channel).or_insert_with(|| {
+            let mut lo = f32::INFINITY;
+            let mut hi = f32::NEG_INFINITY;
+            for &v in values {
+                if !v.is_finite() {
+                    return None;
+                }
+                lo = lo.min(v);
+                hi = hi.max(v);
+            }
+            Some([lo, hi])
+        }))?;
+        accepts(t, lo).then_some(())?;
+        Some([projected(t, kernel, lo)?, projected(t, kernel, hi)?])
+    }
+
+    pub(super) fn full(&mut self, x: usize, y: usize, a: Axis<'_>, b: Axis<'_>) -> Option<([f64; 4], usize)> {
+        let [left, right] = self.axis(x, a)?;
+        let [bottom, top] = self.axis(y, b)?;
+        Some(([left, right, bottom, top], a.2.len()))
+    }
+}
+
 pub(super) fn extent(
     x: Axis<'_>,
     y: Option<Axis<'_>>,
     population: Option<&[bool]>,
+) -> Option<([f64; 4], usize)> {
+    extent_rows(x, y, (0..x.2.len()).filter(|&i| population.is_none_or(|mask| mask[i])))
+}
+
+pub(super) fn extent_rows(
+    x: Axis<'_>, y: Option<Axis<'_>>, rows: impl Iterator<Item = usize>,
 ) -> Option<([f64; 4], usize)> {
     if !regular(x.0) || y.is_some_and(|axis| !regular(axis.0)) {
         return None;
@@ -158,8 +198,9 @@ pub(super) fn extent(
     let mut bottom = lo;
     let mut top = hi;
     let mut count = 0;
-    for (i, &a) in x.2.iter().enumerate() {
-        if population.is_some_and(|mask| !mask[i]) || !accepts(x.0, a) {
+    for i in rows {
+        let a = x.2[i];
+        if !accepts(x.0, a) {
             continue;
         }
         if let Some((transform, _, column)) = y {
@@ -320,6 +361,29 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn shared_bounds_keep_joint_validity_and_sparse_row_order() {
+        let linear = Transform::Linear;
+        let log = Transform::Log10;
+        let l = linear.prepare().unwrap();
+        let k = log.prepare().unwrap();
+        let mut cache = Extents::default();
+        let xs = [-1., 3., 11., 0., 8.];
+        let ys = [1., 10., 3., 7., 4.];
+        let x = (&linear, &l, xs.as_slice());
+        let xlog = (&log, &k, xs.as_slice());
+        let y = (&log, &k, ys.as_slice());
+        assert_eq!(cache.full(0, 1, x, y), extent(x, Some(y), None));
+        assert_eq!(cache.full(1, 0, y, x), extent(y, Some(x), None));
+        assert!(cache.full(0, 1, xlog, y).is_none());
+        let bad = [1., 10., f32::NAN, 7., 4.];
+        let z = (&linear, &l, bad.as_slice());
+        assert!(cache.full(0, 2, x, z).is_none());
+        let mask = [true, false, true, false, true];
+        assert_eq!(extent_rows(xlog, Some(z), [0, 2, 4].into_iter()),
+            extent(xlog, Some(z), Some(&mask)));
     }
 
     #[test]

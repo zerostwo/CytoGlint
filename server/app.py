@@ -19,6 +19,8 @@ from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
 
+import activity
+import administration
 import clouds
 import members
 import ncf_hosted
@@ -63,6 +65,7 @@ app.config["FLOW_CLIENT_VERSION"] = "ff174-r1"
 app.config.update(MAX_CONTENT_LENGTH=8 * 1024 * 1024, MAX_FORM_MEMORY_SIZE=1024 * 16)
 DIST = Path(os.environ["FLOW_DIST"])
 members.initialize(STATE)
+activity.initialize(STATE)
 
 
 def home():
@@ -207,7 +210,9 @@ def session_id():
 def identity(token):
     with members.registry(STATE) as db:
         user = db.execute(
-            "SELECT users.uid, name, quota FROM sessions JOIN users USING(uid) WHERE token=? AND expires>?",
+            """SELECT users.uid, name, quota FROM sessions JOIN users USING(uid)
+               WHERE token=? AND expires>?
+               AND NOT EXISTS (SELECT 1 FROM disabled_users d WHERE d.uid=users.uid)""",
             (token, now()),
         ).fetchone()
         if user:
@@ -234,20 +239,29 @@ def guard():
     if request.method not in ("HEAD", "GET"):
         if request.headers.get("Origin") != expected:
             abort(403)
-        if request.path != "/login" and request.headers.get("X-FlowForge") != "1":
+        # Browser forms require the exact origin. Owner forms also require
+        # the signed-in owner and a session-bound CSRF token.
+        if request.endpoint not in ("login", "register", "admin") and request.headers.get("X-FlowForge") != "1":
             abort(403)
-    if request.path == "/login" or request.endpoint == "oauth_callback":
+    if request.endpoint in ("login", "register", "oauth_callback"):
         return
     g.user = identity(session_id())
     if not g.user:
+        if request.endpoint == "admin" and request.method == "GET":
+            lang = request.args.get("lang")
+            return redirect("/login?next=admin" + ("&lang=" + lang if lang in ("zh", "en") else ""))
         return redirect("/login" + folder_query()) if request.path == "/" else ("", 401)
 
     uid = g.user["uid"]
     g.home = STATE if uid == "owner" else STATE / "spaces" / uid
     if request.headers.get("X-Flow-Space", uid) != uid:
         abort(401)
-    if not owner() and request.endpoint in ("connect", "rescan"):
+    if not owner() and request.endpoint in ("connect", "rescan", "admin", "admin_script"):
         abort(403)
+    if not owner():
+        # A transfer can wait on a per-space write lock while the owner
+        # changes this member's quota or suspends their account.
+        g.refresh_member = lambda: identity(session_id())
     # Protocol check only. Old tabs must neither read nor re-save newer projects.
     # Do not invalidate their cookies or redirect away from unsaved local work.
     if (
@@ -288,7 +302,11 @@ def authenticate(name,password):
             abort(429)
         attempts.append((now(), name))
         with members.registry(STATE) as db:
-            member = db.execute("SELECT * FROM users WHERE name=?", (name,)).fetchone()
+            member = db.execute(
+                """SELECT * FROM users WHERE name=?
+                   AND NOT EXISTS (SELECT 1 FROM disabled_users d WHERE d.uid=users.uid)""",
+                (name,),
+            ).fetchone()
         valid = check_password_hash((member or account)["hash"], password)
         if not valid or (not member and name != account["name"]):
             return None
@@ -298,28 +316,41 @@ def authenticate(name,password):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    def page(**kwargs):
+        return render_template("login.html", registration_open=members.settings(STATE)["enabled"], **kwargs)
+
     if request.method == "GET":
-        return render_template("login.html")
+        return page()
     name = request.form.get("username", "")
     try:
         authenticated=authenticate(name,request.form.get("password",""))
     except TooManyRequests:
-        return render_template("login.html", error="Too many attempts. Try again in two minutes."), 429
+        return page(error="Too many attempts. Try again in two minutes."), 429
     if not authenticated:
-        return render_template("login.html", error="Incorrect username or password."), 401
+        return page(error="Incorrect username or password."), 401
     member=None if authenticated is account else authenticated
     key = secrets.token_urlsafe(32)
     revoke(session_id())
     if member:
         init_home(STATE / "spaces" / member["uid"])
         with members.registry(STATE) as db:
-            if not db.execute("INSERT INTO sessions SELECT ?,uid,? FROM users WHERE uid=? AND hash=?",
+            if not db.execute("""INSERT INTO sessions SELECT ?,uid,? FROM users WHERE uid=? AND hash=?
+                                  AND NOT EXISTS (SELECT 1 FROM disabled_users d WHERE d.uid=users.uid)""",
                               (digest(key), now() + 43200, member["uid"], member["hash"])).rowcount:
                 abort(401)
     else:
         with database(STATE) as db:
             db.execute("INSERT INTO logins VALUES(?,?)", (digest(key), now() + 43200))
-    response = redirect("/" + folder_query(), 303)
+    try:
+        activity.logged_in(STATE, "owner" if member is None else member["uid"])
+    except sqlite3.Error:
+        # The session is already committed. Metrics must not prevent login.
+        app.logger.warning("Could not update login count")
+    destination = "/" + folder_query()
+    if not member and request.args.get("next") == "admin":
+        lang = request.args.get("lang")
+        destination = "/admin" + ("?lang=" + lang if lang in ("zh", "en") else "")
+    response = redirect(destination, 303)
     response.set_cookie(
         cookie(),
         key,
@@ -329,6 +360,23 @@ def login():
         max_age=43200,
     )
     return response
+
+
+@app.post("/api/activity")
+def record_activity():
+    # A previous tab must not attribute its final interval to a new account.
+    if request.headers.get("X-Flow-Space") != g.user["uid"]:
+        abort(401)
+    if request.content_length is None or request.content_length > 128:
+        abort(400)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.keys() != {"active_ms"}:
+        abort(400)
+    try:
+        activity.report(STATE, g.user["uid"], data["active_ms"])
+    except ValueError:
+        abort(400)
+    return "", 204
 
 
 @app.post("/api/logout")
@@ -1233,6 +1281,7 @@ def verify_owner(password):
         abort(403)
 
 
+administration.configure(app, STATE, account, database, session_id, folder_query)
 spaces.configure(app, home, database, inventory, clouds)
 clouds.configure(app, session_id, origin, STATE, verify_owner)
 

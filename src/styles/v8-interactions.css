@@ -1,6 +1,6 @@
 /* Axis settings, the channel matrix and right-click menus may be in the
    worksheet, in a dialog, or in a portal under body. */
-:is(.plot-axis-menu[data-axes],.plot-menu[role],.quick-comparison[role],dialog.bi-axis-dialog,dialog.bi-parameter-menu) {
+:is(.quick-comparison[role],dialog.bi-axis-dialog,dialog.bi-parameter-menu) {
   --ff-text:var(--ff-ink);
   --ff-border:var(--ff-hair);
   --ff-hover:var(--ff-active);
@@ -14,7 +14,6 @@
   font-family:var(--ff-font);
 }
 .plot-axis-menu[data-axes] {
-  width:min(326px, calc(100vw - 20px));
   font-size:12px;
   line-height:1.35;
   scroll-padding-block:6px 32px;
@@ -34,9 +33,7 @@
     border-radius:3px;
   }
   & button:enabled:hover {background:var(--ff-active); color:var(--ff-accent)}
-  & .axis-menu-tools {margin:3px 0}
-  & .axis-menu-tools button, & button.axis-clear-gain {background:transparent; color:var(--ff-accent)}
-  & .axis-menu-tools button[aria-expanded=true] svg {transform:rotate(90deg)}
+  & button.axis-clear-gain {background:transparent; color:var(--ff-accent)}
   & .scale-choices {gap:3px; background:var(--ff-head); border-radius:4px}
   & footer {border-color:var(--ff-divider); padding-top:5px}
   & footer > div button {min-width:24px; min-height:24px; background:var(--ff-chrome); padding-inline:5px}
@@ -91,7 +88,6 @@
 
 /* Preserve the detector swatch, alias and individual A/H/W actions. */
 .ff-studio .plot-axis-menu.ff-axis-matrix {
-  width:min(300px, calc(100vw - 20px));
   & > header {height:auto}
   & .ff-channel-row {grid-template-columns:minmax(0,1fr) repeat(3,28px); min-height:26px; padding-inline:5px}
   & .ff-channel-row .ff-param {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
@@ -126,10 +122,6 @@
     background:linear-gradient(135deg,var(--ff-active) 50%,var(--ff-paper) 50%); border-color:var(--ff-hair);
   }
   & .plot-gate-palette button[type=submit]:enabled {background:var(--ff-fill); border-color:var(--ff-fill); color:white}
-  & :is(.plot-menu-gate,.plot-gate-batch) button:is([data-review-gate],[data-review-gates]) {
-    color:var(--ff-danger);
-    &:enabled:is(:hover,:focus-visible) {background:var(--ff-danger-bg); color:var(--ff-danger)}
-  }
 }
 
 /* Numeric feedback floats over the plot. Hit boxes, plot bounds, warnings,

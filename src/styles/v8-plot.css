@@ -193,45 +193,10 @@
   color: var(--ff-ink);
 }
 
-.ff-studio .plot-axis-menu.ff-axis-matrix {
-  width: 252px;
-  padding: 0;
-  background: var(--ff-paper);
-  color: var(--ff-ink);
-  border: 1px solid var(--ff-hair);
-  border-radius: 6px;
-  box-shadow: 0 4px 18px #061a3330;
-  font: 11.5px/1.15 var(--ff-font);
-}
-.ff-studio .ff-axis-matrix > header {
-  margin: 0;
-  padding: 0 4px 0 9px;
-  height: 27px;
-  gap: 4px;
-  background: var(--ff-paper);
-  border-bottom: 1px solid var(--ff-hair);
-}
-.ff-studio .ff-axis-matrix > header b { color: var(--ff-ink); font-weight: 600; }
-.ff-studio .ff-axis-matrix > header strong {
-  min-width: 0;
-  color: var(--ff-blue);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ff-studio .ff-axis-matrix button {
+.ff-studio .ff-axis-picker button {
   padding: 0 4px;
-  height: 20px;
-  min-height: 0;
   min-width: 0;
-  background: transparent;
-  border: none;
-  color: inherit;
-  font: inherit;
-  border-radius: 3px;
 }
-.ff-studio .ff-axis-matrix button:enabled:hover { background: var(--ff-active); color: var(--ff-blue); }
-.ff-studio .ff-axis-matrix button:focus-visible { outline: 1px solid var(--ff-blue); outline-offset: -1px; }
 .ff-studio .ff-axis-picker input[type=search] {
   width: calc(100% - 10px);
   margin: 4px 5px;

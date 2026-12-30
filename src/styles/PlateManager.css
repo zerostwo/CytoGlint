@@ -84,11 +84,12 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.pm-context button[aria-haspopup] span {
-  float: right;
-  font-size: 14px;
-  line-height: 1;
+.pm-context button:is([aria-haspopup],.pm-tools-back) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
+.pm-context button[aria-haspopup] svg { margin-inline-start: auto; }
 .pm-context :is(.pm-copy-events, .pm-copy-templates, .pm-paste-templates, .pm-paste-events, .pm-duplicate-samples) svg {
   vertical-align: -2px;
   margin-inline-end: 5px;
@@ -372,7 +373,6 @@ dialog.pm-work .pm-grid {
   --pm-item-height: 24px;
   position: fixed;
   z-index: 20000;
-  width: 230px;
   max-width: 95vw;
   max-height: calc(100dvh - 12px);
   overflow: auto;

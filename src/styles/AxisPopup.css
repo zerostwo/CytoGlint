@@ -1,51 +1,67 @@
-/* Worksheet axes share one anchor and width while switching tools. */
-.ff-studio .plot-axis-menu[data-axes][data-axis-context] {
-  width: min(320px, calc(100vw - 20px));
+/* The same geometry for caption, tick and keyboard entry, including axis
+   popups portalled into the paper editor. Only the channel list grows. */
+.plot-axis-menu[data-axes][data-mode] {
+  width: min(268px, calc(100vw - 20px));
   max-height: calc(100dvh - 20px);
+  padding: 0 5px 5px;
   overscroll-behavior: contain;
-  scroll-padding-top: 38px;
+  scroll-padding-block: 36px 40px;
+  & > header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -5px;
+    padding: 2px 5px 2px 9px;
+    align-items: center;
+    gap: 3px;
+    background: var(--ff-head);
+  }
+  & > header b {
+    margin-inline-end: auto;
+    color: var(--ff-ink);
+  }
+  & button { height: auto; min-height: 24px; }
+  & > header button {
+    flex: none;
+    min-width: 24px;
+    padding-inline: 3px;
+  }
+  & > header button[aria-pressed=true] {
+    background: var(--ff-active);
+    color: var(--ff-accent);
+  }
+  & .axis-parameters {
+    min-width: 0;
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+  & .ff-axis-picker { margin-inline: -5px; }
+  & .ff-channel-list { max-height: clamp(78px, 100dvh - 205px, 286px); }
+  & .ff-axis-picker .ff-channel-row .ff-param { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+  & .ff-axis-picker[data-signals="2"] .ff-channel-row { grid-template-columns: minmax(0,1fr) repeat(2,28px); }
+  & .ff-channel-row .ff-param span { min-width: 0; }
+  & footer > div {
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  & footer > div > button {
+    min-width: 24px;
+    padding-inline: 3px;
+    white-space: nowrap;
+  }
+  & footer > div .axis-settings {
+    margin-inline-start: auto;
+    color: var(--ff-accent);
+  }
+  & .axis-bound-pair label { white-space: nowrap; }
+  & .axis-bi-editor { flex-wrap: wrap; }
+  & .axis-bi-editor label { flex-basis: 165px; }
+  & .axis-limits-action { bottom: 0; }
 }
-.ff-studio .plot-axis-menu[data-axis-context] > header {
-  position: sticky;
-  top: -6px;
-  z-index: 2;
-  align-items: center;
-  gap: 4px;
-  background: var(--ff-paper);
-}
-.ff-studio .plot-axis-menu[data-axis-context=channels] > header { top: 0; }
-.ff-studio .plot-axis-menu[data-axis-context] > header strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ff-studio .plot-axis-menu[data-axis-context] > header button {
-  flex: none;
-  height: auto;
-  min-height: 24px;
-  gap: 3px;
-}
-.ff-studio .plot-axis-menu[data-axis-context] > header .axis-switch,
-.ff-studio .plot-axis-menu[data-axis-context] > header button[aria-pressed=true] {
-  background: var(--ff-active);
-  color: var(--ff-accent);
-}
-.ff-studio .plot-axis-menu[data-axis-context] footer > div {
-  gap: 3px;
-  flex-wrap: wrap;
-}
-.ff-studio .plot-axis-menu[data-axis-context] footer > div > button {
-  min-width: 24px;
-  padding-inline: 4px;
-  white-space: nowrap;
-}
-.ff-studio .plot-axis-menu[data-axis-context] footer > div .axis-settings {
-  margin-left: auto;
-  color: var(--ff-accent);
-}
-.ff-studio .plot-axis-menu[data-axis-context] .axis-bound-pair label { white-space: nowrap; }
 @media (pointer: coarse) {
-  .ff-studio .plot-axis-menu[data-axis-context] > header button,
-  .ff-studio .plot-axis-menu[data-axis-context] footer > div > button { min-height: 32px; }
+  .plot-axis-menu[data-axes][data-mode] {
+    & button, & footer > div button { min-height: 32px; }
+    & .ff-axis-picker[data-signals="2"] .ff-channel-row { grid-template-columns: minmax(0,1fr) repeat(2,32px); }
+  }
 }

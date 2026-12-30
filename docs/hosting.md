@@ -28,6 +28,23 @@ mkdir -p "$FLOW_ROOT"
 
 Initialize the owner only once, in an empty state directory. The command reads the password interactively. When using a custom Cargo target directory, update `FLOW_CLI` to the path printed by the build. Open [the local login](http://127.0.0.1:9118/login). Create an additional user with `.venv/bin/python server/members.py add researcher`. Set `FLOW_SYNC=1` only after verifying the configured source. This enables background scanning and catalogue maintenance.
 
+## Invitation registration and storage
+
+Sign in as the existing site owner. Open **Tools → Site administration** in the library or **Window → Site administration** in the workbench. The console opens in a separate tab at `/admin`. Ordinary accounts cannot use the console.
+
+1. Set the default storage limit or keep 100 GiB. Generate an invitation for one person, choose 1–365 days (default 7) and confirm the initial limit for this account.
+2. Copy the six-character code immediately and send it privately. Later the console shows only its last two characters. Revoke unused invitations if a code is lost or sent to the wrong person.
+3. The recipient opens `/register` from the sign-in page and enters the code. New codes accept either case. Older 32-character codes remain case-sensitive until redeemed, revoked or expired. The recipient chooses a username and a password of 12–512 characters, then signs in. A successful registration consumes the code. Pausing registration blocks new signups without changing expiry dates or existing logins.
+4. In **Users**, check storage usage, change a member's quota in whole GiB or suspend access. The quota covers personal inputs and projects, including pending transfers. It cannot be reduced below current usage. Changes to defaults apply to future invitations. Disabling an account revokes its sessions and retains its files. Re-enabling it requires a new login.
+
+Back up the full state, including `members.sqlite` and the matching `invite.key`. The service creates this private key on first issue of a short code. Preserve its permissions (0600). Never replace the key independently. Do not start an older service that ignores suspensions or cannot read short codes with this state.
+
+### Account activity
+
+The owner sees each account's successful sign-ins, use sessions, estimated active duration and most recent activity in UTC. Counts start with this release. Open tabs must reload the new client after saving their work. A workbench visit starts a new session after 30 minutes without activity. Refreshing the page or switching tabs within that period keeps the current session. Sign-ins are counted separately, including sign-ins that lead directly to the administration page.
+
+The hosted workbench and library report active intervals while visible and focused. After 60 seconds without input the timer pauses. Overlapping intervals for one account are counted once. Reports can be lost when offline or closing the browser, so durations are estimates. The server keeps one aggregate row per account and receives no keystrokes, pointer positions, file names or experiment contents from the timer.
+
 ## Optional integrations
 
 | Setting | Use |

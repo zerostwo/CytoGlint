@@ -148,7 +148,10 @@ dialog.paper-plot-editor::backdrop {
   color: #005f54;
   background: #d8f0ea;
 }
-.paper-live[data-menu=tools] .report-context.report-actions { width: 272px; }
+.paper-live .report-context .report-context { max-width:calc(100vw - 10px); }
+.paper-live .report-context button[aria-expanded=true] {
+  background:var(--ff-active); color:var(--ff-accent);
+}
 .paper-live[data-menu=tools] .report-context [role=group]:nth-last-child(-n+3) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -159,7 +162,6 @@ dialog.paper-plot-editor::backdrop {
   color: #006e66;
   font-weight: bold;
 }
-.paper-live[data-menu=gating] .report-context.report-actions { width: 258px; }
 .paper-live .report-context button {
   overflow-wrap: anywhere;
   white-space: normal;
@@ -202,8 +204,7 @@ dialog.paper-plot-editor::backdrop {
     color: var(--pp-ink);
     background: var(--pp-panel);
     border-color: var(--pp-edge);
-    & .paper-live > :where(header,footer,[role=toolbar],.paper-settings),
-    & .report-context.report-actions {
+    & .paper-live > :where(header,footer,[role=toolbar],.paper-settings) {
       background: var(--pp-panel);
       color: var(--pp-ink);
       border-color: var(--pp-edge);

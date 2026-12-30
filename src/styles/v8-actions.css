@@ -1,54 +1,142 @@
 @media screen {
-  /* Portal menus must inherit the workspace palette even outside .ff-studio. */
-  :is(.gm-menu,.tree-context,.pm-context,.pm-row-menu,.kg-menu,.bt-heat-menu,.plot-output-menu,
-      .plot-share-menu,.native-library-context-menu,.spectrum-emission-menu,.report-context,
-      .sample-ribbon-choices,dialog.ps-menu) {
+  /* Menus may be mounted in a plot, a dialog or a portal under body.
+     Keep the frame and typography independent of that container. */
+  :is(.tree-context,.gm-menu,.native-library-context-menu,.pm-context,.pm-row-menu,.kg-menu,
+      .bt-heat-menu,.pg-menu,.plot-share-menu,.spectrum-emission-menu,.report-context.report-actions,
+      .sample-ribbon-choices,dialog.ps-menu,.plot-axis-menu[data-axes],.plot-menu[role],
+      .plot-output-menu,.ff-studio .plot-menu.plot-commands .plot-output-menu) {
     --ff-text:var(--ff-ink);
     --ff-header:var(--ff-head);
     --ff-border:var(--ff-hair);
     --ff-hover:var(--ff-active);
     --ff-action:var(--ff-fill);
-    font-family:var(--ff-font);
+    box-sizing:border-box;
+    font:12px/1.35 var(--ff-font);
     background:var(--ff-paper);
     color:var(--ff-ink);
     border:1px solid var(--ff-hair);
     border-radius:5px;
     box-shadow:var(--ff-popup-shadow);
-    max-height:calc(100dvh - 10px);
     overscroll-behavior:contain;
   }
-  .gm-menu .studio-items { min-width:min(220px,86vw) }
-  .tree-context { min-width:min(218px,94vw); max-width:calc(100vw - 10px) }
-  .tree-context-title,.gm-menu .ff-document-list > button:first-child,
+
+  /* A menu keeps the same outer width as its command pages change. Leave
+     room for shortcuts, then wrap a long command instead of widening the
+     panel against the screen edge. Keep custom editors' own dimensions. */
+  :is(.tree-context,.gm-menu,.pm-context,.pm-row-menu,.kg-menu,.pg-menu,.bt-heat-menu,
+      .native-library-context-menu,.plot-share-menu)[role] {
+    min-width:0;
+    max-width:calc(100vw - 12px);
+    max-height:calc(100dvh - 12px);
+    overflow:auto;
+    scrollbar-width:thin;
+  }
+  :is(.tree-context,.pm-context)[role] { width:240px }
+  .tree-context[role] {
+    & > button {
+      text-align:start;
+      white-space:normal;
+      overflow-wrap:anywhere;
+      border-radius:3px;
+    }
+    & > button > :is(svg,kbd) { flex:none; white-space:nowrap }
+    & > button[data-tree-back] { justify-content:flex-start; gap:4px }
+    & > :is(.tree-context-title,strong) { max-width:100%; overflow-wrap:anywhere }
+  }
+  .native-library-context-menu {
+    position:fixed;
+    z-index:1500;
+    padding:3px;
+    width:240px;
+    & > button {
+      width:100%; min-height:24px; padding:2px 7px; border:0; border-radius:3px;
+      font:inherit; text-align:start; white-space:normal; overflow-wrap:anywhere;
+    }
+  }
+  .gm-menu[role] {
+    width:max-content;
+    min-width:min(178px,calc(100vw - 12px));
+    max-width:min(310px,calc(100vw - 12px));
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:max-content;
+    &:has(> .studio-items,> .ff-file-items) { width:296px }
+    & :is(.studio-items,.ff-file-items) { min-width:0; width:100% }
+    &[data-gate-manager] { width:276px }
+    & > button[role^=menuitem] {
+      min-height:24px;
+      height:auto;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+    & > button[role^=menuitem] > span:not(.gm-target-detail) { white-space:normal }
+    & > button.gm-target { min-height:39px }
+    & > button.gm-target small { max-width:12.5em }
+    & .plot-save-formats button[data-mode] {
+      background:var(--ff-chrome); color:var(--ff-ink); border-color:var(--ff-hair);
+      &:enabled:is(:hover,:focus-visible) { background:var(--ff-active); color:var(--ff-accent) }
+    }
+    & .plot-gate-palette { width:100% }
+    & .plot-gate-palette > div:last-child { flex-wrap:wrap }
+  }
+  .pm-context[role] button { white-space:normal; overflow-wrap:anywhere }
+  .pm-context[role] button[aria-checked=true] { color:var(--ff-accent) }
+  .pm-work .pm-row-menu[role] { width:240px }
+  .plot-share-menu[role] { width:max-content }
+  .spectrum-emission-menu[role] {
+    width:min(240px,100%);
+    max-height:100%;
+    overflow:auto;
+    & > button { font:inherit; padding:4px 7px; overflow-wrap:anywhere }
+  }
+  .ff-report .report-context.report-actions { width:304px }
+  .paper-live[data-menu] .report-context.report-actions { width:272px }
+  .report-context.report-actions[role] {
+    min-width:0;
+    & button { white-space:normal; overflow-wrap:anywhere }
+  }
+  :is(.gm-menu[data-gate-manager],.tree-context,.pm-context,.report-context) { scrollbar-gutter:stable }
+
+  .tree-context-title,.view-tree-menu strong,.gm-menu .ff-document-list > button:first-child,
+  .ff-studio > .gm-menu[data-gate-manager] > strong,.gm-menu > strong,
+  .tree-context[role] > button[data-tree-back],.pm-context[role] > button.pm-tools-back,
   dialog.ps-menu :is(header,footer,.ps-channel-names,.ps-axis-choice:first-child) {
     color:var(--ff-ink); background:var(--ff-head); border-color:var(--ff-hair);
   }
-  .gm-menu strong, .gm-menu .studio-items kbd,.tree-context kbd,
+  .gm-menu .studio-items kbd,.tree-context kbd,.pm-row-menu kbd,.kg-menu kbd,.bt-heat-menu kbd,
   .gm-menu .ff-file-items kbd,.gm-menu .gm-copy-hint {
     color:var(--ff-muted); opacity:1;
   }
-  .gm-menu :is(hr,.studio-items hr), .tree-context hr { border-color:var(--ff-divider) }
+  .gm-menu :is(hr,.studio-items hr),.tree-context hr { border-color:var(--ff-divider) }
+  .tree-context button:is([data-tree-group-menu=create],[data-tree-group-menu=analysis],[data-report-action=undo],[data-scope-action=undo]) {
+    border-top-color:var(--ff-divider);
+  }
+  .tree-context button[data-specimen-action=export] { border-bottom-color:var(--ff-divider) }
   .gm-menu button > span:first-child, .gm-menu .ff-file-items svg { color:var(--ff-accent) }
   .gm-menu :is(.studio-items,.ff-file-items) > button,
-  .tree-context button:not([data-plot-action="delete-all"],[data-blank-action^="remove"]),
-  dialog.ps-menu :is(button,input[type=number]), .pm-row-menu button, .pm-context button,
-  .native-library-context-menu button, .kg-menu button {
+  dialog.ps-menu :is(button,input[type=number]), .pm-row-menu button,
+  :is(.tree-context,.pm-context,.native-library-context-menu,.kg-menu,
+      .plot-share-menu,.spectrum-emission-menu) > button {
     background:var(--ff-paper); color:var(--ff-ink);
   }
   .gm-menu .studio-items > button[aria-checked=true],.gm-menu .gm-rank-checks button[aria-checked=true],
   .gm-menu button:enabled:is(:hover,:focus-visible), .gm-menu .studio-items > button:enabled:is(:hover,:focus-visible),
-  .tree-context button:enabled:is(:hover,:focus-visible), dialog.ps-menu button:enabled:hover,
-  :is(.pm-row-menu,.pm-context,.kg-menu,.native-library-context-menu,.spectrum-emission-menu,.plot-share-menu) button:enabled:hover,
-  :is(.ff-report,.paper-live) .report-context button:enabled:is(:hover,:focus-visible),
+  dialog.ps-menu button:enabled:hover,
+  :is(.tree-context,.pm-context,.pm-row-menu,.kg-menu,.pg-menu,.native-library-context-menu,
+      .spectrum-emission-menu,.plot-share-menu,.report-context.report-actions)[role] button:enabled:is(:hover,:focus-visible),
   .sample-ribbon-choices [role=option][aria-selected=true] {
     background:var(--ff-active); color:var(--ff-accent);
   }
-  .gm-menu .studio-items > button[aria-checked=true] { font-weight:600 }
-  .tree-context button:is([data-plot-action="delete-all"],[data-blank-action^="remove"]) {
-    color:var(--ff-danger); background:var(--ff-paper);
+  :is(.tree-context,.pm-context,.pm-row-menu,.kg-menu,.pg-menu,.native-library-context-menu,.gm-menu,
+      .bt-heat-menu,.spectrum-emission-menu,.plot-share-menu,.report-context.report-actions)[role] button[role^=menuitem]:focus-visible {
+    outline:2px solid var(--ff-focus); outline-offset:-2px;
   }
-  .tree-context button:is([data-plot-action="delete-all"],[data-blank-action^="remove"]):enabled:is(:hover,:focus-visible) {
-    color:var(--ff-danger); background:var(--ff-danger-bg);
+  .gm-menu .studio-items > button[aria-checked=true] { font-weight:600 }
+  :is(.tree-context,.gm-menu,.pm-context,.pm-row-menu,.plot-menu.plot-commands.context-panel)[role] button:is(
+      [data-review-gate],[data-review-gates],[data-plot-action="delete-all"],
+      [data-blank-action^="remove"],[data-gm-edit="Delete"],[data-row-command=delete],
+      .pm-delete-events,.pm-delete-sample,.pm-delete-specimen,.pm-remove-blank) {
+    color:var(--ff-danger); background:var(--ff-paper);
+    &:enabled:is(:hover,:focus-visible) { color:var(--ff-danger); background:var(--ff-danger-bg) }
   }
   dialog.ps-menu :is(button,input[type=number]) { border-color:var(--ff-hair) }
   dialog.ps-menu .ps-axis-choice button[aria-pressed=mixed] { color:var(--ff-accent); border-bottom-color:var(--ff-blue) }

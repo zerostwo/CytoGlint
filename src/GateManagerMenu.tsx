@@ -25,12 +25,14 @@ export function GateMenu({
   label,
   back,
   initialSubmenu,
+  rootTop,
   palette,
   createPlot,
 }: {
   createPlot?: (kind: GatePlotKind) => void;
   back?: () => void;
   initialSubmenu?: string;
+  rootTop?: { current: number | undefined };
   palette?: boolean;
   point: GateMenuPoint;
   close: () => void;
@@ -47,10 +49,15 @@ export function GateMenu({
       // A color tool opened on a row near the bottom must leave its swatch
       // and gate name visible. Follow it when the table scrolls or resizes.
       const anchor = point.aboveTrigger ? point.trigger.getBoundingClientRect() : undefined;
+      const preferredY = back ? rootTop?.current ?? point.y : point.y;
       const top = anchor && anchor.top >= node.offsetHeight + 10
-        ? anchor.top - node.offsetHeight - 5 : anchor ? anchor.bottom + 5 : point.y;
+        ? anchor.top - node.offsetHeight - 5 : anchor ? anchor.bottom + 5 : preferredY;
       node.style.left = Math.max(5, Math.min(anchor?.left ?? point.x, window.innerWidth - node.offsetWidth - 5)) + "px";
-      node.style.top = Math.max(5, Math.min(top, window.innerHeight - node.offsetHeight - 5)) + "px";
+      const y = Math.max(5, Math.min(top, window.innerHeight - node.offsetHeight - 5));
+      node.style.top = y + "px";
+      // Subpages remount for keyboard focus. Keep the root's clamped top
+      // when a shorter page opens near the bottom of the viewport.
+      if (rootTop && !back) rootTop.current = y;
     };
     const outside = (e: Event) => {
       if (point.trigger.hasAttribute("aria-expanded") && point.trigger.contains(e.target as Node)) return;
@@ -75,7 +82,7 @@ export function GateMenu({
       window.removeEventListener("resize", place);
       window.removeEventListener("blur", close);
     };
-  }, [point, close, initialSubmenu]);
+  }, [point, close, initialSubmenu, rootTop]);
   return createPortal(
     <div
       role={palette ? "dialog" : "menu"}
@@ -227,6 +234,7 @@ export function GateActions({
     zh = locale === "zh-CN";
   const [page, navigate] = useState<"actions" | "create" | "gating" | "ink">("actions");
   const [returned, setReturned] = useState<string>();
+  const rootTop = useRef<number>(undefined);
   const back = () => {
     setReturned(page);
     navigate("actions");
@@ -297,6 +305,7 @@ export function GateActions({
   return (
     <GateMenu
       key={page}
+      rootTop={rootTop}
       palette={page==="ink"}
       point={point}
       close={close}

@@ -15,7 +15,7 @@ import {
   type DragEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronsDownUp, ChevronsUpDown, ClipboardPaste, Copy, Download, FilePlus2, FileText, Printer, Upload, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, ClipboardPaste, Copy, Download, FilePlus2, FileText, Printer, Upload, X } from "lucide-react";
 import { fileScope, newReportCopy, nextTreeCopy, scopeTargets, type ReportCopy, type ScopeTools } from "./scope-tree";
 import {gateCount} from "./home-clipboard";
 import NamedGateDialog from "./NamedGateDialog";
@@ -956,13 +956,14 @@ export function useTreeCommands({
     event.preventDefault();
     event.stopPropagation();
     if (busy || samplesById.get(sample.id) !== sample) return;
+    // The well menu hands off to the sample commands in the same spot.
+    const menu = event.currentTarget.closest(".pm-context")?.getBoundingClientRect();
     const anchor = trigger.getBoundingClientRect();
-    const mouse = "clientX" in event && event.detail > 0;
     setMenu({
       target: { kind: "sample", id: sample.id, sample },
       trigger, fromWell: true,
-      x: mouse ? event.clientX : anchor.left,
-      y: mouse ? event.clientY : anchor.bottom,
+      x: menu?.left ?? anchor.left,
+      y: menu?.top ?? anchor.bottom,
     });
   } : undefined;
   const expandName = zh ? "展开全部子节点" : "Expand all children";
@@ -1687,7 +1688,7 @@ export function useTreeCommands({
       if (!s || samplesById.get(s.id) !== s) return rows;
       const count = s.gates.filter(isLogicalGate).length;
       add(zh ? "新建逻辑门…" : "New logical gate…", () => onLogicalGate(s), !s.gates.length, "Ctrl+L");
-      add(zh ? "删除全部逻辑门…" : "Delete all logical gates…", () => deleteLogic(s), !count || !deletePlotsEnabled, String(count));
+      add(zh ? "删除全部逻辑门…" : "Delete all logical gates…", () => deleteLogic(s), !count || !deletePlotsEnabled, String(count), "removeLogicalGates");
       return rows;
     }
     if (!enabled && !plot && !gate) {
@@ -1814,7 +1815,7 @@ export function useTreeCommands({
           gate.available===false||!s.plots.some(p=>p.kind!=="spectrum"));
         add(zh?"颜色和格式…":"Color and format…",()=>onGateAction(gate,"format"));
         if(!onEventFiles)add(zh?"导出事件…":"Export events…",()=>onGateAction(gate,"events"),gate.available===false);
-        add(zh?"删除门…":"Delete gate…",()=>onGateAction(gate,"delete"),gate.can_delete===false);
+        add(zh?"删除门…":"Delete gate…",()=>onGateAction(gate,"delete"),gate.can_delete===false,undefined,"removeGate");
       }
       if(onEventFiles)add(zh?"导出事件…":"Export events…",()=>onEventFiles({ids:[s.id],gate:gate.id}),gate.available===false);
       if (isLogicalGate(gate)) add(zh ? "编辑逻辑门" : "Edit logical gate", () => onLogicalGate(s, gate));
@@ -1851,7 +1852,7 @@ export function useTreeCommands({
         false,
         "Ctrl+D",
       );
-      if(onDeletePlot)add(zh?"删除图…":"Delete plot…",()=>onDeletePlot(plot),plot.can_delete===false);
+      if(onDeletePlot)add(zh?"删除图…":"Delete plot…",()=>onDeletePlot(plot),plot.can_delete===false,undefined,"removePlot");
       add(nameAction, () => renameTarget(target), plot.can_rename === false, "F2");
       if (onTemplate && plot.kind !== "spectrum") {
         if (transferable) add(zh ? "复制图模板" : "Copy plot template", () => copySingle(s, plot), !canTransfer(s), "Ctrl+C");
@@ -3092,7 +3093,7 @@ function TreePopup({ pos, rows, close, selectionTitle }: { selectionTitle?:strin
       {wellTitle && <div className="tree-context-title" title={wellTitle}>{wellTitle}</div>}
       {nested && group && <button key="return" data-tree-back="" data-comp-action={group.compAction && "back"}
         data-scope-action={group.scopeAction && "back"} data-report-action={group.reportAction && "back"} role="menuitem" onClick={() => setNested(undefined)}>
-        ‹ {group.label}
+        <ChevronLeft size={14} aria-hidden />{group.label}
       </button>}
       {visible.map((row) => (
         <button
@@ -3128,7 +3129,7 @@ function TreePopup({ pos, rows, close, selectionTitle }: { selectionTitle?:strin
         >
           {row.label}
           {row.checked==="mixed" ? <span aria-hidden="true">−</span> : row.checked && <Check size={14} aria-hidden="true" />}
-          {row.submenu && <span aria-hidden>›</span>}
+          {row.submenu && <ChevronRight size={14} aria-hidden />}
           {row.key && <kbd>{row.key}</kbd>}
         </button>
       ))}

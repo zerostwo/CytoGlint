@@ -4,7 +4,7 @@ import type { VisibleLayer } from "./overlay-paint";
 import { axisGainRows, gainStar, gainText, gainTitle, postGainFactor } from "./gain-indicator";
 import { Fragment, type Ref, useImperativeHandle, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Tags, Check, ChevronDown, ChevronLeft, ChevronRight, ListFilter, RotateCcw, Search, SlidersHorizontal, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Tags, Check, ChevronDown, ChevronRight, ListFilter, RotateCcw, Search, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useI18n } from "./i18n";
 import { axisParameterChange, parameterGroups, parameterVisible } from "./parameter-visibility";
 import { studioParameters } from "./studio-parameters";
@@ -669,26 +669,18 @@ function AxisMenu({
     current = settings[key],
     index = settings[axis];
   const counts = plot.kind === "histogram" && axis === "y";
-  const gain = counts ? undefined : postGainFactor(sample, index);
   const adjusted = actions.clearPostGain ? axisGainRows(sample, plot, axis, gainLayers) : [];
   const clearGain = zh ? "清除后增益" : "Clear post gain";
   const resetName = zh ? "重置零以下范围" : "Reset Below Zero Value";
   const original = plot.axis_ranges ?? { x: null, y: null };
-  // Keep the draft mounted across collapse/reopen, without loading a
-  // hidden form when the user only wants the channel list.
+  // Mount the precise editor on demand and preserve its draft on collapse.
   const [settingsOpen, showSettings] = useState<boolean | undefined>(menu.field ? true : undefined);
   const [pending, onDraft] = useState(false);
-  // Both mouse buttons use the same picker in the worksheet. Keep the
-  // grouped signal browser available without mixing it with range edits.
-  const studio = !!menu.studio;
-  const [page, setPage] = useState(menu.mode);
+  // The caption and tick strip choose the initial focus in the same popup.
   const [grouped, group] = useState(false);
-  const channelPicker = studio ? page === "channel" : menu.mode === "channel" && !settingsOpen;
-  const matrix = studio && channelPicker && !grouped;
   const canPickChannel = !counts || !!actions.changeKind;
-  const aliases = !counts && actions.editAliases && channelPicker;
-  const scaleLabel = counts ? (zh ? "范围" : "Range") : (zh ? "刻度" : "Scale");
-  const switchLabel = channelPicker ? (zh ? "坐标轴设置" : "Axis settings") : (zh ? "选择通道" : "Channels");
+  const matrix = !!menu.studio && canPickChannel && !grouped;
+  const scaleLabel = zh ? "刻度" : "Scale";
   const groupLabel = zh ? "按信号类型分组" : "Group by signal type";
   const aliasLabel = zh ? "通道别名…" : "Channel aliases…";
   const resetBelow = !counts && current.type === "logicle" && (
@@ -727,12 +719,17 @@ function AxisMenu({
       request.next ? '.axis-bi-editor input:enabled' : '[data-limit-axis="' + axis + '"] .axis-bound-pair input:enabled');
     field?.focus({preventScroll: true});
     field?.select();
+    field?.scrollIntoView({block:"nearest", inline:"nearest"});
   }, [actions.busy, plot, axis, revision]);
   useLayoutEffect(() => {
     const node = box.current!;
     const position = () => {
       node.style.left = Math.max(8, Math.min(menu.left, window.innerWidth - node.offsetWidth - 10)) + "px";
       node.style.top = Math.max(8, Math.min(menu.top, window.innerHeight - node.offsetHeight - 10)) + "px";
+      // A shorter viewport can push an active limit under the sticky actions.
+      const focused = document.activeElement;
+      if (node.contains(focused) && focused?.closest(".axis-limits"))
+        focused.scrollIntoView({block:"nearest", inline:"nearest"});
     };
     position();
     const observer = new ResizeObserver(position);
@@ -754,18 +751,18 @@ function AxisMenu({
   useLayoutEffect(() => {
     const node = box.current!;
     node.scrollTop = 0;
-    const field = !channelPicker && settingsOpen ? node.querySelector<HTMLInputElement>(
+    const field = settingsOpen ? node.querySelector<HTMLInputElement>(
       '[data-limit-axis="' + axis + '"] ' +
       (menu.field === "bi" ? ".axis-bi-editor" : ".axis-bound-pair") + " input:enabled") : null;
-    const target = field ?? (channelPicker
-      ? node.querySelector<HTMLElement>('section:not([hidden]) input[type="search"]') ??
-        node.querySelector<HTMLElement>('section:not([hidden]) button[aria-pressed="true"]:enabled')
+    const target = field ?? (canPickChannel && (menu.mode === "channel" || grouped)
+      ? node.querySelector<HTMLElement>('.axis-parameters input[type="search"]') ??
+        node.querySelector<HTMLElement>('.axis-parameters button[aria-pressed="true"]:enabled')
       : node.querySelector<HTMLElement>('.scale-choices button[aria-pressed="true"]:enabled, footer > div button:enabled')) ??
       node.querySelector<HTMLElement>("header button:enabled");
     target?.focus({preventScroll:true});
     if (field) field.select();
     if (target) target.scrollIntoView({block:"nearest", inline:"nearest"});
-  }, [menu, axis, channelPicker, settingsOpen, grouped]);
+  }, [menu, axis, canPickChannel, settingsOpen, grouped]);
   const change = (transform: Transform) => {
     close();
     if (transform.type === current.type) return;
@@ -787,19 +784,17 @@ function AxisMenu({
       ref={box}
       role="dialog"
       aria-label={axis.toUpperCase() + (zh ? " 轴设置" : " axis settings")}
-      data-mode={studio ? page : menu.mode}
-      data-axis-context={studio ? channelPicker ? (grouped ? "groups" : "channels") : "scale" : undefined}
+      data-mode={menu.mode}
       aria-busy={actions.busy}
       inert={actions.busy}
       className={matrix ? "plot-axis-menu ff-axis-matrix" : "plot-axis-menu"}
       data-axes=""
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) {event.stopPropagation(); return;}
-        if (studio && event.key === "F2" && !pending && !event.repeat &&
+        if (event.key === "F2" && !pending && !event.repeat &&
             !event.ctrlKey && !event.metaKey && !event.altKey) {
           event.preventDefault();
           event.stopPropagation();
-          setPage("scale");
           showSettings(true);
           return;
         }
@@ -826,34 +821,16 @@ function AxisMenu({
         <b>
           {axis.toUpperCase()} {zh ? "轴" : "axis"}
         </b>
-        <strong title={gainTitle(gain, zh, axisName(axis))}>{axisName(axis)}</strong>
-        {studio && (channelPicker || canPickChannel) && <button type="button" className="axis-switch"
-          title={switchLabel} aria-label={switchLabel} disabled={pending}
-          onClick={() => setPage(channelPicker ? "scale" : "channel")}>
-          {channelPicker ? <><SlidersHorizontal size={13}/>{scaleLabel}</> : <><ChevronLeft size={13}/>{switchLabel}</>}
-        </button>}
-        {studio && channelPicker && <button type="button" title={groupLabel} aria-label={groupLabel}
+        {!settingsOpen && resetBelow}
+        {menu.studio && canPickChannel && <button type="button" title={groupLabel} aria-label={groupLabel}
           aria-pressed={grouped} disabled={pending} onClick={() => group(!grouped)}><ListFilter size={14}/></button>}
-        {studio && aliases && <button type="button" title={aliasLabel} aria-label={aliasLabel}
+        {!counts && actions.editAliases && <button type="button" title={aliasLabel} aria-label={aliasLabel}
           disabled={pending} onClick={()=>{close();actions.editAliases?.(index)}}><Tags size={14}/></button>}
         <button aria-label={zh ? "关闭" : "Close"} onClick={close}>
           <X size={15} />
         </button>
       </header>
-      {!studio && menu.mode === "channel" && (
-        <div className="axis-menu-tools">
-          <button className="axis-clear-gain" disabled={pending} aria-expanded={!!settingsOpen} onClick={() => showSettings(!settingsOpen)}>
-            <ChevronDown size={13} />{switchLabel}
-          </button>
-          {aliases &&
-            <button className="axis-clear-gain" disabled={actions.busy || pending}
-              onClick={()=>{close();actions.editAliases?.(index)}}>
-              <Tags size={13}/>{aliasLabel}
-            </button>}
-          {channelPicker && resetBelow}
-        </div>
-      )}
-      {adjusted.length > 0 && (!studio || channelPicker || settingsOpen) && (
+      {adjusted.length > 0 && (
         <div className="axis-gain-rows" role="group" aria-label={clearGain}>
           {gainLayers && <b>{clearGain}</b>}
           {adjusted.map(row => {
@@ -881,119 +858,112 @@ function AxisMenu({
           })}
         </div>
       )}
-      {(!studio || !channelPicker) && !counts && (
-        <>
-          <div className="scale-choices" role="group" aria-label={scaleLabel}
-            onKeyDown={event=>{
-              if (event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
-              if (!["Home","End","ArrowLeft","ArrowRight"].includes(event.key)) return;
-              const choices = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled")];
-              const i = choices.indexOf(event.target as HTMLButtonElement);
-              if (i < 0) return;
-              event.preventDefault();
-              event.stopPropagation();
-              const next = event.key === "Home" ? 0 : event.key === "End" ? choices.length - 1 :
-                (i + choices.length + (event.key === "ArrowLeft" ? -1 : 1)) % choices.length;
-              choices[next].focus();
-            }}>
-            {(["linear", "log10", "logicle", "asinh"] as const).map((type) => (
-              <button
-                key={type}
-                data-scale={type}
-                disabled={pending}
-                title={t(`app.${type}`)}
-                aria-label={t(`app.${type}`)}
-                aria-pressed={current.type === type}
-                onClick={() => change(transformDefaults(type))}
-              >
-                {type === "logicle" ? (zh ? "双指数" : "Bi") : t(`app.${type}`)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {(studio ? canPickChannel : menu.mode === "channel") && (
-        <section hidden={!channelPicker}>
-          {studio && !grouped
+      {canPickChannel && (
+        <fieldset className="axis-parameters" disabled={pending}>
+          {matrix
             ? <StudioParameters actions={actions} axis={axis} zh={zh} choose={chooseChannel} />
             : <AxisParameters actions={actions} axis={axis} zh={zh} choose={chooseChannel} />}
-        </section>
+        </fieldset>
       )}
-      {(!channelPicker || settingsOpen !== undefined) && (
-        <footer hidden={channelPicker}>
-          <div>
+      {!counts && (
+        <div className="scale-choices" role="group" aria-label={scaleLabel}
+          onKeyDown={event=>{
+            if (event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+            if (!["Home","End","ArrowLeft","ArrowRight"].includes(event.key)) return;
+            const choices = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled")];
+            const i = choices.indexOf(event.target as HTMLButtonElement);
+            if (i < 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const next = event.key === "Home" ? 0 : event.key === "End" ? choices.length - 1 :
+              (i + choices.length + (event.key === "ArrowLeft" ? -1 : 1)) % choices.length;
+            choices[next].focus();
+          }}>
+          {(["linear", "log10", "logicle", "asinh"] as const).map((type) => (
             <button
+              key={type}
+              data-scale={type}
               disabled={pending}
+              title={t(`app.${type}`)}
+              aria-label={t(`app.${type}`)}
+              aria-pressed={current.type === type}
+              onClick={() => change(transformDefaults(type))}
+            >
+              {type === "logicle" ? (zh ? "双指数" : "Bi") : t(`app.${type}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      <footer>
+        <div>
+          <button
+            disabled={pending}
+            onClick={() => {
+              close();
+              zoom(0.5);
+            }}
+            aria-label={zh ? "放大" : "Zoom in"}
+            title={zh ? "此轴范围缩小一半" : "Halve this axis range"}
+          >
+            <ZoomIn size={16} />
+          </button>
+          <button
+            disabled={pending}
+            onClick={() => {
+              close();
+              zoom(1.2);
+            }}
+            aria-label={zh ? "缩小" : "Zoom out"}
+            title={zh ? "此轴范围扩大 20%" : "Widen this axis by 20%"}
+          >
+            <ZoomOut size={16} />
+          </button>
+          <button
+            disabled={pending}
+            onClick={() => {
+              close();
+              apply(settings, { ...original, [axis]: null });
+            }}
+          >
+            {zh ? "自动范围" : "Auto Range"}
+          </button>
+          {!counts && (
+            <button
+              disabled={pending || !(sample.channels[index].range > (current.type === "log10" ? 1 : 0))}
               onClick={() => {
                 close();
-                zoom(0.5);
-              }}
-              aria-label={zh ? "放大" : "Zoom in"}
-              title={zh ? "此轴范围缩小一半" : "Halve this axis range"}
-            >
-              <ZoomIn size={16} />
-            </button>
-            <button
-              disabled={pending}
-              onClick={() => {
-                close();
-                zoom(1.2);
-              }}
-              aria-label={zh ? "缩小" : "Zoom out"}
-              title={zh ? "此轴范围扩大 20%" : "Widen this axis by 20%"}
-            >
-              <ZoomOut size={16} />
-            </button>
-            <button
-              disabled={pending}
-              onClick={() => {
-                close();
-                apply(settings, { ...original, [axis]: null });
+                apply(settings, {
+                  ...original,
+                  [axis]: [current.type === "log10" ? 1 : 0, sample.channels[index].range],
+                });
               }}
             >
-              {zh ? "自动范围" : "Auto Range"}
+              {zh ? "完整范围" : "Full Range"}
             </button>
-            {!counts && (
-              <button
-                disabled={pending || !(sample.channels[index].range > (current.type === "log10" ? 1 : 0))}
-                onClick={() => {
-                  close();
-                  apply(settings, {
-                    ...original,
-                    [axis]: [current.type === "log10" ? 1 : 0, sample.channels[index].range],
-                  });
-                }}
-              >
-                {zh ? "完整范围" : "Full Range"}
-              </button>
-            )}
-            {!settingsOpen && resetBelow}
-            {(studio || menu.mode === "scale") && (
-              <button type="button" className="axis-settings" disabled={pending} aria-expanded={!!settingsOpen}
-                title={zh ? "精确输入范围 · F2" : "Edit limits · F2"} onClick={() => showSettings(!settingsOpen)}>
-                {zh ? "设置" : "Settings"}
-              </button>
-            )}
-          </div>
-          {settingsOpen !== undefined && (
-            <section hidden={!settingsOpen}>
-              <AxisLimitForm plot={plot} sample={sample} data={data} axis={axis}
-                key={revision}
-                labels={{ x: axisName("x"), y: axisName("y") }}
-                profileAxis={profileAxis} zh={zh}
-                onDraft={onDraft} cancel={close}
-                apply={async (stay, ranges, edit) => {
-                  if (await apply(settings, ranges, edit) === false) return;
-                  if (stay) {
-                    handoff.current = { previous: plot, next: edit?.mode === "pair" ? axis : edit && (edit.axis === "x" ? "y" : "x") };
-                    continueEditing();
-                  } else close();
-                }}
-              />
-            </section>
           )}
-        </footer>
-      )}
+          <button type="button" className="axis-settings" disabled={pending} aria-expanded={!!settingsOpen}
+            title={zh ? "精确输入范围 · F2" : "Edit limits · F2"} onClick={() => showSettings(!settingsOpen)}>
+            {zh ? "设置" : "Settings"}
+          </button>
+        </div>
+        {settingsOpen !== undefined && (
+          <section hidden={!settingsOpen}>
+            <AxisLimitForm plot={plot} sample={sample} data={data} axis={axis}
+              key={revision}
+              labels={{ x: axisName("x"), y: axisName("y") }}
+              profileAxis={profileAxis} zh={zh}
+              onDraft={onDraft} cancel={close}
+              apply={async (stay, ranges, edit) => {
+                if (await apply(settings, ranges, edit) === false) return;
+                if (stay) {
+                  handoff.current = { previous: plot, next: edit?.mode === "pair" ? axis : edit && (edit.axis === "x" ? "y" : "x") };
+                  continueEditing();
+                } else close();
+              }}
+            />
+          </section>
+        )}
+      </footer>
     </div>
   );
 }
@@ -1019,7 +989,11 @@ function StudioParameters({ actions, axis, zh, choose }: ParameterProps) {
     ...row,
     channels: row.channels.filter(({ index }) => index === current || parameterVisible(sample, index)),
   })).filter(row => row.channels.length);
-  const pulse = rows.flatMap(row => row.channels).find(c => c.index === current)?.measure;
+  const channels = rows.flatMap(row => row.channels);
+  const pulse = channels.find(c => c.index === current)?.measure;
+  // Reserve a W column only for samples that have a width signal. Keep
+  // column positions stable when filtering down to an A/H-only detector.
+  const measures = channels.some(c => c.measure === "W") ? ["A", "H", "W"] as const : ["A", "H"] as const;
   const visible = rows.filter(({ name, alias, channels }) => !term ||
     [name, alias].some(value => value.toLowerCase().includes(term)) || channels.some(({ index }) =>
       [sample.channels[index], captions[index]].some(c => channelTitle(c).toLowerCase().includes(term))));
@@ -1056,7 +1030,7 @@ function StudioParameters({ actions, axis, zh, choose }: ParameterProps) {
       cells[(cells.indexOf(target as HTMLButtonElement) + step + cells.length) % cells.length]?.focus();
     }
   }
-  return <div className="ff-axis-picker" onKeyDown={navigate}>
+  return <div className="ff-axis-picker" data-signals={measures.length} onKeyDown={navigate}>
     {rows.length > 11 && <input type="search" value={filter} onChange={e => search(e.target.value)}
       aria-label={zh ? "搜索通道" : "Search channels"} placeholder={zh ? "搜索通道" : "Search channels"} />}
     <div className="ff-channel-row ff-channel-columns">
@@ -1077,7 +1051,7 @@ function StudioParameters({ actions, axis, zh, choose }: ParameterProps) {
             <span><i style={{background: tone ?? "var(--ff-hair)"}} />{name}{gainStar(postGainFactor(sample, index))}</span>
             <span>{alias || "—"}</span>
           </button>
-          {(["A", "H", "W"] as const).map(signal => {
+          {measures.map(signal => {
             const channel = channels.find(c => c.measure === signal);
             if (!channel) return <span key={signal} />;
             const i = channel.index;

@@ -37,7 +37,8 @@ import {
   Tag,
   Percent,
 } from "lucide-react";
-import { useEffect, useRef, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useRef, useLayoutEffect, useState } from "react";
+import { placePlotSubmenu, useSubmenuHover } from "./plot-submenu";
 import { useI18n } from "./i18n";
 import type {
   PlotState,
@@ -227,7 +228,10 @@ export default function PlotMenu({
 }) {
   const { t, locale } = useI18n(),
     zh = locale === "zh-CN";
-  const box = useRef<HTMLDivElement>(null);
+  const stack = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const hover = useSubmenuHover();
+  const preview = useRef(false);
   const [populationQuery, filterPopulations] = useState("");
   const populationList = useRef<HTMLDivElement>(null);
   const populationSearch = useRef<HTMLInputElement>(null);
@@ -235,23 +239,32 @@ export default function PlotMenu({
   const returnToColor = useRef(false);
   // A hit belongs to the gate. A selection on its own must never turn a
   // right click on the background into a gate edit.
-  const root: Page = point.gateId ? "gate" : "plot";
+  const root: Page = point.header ? "parent" : point.gateId ? "gate" : "plot";
   const [draft, write] = useState<string>();
   const [path, setPath] = useState<Page[]>([]);
-  const page = path.at(-1) ?? root;
   const returning = useRef<Page | undefined>(undefined);
-  const parentPage = point.header || page === "parent";
-  const gatePage = page === "gate" || page === "style" || page === "child";
-  const enter = (next: Page) => {
+  const enter = (depth: number, next?: Page, fromHover = false) => {
+    hover.cancel();
     cancelTool();
-    setPath(previous => [...previous, next]);
+    preview.current = fromHover;
+    setPicking(false);
+    if (next !== "parent") filterPopulations("");
+    setPath(previous => [...previous.slice(0, depth), ...(next ? [next] : [])]);
   };
-  const back = () => {
-    cancelTool();
-    if (!path.length) { dismiss(); return; }
-    returning.current = page;
-    filterPopulations("");
-    setPath(previous => previous.slice(0, -1));
+  const back = (depth = path.length) => {
+    if (!depth) { dismiss(); return; }
+    returning.current = path[depth - 1];
+    enter(depth - 1);
+  };
+  const track = (event: React.PointerEvent<HTMLDivElement>) => {
+    hover.cancel();
+    if (event.pointerType !== "mouse" || event.buttons || picking || draft !== undefined) return;
+    const button = (event.target as HTMLElement).closest("button");
+    const panel = button?.closest<HTMLElement>("[data-depth]");
+    if (!panel || !button || button.disabled || button.closest(".plot-output-menu")) return;
+    const depth = Number(panel.dataset.depth);
+    const next = button.dataset.open as Page | undefined;
+    if (next !== path[depth]) hover.schedule(() => enter(depth, next, true));
   };
   const dismiss = () => {
     close();
@@ -270,11 +283,13 @@ export default function PlotMenu({
     dismiss();
     tool(k,repeat);
   };
+  const isGatePage = (current?: string) => current === "gate" || current === "style" || current === "child";
   const keys = (event:React.KeyboardEvent<HTMLDivElement>) => {
     if(event.defaultPrevented || event.nativeEvent.isComposing)return;
     const target=event.target as HTMLElement;
     if(target.closest(".plot-output-menu"))return;
     if(event.key==="Escape"){event.preventDefault();event.stopPropagation();back();return;}
+    const gatePage = isGatePage(event.currentTarget.dataset.context);
     const editing = target.matches("input,textarea,select,[contenteditable=true]");
     const chord = studioShortcut(event.nativeEvent);
     if(!fitControls && !editing && !window.getSelection()?.toString()){
@@ -334,13 +349,26 @@ export default function PlotMenu({
     const step=(tab&&event.shiftKey)||event.key==="ArrowLeft"||event.key==="ArrowUp"?-1:1;
     const next=event.key==="Home"?0:event.key==="End"?controls.length-1:
       index<0?(step>0?0:controls.length-1):(index+step+controls.length)%controls.length;
+    const depth = Number(event.currentTarget.dataset.depth);
+    if (depth < path.length) enter(depth, undefined, true);
     controls[next].focus();
   };
   useLayoutEffect(() => {
-    const el = box.current!;
+    const panels = Array.from(stack.current!.children) as HTMLElement[];
+    const el = panels.at(-1)!;
+    const parentPage = el.dataset.context === "parent";
     const place = () => {
-      el.style.left = Math.max(6, Math.min(point.x, window.innerWidth - el.offsetWidth - 8)) + "px";
-      el.style.top = Math.max(6, Math.min(point.y, window.innerHeight - el.offsetHeight - 8)) + "px";
+      const first = panels[0];
+      first.style.left = Math.max(6, Math.min(point.x, window.innerWidth - first.offsetWidth - 8)) + "px";
+      first.style.top = Math.max(6, Math.min(point.y, window.innerHeight - first.offsetHeight - 8)) + "px";
+      for (let i = 1; i < panels.length; i++) {
+        const parent = panels[i-1];
+        const button = parent.querySelector<HTMLButtonElement>('[data-open="' + path[i-1] + '"]');
+        if (!button || !placePlotSubmenu(parent, button, panels[i], panels[i-2])) {
+          enter(i - 1, undefined, true);
+          break;
+        }
+      }
     };
     place();
     window.addEventListener("resize", place);
@@ -358,12 +386,27 @@ export default function PlotMenu({
       ? el.querySelector<HTMLButtonElement>("[data-plot-quick=image]:enabled") ??
         el.querySelector<HTMLButtonElement>("button:enabled:not([data-context-back])") : null;
     const focus = initial ?? origin ?? start ?? el;
-    el.scrollTop = 0;
-    focus.focus({preventScroll:true});
-    if(focus !== el)focus.scrollIntoView({block:"nearest"});
+    if (!preview.current) {
+      if (!origin) el.scrollTop = 0;
+      focus.focus({preventScroll:true});
+      if (focus !== el) focus.scrollIntoView({block:"nearest"});
+    } else if (!stack.current!.contains(document.activeElement) || document.activeElement?.closest(".plot-output-menu")) {
+      // Hovering a sibling removes the previous panel, including a pinned
+      // copy/save popup. Keep Escape and arrow keys within the cascade.
+      el.focus({preventScroll:true});
+    }
+    preview.current = false;
     const observer = new ResizeObserver(place);
-    observer.observe(el);
-    return () => {observer.disconnect();window.removeEventListener("resize", place)};
+    for (const panel of panels) {
+      observer.observe(panel);
+      if (panel !== el) panel.addEventListener("scroll", place);
+    }
+    return () => {
+      hover.cancel();
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      for (const panel of panels) panel.removeEventListener("scroll", place);
+    };
   }, [point, picking, path]);
   useLayoutEffect(() => {
     filterPopulations("");
@@ -377,7 +420,7 @@ export default function PlotMenu({
   }, [populationQuery]);
   useEffect(() => {
     const outside = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) close();
+      if (!stack.current?.contains(e.target as Node)) close();
     };
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
@@ -436,10 +479,17 @@ export default function PlotMenu({
   };
   const parent = (id: string | null) =>
     act(() => run(() => bridge.setPlotPopulation(p.id, id)));
-  const output = <PlotOutputMenu zh={zh} image={allowImage} stats={allowStats}
-    channels={allowChannels && (!point.gateId || point.gateId === p.selected_gate_id)} fit={!!fitControls} share={share} saveAs={exportImage} close={dismiss}/>;
+  // Render the path as fixed-position siblings so controls remain mounted
+  // and each panel can scroll independently of its parent.
+  const renderPanel = (page: Page, depth: number) => {
+    const id = panelId + "-" + depth;
+    const gatePage = isGatePage(page);
+    const output = <PlotOutputMenu siblingOpen={!!path[depth]} zh={zh} image={allowImage} stats={allowStats}
+      channels={allowChannels && (!point.gateId || point.gateId === p.selected_gate_id)}
+      fit={!!fitControls} share={share} saveAs={exportImage} close={dismiss}/>;
+
   if (fitControls) return (
-    <div className="plot-menu fit-view-menu plot-commands" role="menu" ref={box} tabIndex={-1}
+    <div className="plot-menu fit-view-menu plot-commands" key="fit" role="menu" tabIndex={-1}
       aria-label={p.name} onKeyDown={keys}
       onContextMenu={e=>e.preventDefault()} onClick={e=>{if((e.target as Element).closest("button"))close()}}>
       <strong className="plot-menu-title"><span>{p.name} · {s.name}</span></strong>
@@ -456,14 +506,14 @@ export default function PlotMenu({
       </div>}
     </div>
   );
-  if (parentPage) {
+  if (page === "parent") {
     const ungated = zh ? "不设门" : "Ungated";
     const rows = populationChoices(s.gates, blocked, s.events, t("app.allEvents"), ungated, populationQuery);
     const searchable = s.gates.length > 8;
     const searchLabel = zh ? "搜索门或路径" : "Find gate or path";
     return (
       <div
-        ref={box}
+        key={page} id={id} data-context={page} data-depth={depth}
         className="plot-menu plot-menu-populations"
         role="menu"
         tabIndex={-1}
@@ -505,7 +555,7 @@ export default function PlotMenu({
           options[target]?.focus();
         }}
       >
-        <strong title={p.name}>{!point.header && <button data-context-back="" type="button" role="menuitem" aria-label={zh?"返回":"Back"} onClick={back}><ChevronLeft size={13}/></button>}{p.name} · {zh ? "指定群体" : "Gating"}</strong>
+        <strong title={p.name}>{!point.header && <button data-context-back="" type="button" role="menuitem" aria-label={zh?"返回":"Back"} onClick={() => back(depth)}><ChevronLeft size={13}/></button>}{p.name} · {zh ? "指定群体" : "Gating"}</strong>
         {searchable && <input type="search" ref={populationSearch} className="plot-parent-search"
           aria-label={searchLabel} placeholder={searchLabel + "  /"} value={populationQuery}
           onChange={e => filterPopulations(e.target.value)}/>}
@@ -537,9 +587,9 @@ export default function PlotMenu({
       </div>
     );
   }
-  if (picking && local && color) {
+  if (page === "style" && picking && local && color) {
     return (
-      <div ref={box} className="plot-menu" role="dialog" aria-label={changeColor} tabIndex={-1}
+      <div key="color" id={id} className="plot-menu plot-menu-palette" role="dialog" aria-label={changeColor} tabIndex={-1}
         onContextMenu={e => e.preventDefault()}
         onKeyDown={e => {
           e.stopPropagation();
@@ -571,7 +621,9 @@ export default function PlotMenu({
   const heading = pages[page] + " · " + targetName;
   const link = (dest: Page, detail?: string, disabled = false) =>
     <button type="button" data-open={dest} disabled={disabled} title={detail ? pages[dest]+" · "+detail : pages[dest]}
-      aria-keyshortcuts={dest === "child" ? gatePlotKeys : undefined} onClick={()=>enter(dest)}>
+      aria-haspopup={dest === "parent" ? "menu" : "dialog"} aria-expanded={path[depth] === dest}
+      aria-controls={path[depth] === dest ? panelId + "-" + (depth + 1) : undefined}
+      aria-keyshortcuts={dest === "child" ? gatePlotKeys : undefined} onClick={()=>enter(depth, dest)}>
       {dest === "gate" ? label("Selected gate" + (multi ? "s" : ""), "已选门") : pages[dest]}{detail && <small>{detail}</small>}<ChevronRight size={14}/>
     </button>;
   const gateCopy = (
@@ -607,9 +659,9 @@ export default function PlotMenu({
   );
   return (
     <div className="plot-menu plot-commands context-panel" role="dialog" data-context={page} data-hit={point.gateId}
-      aria-label={heading} ref={box} tabIndex={-1} onKeyDown={keys} onContextMenu={e=>e.preventDefault()}>
+      key={page} id={id} data-depth={depth} aria-label={heading} tabIndex={-1} onKeyDown={keys} onContextMenu={e=>e.preventDefault()}>
       <strong className="plot-menu-title">
-        {path.length>0 && <button type="button" data-context-back="" aria-label={label("Back","返回")} onClick={back}><ChevronLeft size={15}/></button>}
+        {depth>0 && <button type="button" data-context-back="" aria-label={label("Back","返回")} onClick={() => back(depth)}><ChevronLeft size={15}/></button>}
         {page === "plot" ? <>
           <MenuPlotName key={JSON.stringify([s.id,p.id,p.name,point])} plot={p} sample={s.name} draft={draft} write={write}
             rename={name=>act(()=>run(()=>bridge.setPlot(p.id,{name})))}/>
@@ -933,6 +985,17 @@ export default function PlotMenu({
           aria-keyshortcuts={"Control+"+(i+1)} onClick={()=>act(()=>onCreate(selected,k))}>
           {t(`plots.kind.${k}`)}<kbd>Ctrl+{i+1}</kbd>
         </button>)}
+    </div>
+  );
+  };
+  return (
+    <div className="plot-menu-stack" ref={stack} onPointerMove={track}
+      onPointerLeave={hover.cancel} onPointerDownCapture={hover.cancel} onKeyDownCapture={hover.cancel}
+      onFocusCapture={e => {
+        const panel = (e.target as HTMLElement).closest(".plot-output")?.closest<HTMLElement>("[data-depth]");
+        if (panel && Number(panel.dataset.depth) < path.length) enter(Number(panel.dataset.depth), undefined, true);
+      }}>
+      {[root, ...path].map(renderPanel)}
     </div>
   );
 }

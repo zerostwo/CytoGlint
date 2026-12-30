@@ -766,6 +766,10 @@ export default function DataLibrary(p: Props) {
           ]}/>
           {!!dataCommands.length && <StudioMenu name={zh ? "数据" : "Data"} items={dataCommands}/>}
           <StudioMenu name={zh ? "工具" : "Tools"} items={[
+            ...(spaceId === "owner" ? [{
+              title: zh ? "网站管理…" : "Site administration…",
+              run: () => window.open(zh ? "/admin?lang=zh" : "/admin?lang=en", "_blank", "noopener"),
+            }] : []),
             {title: zh ? "仪器质控…" : "Instrument QC…", icon: <Activity size={14}/>, disabled: p.busy, run: p.instrument},
             {title: zh ? "审计轨迹…" : "Audit trails…", icon: <History size={14}/>, disabled: p.busy, run: () => showAudit(true)},
             null,

@@ -88,6 +88,7 @@ const sha='a'.repeat(64);
 const snapshot={sha,size:1,name:'Synthetic plate',samples:wells.map(w=>w.tube)};
 const failures=[];
 const accessed=[];
+let wasmRequests=0;
 const server=http.createServer((req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname;
   const send=(type,body,headers={})=>{res.writeHead(200,{'Content-Type':type,...headers});res.end(body);};
@@ -122,7 +123,8 @@ const server=http.createServer((req,res)=>{
   if(/^\/(assets|wasm)\/[a-zA-Z_0-9./-]+$/.test(p)||p==='/favicon.svg'){
     const file=path.join(dist,p);
     const mime={'.js':'text/javascript','.css':'text/css','.wasm':'application/wasm','.svg':'image/svg+xml'}[path.extname(p)];
-    if(mime&&fs.existsSync(file))return send(mime,fs.readFileSync(file));
+    if(mime==='application/wasm')wasmRequests++;
+    if(mime&&fs.existsSync(file))return send(mime,fs.readFileSync(file),{'Cache-Control':'private, no-store'});
   }
   failures.push('unexpected '+p);res.writeHead(404);res.end();
 });
@@ -506,6 +508,24 @@ try{
   console.log('PASS existing drag-to-group stays limited to its group, cancelled without changes');
   console.log('PASS target reopened, active target guard, source undo, restored target on reopen');
   console.log('PASS 4 synthetic wells, 2 groups, late failure with no overlays, cross-group selection and batch undo',rejection);
+  // A separate review tab has its own code cache. The server deliberately
+  // disables HTTP caching, even for static assets. No account data is used.
+  for (const memory of [4,16]) {
+    accessed.length=0;
+    wasmRequests=0;
+    await page.goto(origin+'/?ncf='+sha+'&sd=1&engine=browser');
+    await page.locator('.ncf-tube[aria-current=true]:enabled').waitFor();
+    await page.evaluate(value=>Object.defineProperty(navigator,'deviceMemory',{value}),memory);
+    for (const n of [2,3,4,1,2]) {
+      await focusWell(n);
+      await page.locator('.plot-tile.active[data-plot-id="ncf-'+n+'-p1"] canvas').first().waitFor();
+    }
+    const expected=memory===4?['1','2','3','4','1','2']:['1','2','3','4'];
+    assert.deepEqual(accessed,expected);
+    assert.equal((await monitor('import_ncf_review')).length,expected.length);
+    assert.equal(wasmRequests,1);
+  }
+  console.log('PASS browser well reuse, low-memory fallback, one WASM download per tab');
   await page.goto(origin+'/?standalone');
   await page.waitForFunction(()=>window.transfers.some(t=>t.rows?.length===5));
   await page.getByRole('button',{name:/Apply plots and gates to other samples/}).click();

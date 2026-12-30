@@ -101,6 +101,30 @@ fn ordinary_working_values_match_every_bit_across_block_and_sparsity_boundaries(
 }
 
 #[test]
+fn ordinary_identity_rows_retain_all_signed_zero_and_nonzero_bits() {
+    for n in [2, 8] {
+        let mut data = input(n + 1, 4127);
+        let mut state = model(n, false);
+        for (row, terms) in state.matrix.iter_mut().enumerate() {
+            for (col, k) in terms.iter_mut().enumerate() {
+                *k = if row == col { 1. } else { 0. };
+            }
+        }
+        check(&data, &state);
+        for column in &mut data.columns {
+            for value in column {
+                if *value == 0. {
+                    *value = value.signum() * f32::from_bits(1);
+                }
+            }
+        }
+        check(&data, &state);
+        state.matrix[0][1] = 1e-13;
+        check(&data, &state);
+    }
+}
+
+#[test]
 fn warning_carriers_bad_inputs_and_range_checks_match_the_full_solver() {
     let mut data = input(4, 1025);
     let mut state = model(2, false);

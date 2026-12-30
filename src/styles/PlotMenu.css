@@ -105,9 +105,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  width: min(270px, 96vw);
   padding: 4px;
-  max-height: min(440px, calc(100dvh - 16px));
   overflow: hidden;
 }
 .plot-menu.plot-menu-populations > strong {
@@ -227,13 +225,16 @@
   color: #075c96;
   background: var(--ff-hover);
 }
+:is(.plot-menu,.gm-menu .plot-output.studio-output) .plot-output-menu {
+  width:min(232px,calc(100vw - 8px));
+  box-sizing:border-box;
+  grid-template-columns:minmax(0,1fr);
+}
 .plot-menu .plot-output-menu {
   position: fixed;
   z-index: 1;
   display: grid;
   justify-content: stretch;
-  width: max-content;
-  min-width: min(140px, calc(100vw - 8px));
   max-width: calc(100vw - 8px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -381,10 +382,17 @@
 .plot-menu.plot-commands .plot-menu-gate :is([data-rename-gate], [data-review-gate]) { flex: 0 0 24px }
 .plot-menu.plot-commands .plot-menu-gate strong { color: var(--ff-ink, #075e58) }
 
-/* One target and one command group per page. Keep the same menu geometry
+/* Each submenu keeps the same geometry
    for keyboard and pointer navigation, even at the edge of the sheet. */
-.plot-menu.plot-commands.context-panel {
+.plot-menu-stack {display:contents}
+.plot-menu-stack > .plot-menu:is(.context-panel,.plot-menu-populations,.plot-menu-palette) {
   width:min(258px,calc(100vw - 16px));
+  box-sizing:border-box;
+  max-height:calc(100dvh - 16px);
+}
+.plot-menu-stack > .plot-menu.plot-menu-populations {max-height:min(440px,calc(100dvh - 16px))}
+.plot-menu-stack .plot-menu-palette .plot-gate-palette > div:last-child {flex-wrap:wrap}
+.plot-menu.plot-commands.context-panel {
   gap:1px;
   grid-auto-rows:max-content;
   scroll-padding-block:30px 5px;
@@ -473,7 +481,19 @@
 .plot-menu.plot-commands.context-panel .plot-gate-display :is(button,label) {min-height:26px}
 .plot-menu.plot-commands.context-panel .plot-gate-display [data-gate-label] {flex:1 0 100%;justify-content:flex-start}
 .plot-menu.plot-commands.context-panel .plot-gate-display [data-gate-label]::after {content:attr(aria-label)}
-.plot-menu.plot-menu-populations > strong:has([data-context-back]) {display:flex;align-items:center;gap:4px}
+.plot-menu.plot-menu-populations > strong:has([data-context-back]) {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:2px 5px;
+}
+.plot-menu.plot-menu-populations button[data-context-back] {
+  min-width:0;
+  display:grid;
+  place-items:center;
+  padding:2px;
+  border-color:transparent;
+}
 @media(pointer:coarse) {
   .plot-menu.plot-commands.context-panel > button,.plot-menu.plot-commands.context-panel .context-tools button {min-height:32px}
 }

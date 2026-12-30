@@ -209,23 +209,6 @@
   color: var(--ff-action, #007b70);
   justify-content: flex-start;
 }
-.plot-axis-menu .axis-menu-tools {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 4px 0;
-  gap: 3px;
-}
-.axis-menu-tools button.axis-clear-gain {
-  flex: 1 0 auto;
-  width: auto;
-  margin: 0;
-}
-.axis-menu-tools > button {
-  background: #f3f7fa;
-}
-.axis-menu-tools > button[aria-expanded=true] svg {
-  transform: rotate(180deg);
-}
 .axis-clear-gain > span {
   margin-left: auto;
   font-variant-numeric: tabular-nums;

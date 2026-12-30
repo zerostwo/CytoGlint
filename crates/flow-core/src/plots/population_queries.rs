@@ -131,6 +131,7 @@ fn recent_plot(
         None,
         Some(window),
         Some(sample.into()),
+        None,
     )
 }
 
@@ -319,6 +320,27 @@ pub(crate) fn query(
     }
 }
 
+// A partially selected gate often alternates between hits and misses. Fill
+// the next slot on every row and advance only on a hit. Stop as soon as all
+// selected rows are recorded, so trailing misses need no extra slot.
+pub(super) fn population_rows(mask: &[bool], count: usize) -> Vec<usize> {
+    if count < mask.len() / 16 {
+        let mut rows = Vec::with_capacity(count);
+        rows.extend(mask.iter().enumerate().filter_map(|(i, &v)| v.then_some(i)));
+        return rows;
+    }
+    let mut rows = vec![0; count];
+    let mut next = 0;
+    for (i, &hit) in mask.iter().enumerate() {
+        if next == count {
+            break;
+        }
+        rows[next] = i;
+        next += usize::from(hit);
+    }
+    rows
+}
+
 /// The same full-event channel summaries back the active plot and reports.
 pub(super) fn channel_statistics(
     s: &Sample,
@@ -335,11 +357,7 @@ pub(super) fn channel_statistics(
             let count = m.iter().filter(|&&v| v).count();
             // Reuse one acquisition-order index instead of branching on the
             // same mask in each channel. Cap at 4 MiB on wasm32.
-            (count <= (m.len() * 3 / 4).min(1_048_576)).then(|| {
-                let mut rows = Vec::with_capacity(count);
-                rows.extend(m.iter().enumerate().filter_map(|(i, &v)| v.then_some(i)));
-                rows
-            })
+            (count <= 1_048_576).then(|| population_rows(m, count))
         }
         _ => None,
     };
@@ -393,4 +411,17 @@ pub(super) fn channel_statistics(
         statistics.push(v);
     }
     Ok(statistics)
+}
+
+#[test]
+fn indexed_population_preserves_acquisition_order_and_skips_trailing_misses() {
+    for mask in [
+        vec![false; 8192],
+        vec![true; 8192],
+        (0..8192).map(|row| row % 97 == 0).collect(),
+        (0..8192).map(|row| row % 5 != 0 && row < 8000).collect(),
+    ] {
+        let expected: Vec<_> = (0..mask.len()).filter(|&row| mask[row]).collect();
+        assert_eq!(population_rows(&mask, expected.len()), expected);
+    }
 }

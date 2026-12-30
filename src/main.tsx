@@ -1,4 +1,5 @@
 import {spaceFetch,spaceId,accountChannel as account} from "./space-context.ts";
+import {startUsageActivity} from "./usage-activity.ts";
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App';
@@ -38,6 +39,14 @@ import {OpeningScreen} from './SampleTransfer';
 // makes even React's temporary input name changes invalidate the page styles.
 document.documentElement.toggleAttribute("data-flow-service", hosted);
 const root = createRoot(document.getElementById("root")!);
+let stopActivity: (() => void) | undefined;
+let accountChanged = false;
+function showApp(view: React.ReactElement) {
+  root.render(<React.StrictMode>{view}</React.StrictMode>);
+  if (!accountChanged) {
+    stopActivity ??= startUsageActivity(hosted, spaceId, !!document.querySelector('meta[name="flow-review"]'));
+  }
+}
 async function boot() {
   const params = new URLSearchParams(location.search);
   if (hosted && params.has("ncf") && !window.__ncf) {
@@ -90,7 +99,7 @@ async function boot() {
           const details=await res.json().catch(()=>null);
           reading.signal.throwIfAborted();
           const specimens=Array.isArray(details?.specimens) ? details.specimens : undefined;
-          root.render(<React.StrictMode><App experimentSession={{file,tube,edits:lib.edits,reason:reasons[stage],specimens}}/></React.StrictMode>);
+          showApp(<App experimentSession={{file,tube,edits:lib.edits,reason:reasons[stage],specimens}}/>);
           return;
         }
         if (params.has("revision")) throw Error("revision");
@@ -122,7 +131,7 @@ async function boot() {
         const file = lib.files.find(f=>f.id===key && f.digest===data.sha && f.cached);
         const tube = file?.samples.find(t=>t.id===sd && !t.error);
         if (!file || !tube) throw Error("409");
-        root.render(<React.StrictMode><App experimentSession={{file,tube,edits:lib.edits,review:data,server:compute}}/></React.StrictMode>);
+        showApp(<App experimentSession={{file,tube,edits:lib.edits,review:data,server:compute}}/>);
         return;
       }
       installSnapshot({ ...data, library: { key, sd, compute, revision } });
@@ -150,15 +159,15 @@ async function boot() {
       return;
     }
   }
-  root.render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  );
+  showApp(<App />);
 }
 if(account){
   account.onmessage=event=>{
-    if(event.data!==spaceId) location.replace("/login");
+    if(event.data!==spaceId) {
+      accountChanged = true;
+      stopActivity?.();
+      location.replace("/login");
+    }
   };
   account.postMessage(spaceId);
 }

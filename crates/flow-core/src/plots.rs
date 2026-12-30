@@ -537,9 +537,7 @@ fn evaluate_membership(
                 if indexed.is_none() && remaining > 0 {
                     let count = mask.iter().filter(|&&v| v).count();
                     if count <= remaining.min(events / 4) {
-                        let mut members = Vec::with_capacity(count);
-                        members.extend(mask.iter().enumerate().filter_map(|(i, &v)| v.then_some(i)));
-                        indexed = Some(members);
+                        indexed = Some(population_queries::population_rows(&mask, count));
                     }
                 }
                 if let Some(index) = indexed {
@@ -1171,6 +1169,7 @@ fn render_sample_plot(
     budget: usize,
     source_rows: Option<&[usize]>,
     projections: Option<&mut PlotProjections>,
+    extents: Option<&mut crate::gate_interval::Extents>,
 ) -> Result<Value, String> {
     if plot.kind == "spectrum" {
         crate::spectrum_plot::render(sample, plot, masks)
@@ -1187,7 +1186,7 @@ fn render_sample_plot(
         }
         render_indexed_plot(
             sample.data(), &sample.id, plot, &sample.gates, masks, budget, 20_000,
-            source_rows, projections, None, Some(sample.into()),
+            source_rows, projections, None, Some(sample.into()), extents,
         )
     }
 }
@@ -1220,7 +1219,7 @@ pub(crate) fn render_plot_with_limit(
     display_limit: usize,
 ) -> Result<Value, String> {
     render_indexed_plot(
-        data, sample_id, plot, gates, masks, budget, display_limit, None, None, None, None,
+        data, sample_id, plot, gates, masks, budget, display_limit, None, None, None, None, None,
     )
 }
 
@@ -1235,7 +1234,7 @@ pub(crate) fn render_window_plot(
 ) -> Result<Value, String> {
     let source = scale_detail::Acquisition { sample, row: Some(row) };
     render_indexed_plot(
-        data, &sample.id, plot, &[], &[], budget, 50_000, None, None, None, Some(source),
+        data, &sample.id, plot, &[], &[], budget, 50_000, None, None, None, Some(source), None,
     )
 }
 
@@ -1252,6 +1251,7 @@ fn render_indexed_plot(
     projections: Option<&mut PlotProjections>,
     recent: Option<population_queries::RecentEvents>,
     source: Option<scale_detail::Acquisition<'_>>,
+    extents: Option<&mut crate::gate_interval::Extents>,
 ) -> Result<Value, String> {
     use crate::gate_interval::Position;
     let p = &plot.settings;
@@ -1372,7 +1372,13 @@ fn render_indexed_plot(
         // first would run two (potentially Logicle) solves on every event.
         // Partial auto ranges still require joint validity over the population.
         if plot.axis_ranges.x.is_none() || plot.axis_ranges.y.is_none() {
-            if let Some((extrema, count)) = crate::gate_interval::extent(x_axis, Some(y_axis), population) {
+            let extrema = match (source_rows, population, extents) {
+                (Some(rows), _, _) => crate::gate_interval::extent_rows(x_axis, Some(y_axis), rows.iter().copied()),
+                (_, None, Some(cache)) => cache.full(p.x, p.y, x_axis, y_axis)
+                    .or_else(|| crate::gate_interval::extent(x_axis, Some(y_axis), None)),
+                _ => crate::gate_interval::extent(x_axis, Some(y_axis), population),
+            };
+            if let Some((extrema, count)) = extrema {
                 bounds = extrema;
                 auto_accepted = count;
             } else {
@@ -1739,7 +1745,7 @@ impl Session {
             let (i, p) = self.resolve_plot(payload["plot_id"].as_str())?;
             let s = &self.samples[i];
             let masks = s.masks()?;
-            let mut data = render_sample_plot(s, p, &masks, 20_000, None, None)?;
+            let mut data = render_sample_plot(s, p, &masks, 20_000, None, None, None)?;
             if data["spectrum"].is_object() {
                 data["spectrum"]["emission"] = self.spectrum_emission_view(s, p);
             }
@@ -2693,6 +2699,8 @@ impl Session {
             }
             let mut ordered: Vec<_> = s.plots.iter().filter(|p| p.visible).collect();
             ordered.sort_by_key(|p| p.order);
+            let mut extents = crate::gate_interval::Extents::default();
+            let share_extents = ordered.len() > 1 && s.data().events() >= 4096;
             for p in ordered {
                 let depends_on_gates = p.kind == "spectrum"
                     || p.population_gate_id.is_some()
@@ -2732,7 +2740,7 @@ impl Session {
                         None => {
                             let mut cache = previous.map(|v| v.axes.borrow_mut());
                             render_sample_plot(s, p, current, budget, indices,
-                                cache.as_mut().map(|c| &mut c.2))?
+                                cache.as_mut().map(|c| &mut c.2), share_extents.then_some(&mut extents))?
                         }
                     }
                 };
@@ -2776,6 +2784,12 @@ impl Session {
                     .filter(|(scope, _)| Some(scope.as_str()) == selected)
                 {
                     statistics = rows.clone();
+                } else if let Some(draft) = previous.and_then(|v| v.quick.as_ref())
+                    .filter(|d| prior.is_none() && d.matches(s, &active_gates))
+                {
+                    // Only the just-committed layer has no prior sample. Masks,
+                    // warnings and drawings above always use the accepted data.
+                    statistics = draft.statistics.clone();
                 } else {
                     if selected.is_some() && masks.is_none() {
                         masks = Some(compute_masks()?);
@@ -2870,8 +2884,8 @@ fn statistics_scope(s: &Sample) -> Option<&str> {
 }
 
 // One worker response plus bounded derived Logicle coordinates.
-// Used exclusively for consecutive metadata commands on standalone samples.
-// All other commands invalidate the snapshot before dispatch, including failures.
+// Reuse only for allowlisted edits on standalone samples. A compensation
+// commit retires the edited sample and every event-dependent mask and axis.
 pub(crate) struct PreviousView {
     pub(crate) deltas: bool,
     axes: std::cell::RefCell<GateAxes>,
@@ -2879,6 +2893,75 @@ pub(crate) struct PreviousView {
     samples: HashMap<String, PreviousSample>,
     // Recent full-population summaries, most recently viewed first.
     statistics: Vec<PopulationStatistics>,
+    quick: Option<QuickStatistics>,
+}
+
+// Bound to exactly one accepted revision by PreviousView::capture. Only an
+// independent ordinary preview can produce these full-population summaries.
+// Never infer equality from the slider percentage or the number of events.
+struct QuickStatistics {
+    sample: String,
+    active_plot: Option<String>,
+    selected: Option<String>,
+    model: Value,
+    plots: Value,
+    gates: Value,
+    statistics: Vec<Value>,
+}
+
+impl QuickStatistics {
+    fn matches(&self, sample: &Sample, gates: &[Value]) -> bool {
+        self.sample == sample.id
+            && self.active_plot == sample.active_plot_id
+            && self.selected == sample.selected_gate
+            && self.gates.as_array().is_some_and(|g| g == gates)
+            && self.plots == json!(sample.plots)
+            && self.model == json!(sample.compensation_state)
+    }
+}
+
+impl PreviousView {
+    pub(crate) fn after_compensation(&mut self, session: &Session, edited: usize) -> Result<Value, String> {
+        // Never reuse a transformed axis or a population mask after an event
+        // layer change. Only carry other samples across a single-well edit.
+        self.axes = Default::default();
+        let sample = &session.samples[edited];
+        let single = session.compensation_history.last().is_some_and(|tx| {
+            tx.after.len() == 1 && tx.after[0].sample_id == sample.id
+        });
+        if !single {
+            self.statistics.clear();
+            self.quick = None;
+            return session.view();
+        }
+        self.statistics.retain(|s| s.sample != sample.id);
+        self.samples.remove(&sample.id);
+        session.view_with_previous(Some(self))
+    }
+
+    #[cfg(any(feature = "wasm", test))]
+    pub(crate) fn remember_quick(&mut self, session: &Session, workspace: &Value) {
+        self.quick = None;
+        let Ok(sample) = session.active() else { return };
+        let Some([draft]) = workspace["samples"].as_array().map(Vec::as_slice) else { return };
+        if sample.ordinary_source.is_some() || sample.native_residual_snapshot.is_some()
+            || sample.compensation_palette.is_some() || !sample.declared_spectral_channels.is_empty()
+            || draft["compensation_state"]["method"] != "compensation"
+            || draft["id"] != sample.id || workspace["active_id"] != sample.id
+        {
+            return;
+        }
+        let Some(rows) = workspace["statistics"].as_array() else { return };
+        self.quick = Some(QuickStatistics {
+            sample: sample.id.clone(),
+            active_plot: sample.active_plot_id.clone(),
+            selected: sample.selected_gate.clone(),
+            model: draft["compensation_state"].clone(),
+            gates: workspace["gates"].clone(),
+            plots: workspace["plots"].clone(),
+            statistics: rows.clone(),
+        });
+    }
 }
 
 struct PopulationStatistics {
@@ -2920,7 +3003,7 @@ struct PreviousSample {
 impl PreviousView {
     #[cfg(feature = "wasm")]
     pub(crate) fn cold() -> Self {
-        Self { deltas:false, axes: Default::default(), budget:0, samples:HashMap::new(), statistics:vec![] }
+        Self { deltas:false, axes: Default::default(), budget:0, samples:HashMap::new(), statistics:vec![], quick:None }
     }
     pub(crate) fn capture(session: &Session, view: &Value, previous: Option<Self>) -> Option<Self> {
         let views = view["plot_views"].as_array()?;
@@ -3006,6 +3089,7 @@ impl PreviousView {
         }
         Some(Self {
             deltas: false,
+            quick: None,
             axes: previous.map(|v| v.axes).unwrap_or_default(),
             samples,
             statistics,
@@ -3035,6 +3119,9 @@ impl PreviousView {
                 session.dispatch_gate(command, payload, Some(self))
             }
             "rename_sample" => session.rename_sample(payload, Some(self)),
+            "quick_compensate" if self.deltas => {
+                session.dispatch_with_compensation_view(command, payload, Some(self))
+            }
             "select_sample" => {
                 let id = payload["id"].as_str().ok_or("缺少样本ID")?;
                 if !session.samples.iter().any(|s| s.id == id) {
@@ -3078,6 +3165,53 @@ impl PreviousView {
 mod incremental_tests {
     include!("ncf_cache_test.rs");
     use super::*;
+
+    #[test]
+    fn quick_commit_reuses_only_untouched_wells_and_matching_full_statistics() {
+        let mut session = Session::default();
+        let first = session.dispatch("demo", json!({"events": 8123})).unwrap()["active_id"].clone();
+        let second = session.dispatch("demo", json!({"events": 9021})).unwrap();
+        let mut settings = second["settings"].clone();
+        settings["x"] = json!(2);
+        settings["y"] = json!(3);
+        let plot = session.dispatch("create_plot", json!({
+            "settings":settings, "kind":"scatter", "axis_initialization":"explicit",
+        })).unwrap()["active_plot_id"].clone();
+        let mut accepted = session.dispatch("add_gate", json!({
+            "name":"test", "plot_id":plot, "parent_id":null,
+            "shape":{"type":"rectangle","x_min":0.,"x_max":4.,"y_min":0.,"y_max":5.},
+        })).unwrap();
+        for (preview, applied) in [(10., 10.), (15., 28.), (12., 12.)] {
+            let mut old = PreviousView::capture(&session, &accepted, None).unwrap();
+            old.deltas = true;
+            let input = |percent: f64| json!({"source":2,"target":3,"plot_id":plot,"percent":percent});
+            let draft = session.dispatch("preview_quick_workspace", input(preview)).unwrap();
+            old.remember_quick(&session, &draft["workspace"]);
+            assert!(old.quick.is_some());
+            let mut changed = old.dispatch(&mut session, "quick_compensate", input(applied)).unwrap();
+            let sample = session.active().unwrap();
+            assert_eq!(old.quick.as_ref().unwrap().matches(sample, changed["gates"].as_array().unwrap()), preview == applied);
+            let mut next = PreviousView::capture(&session, &changed, Some(old)).unwrap();
+            assert!(next.quick.is_none());
+            for item in changed["plot_views"].as_array_mut().unwrap() {
+                if item["sample_id"] == first {
+                    assert_eq!(item["data"]["reuse_plot"], true);
+                    item["data"] = accepted["plot_views"][0]["data"].clone();
+                } else {
+                    assert!(item["data"]["reuse_plot"].is_null());
+                }
+            }
+            changed["plot"] = changed["plot_views"].as_array().unwrap().iter()
+                .find(|v| v["id"] == plot).unwrap()["data"].clone();
+            assert_eq!(changed, session.view().unwrap());
+            accepted = changed;
+            let prior = session.active_id.clone();
+            for id in [first.clone(), json!(prior)] {
+                let returned = next.dispatch(&mut session, "select_sample", json!({"id":id})).unwrap();
+                assert_eq!(returned["statistics"], session.view().unwrap()["statistics"]);
+            }
+        }
+    }
 
     #[test]
     fn scale_detail_uses_exact_parent_membership_for_sparse_dense_and_recent_events() {

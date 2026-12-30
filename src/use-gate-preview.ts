@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { previewGate } from "./bridge";
+import { previewGate, usingServerWell } from "./bridge";
 import type { Shape, Workspace } from "./types";
 
 type Request = { id: string; shape: Shape; key: string };
@@ -66,7 +66,7 @@ export function useGatePreview(workspace: Workspace | null | undefined) {
     } finally {
       running.current = false;
       if (gesture.current?.next)
-        timer.current = window.setTimeout(pump, Math.max(0, 55 - (performance.now() - start)));
+        timer.current = window.setTimeout(pump, Math.max(0, (usingServerWell() ? 55 : 40) - (performance.now() - start)));
     }
   }
   function move(id: string, shape: Shape) {
@@ -82,7 +82,7 @@ export function useGatePreview(workspace: Workspace | null | undefined) {
     if (g.result && g.resolved === g.key) show({ base: g.base, id, result: g.result, status: "updating" });
     g.key = key;
     g.next = { id, shape, key };
-    if (!running.current && !timer.current) timer.current = window.setTimeout(pump, 30);
+    if (!running.current && !timer.current) timer.current = window.setTimeout(pump, usingServerWell() ? 30 : 10);
   }
   function submit(id: string, shape: Shape, commit: () => Promise<boolean>) {
     const g = gesture.current;

@@ -13,6 +13,32 @@ node scripts/bench-sample-import.mjs 5 64 /path/to/baseline
 
 The first run checks raw FCS DATA, order, receipts, an invalid batch and cancellation. Each measured run imports six FCS files and processes six simulated `planes1` transfers for the hosted NCF import path. The latter begins with already prepared compressed samples, so it excludes opening the NCF archive and server-side work. Received FCS checksums use native SHA-256 where available for files up to 64 MiB. Larger transfers retain incremental hashing. Full interleaved blocks use a tiled transpose. Short final rows follow the original layout.
 
+## Switching samples and editing six plots per sample
+
+Run both engines with the same Node.js version and machine load. Replace
+`ENGINE_ID` with the value from the corresponding build in `src/engine-version.ts`.
+
+```sh
+node scripts/bench-million.mjs public/wasm/ENGINE_ID 1000000 7
+node scripts/bench-million.mjs server/gate-engine 1000000 7
+```
+
+Each trial visits two synthetic samples with one million events each. The
+benchmark separates switching after undo from returning to a sample whose
+statistics are still cached. It times gate and compensation previews, edits
+and undo through the worker protocol, including plot reconstruction. The
+timings exclude HTTP, browser scheduling, and painting. Compare the warmup
+digests across builds with identical inputs. Each trial also checks the
+committed statistics against the preview and restores the original gate counts
+and statistics on undo. The memory figure covers the main WASM instance only.
+
+For the browser test, use `scripts/test-sample-distribution.mjs` with a built
+frontend and Playwright. It checks repeated well switches with simulated device
+memory limits and counts requests while HTTP caching is disabled. In single-well
+browser mode, the two most recent wells can remain editable. At most two more
+clean wells can stay open, subject to the device and WASM heap budgets. Remote
+analysis sessions keep the two-well limit.
+
 ## Gates and statistics
 
 ```sh

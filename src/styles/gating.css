@@ -617,7 +617,7 @@
   min-width:0; max-width:45%; margin-inline:6px; overflow:hidden;
   white-space:nowrap; text-overflow:ellipsis; color:var(--ff-accent,#155462);
 }
-.hosted .analysis-workspace[data-switching] .gate-manager[aria-busy="true"] .manager-table-scroll {opacity:1}
+.hosted .analysis-workspace:is([data-switching],[data-replacing-analysis]) .gate-manager[aria-busy="true"] .manager-table-scroll {opacity:1}
 
 .plot-axis-menu footer>div { flex-wrap:wrap; }
 .plot-axis-menu button:disabled { opacity:.5; }

@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { previewQuickWorkspace } from "./bridge";
+import { previewQuickWorkspace, usingServerWell } from "./bridge";
 import {
   LatestPreviewQueue,
   quickPercent,
@@ -22,11 +22,13 @@ export function useQuickPreview(
   const revision = useRef(accepted);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pending = useRef<Input | null>(null);
+  const nextSolve = useRef(0);
   const queue = useMemo(
     () =>
       new LatestPreviewQueue<Input, Result>(
         async (input) => {
           const base = revision.current;
+          const started = performance.now();
           const { workspace } = await previewQuickWorkspace(input).catch((error) => {
             // Older engines reject extra fields. Never retry a stale request,
             // failed solve or invalid gate against a different workspace.
@@ -36,6 +38,12 @@ export function useQuickPreview(
             const { comparison_gate_ids, ...legacy } = input;
             return previewQuickWorkspace(legacy);
           });
+          // Leave time for queued pointer resolutions and the final commit
+          // on this same worker. A pause can skip an expired cooldown.
+          if (base === revision.current && pending.current && input.interaction) {
+            const end = performance.now();
+            nextSolve.current = end + Math.min(140, Math.max(40, (end - started) * .65));
+          }
           const sample = workspace.samples.find(
             (s) => s.id === workspace.active_id,
           )!;
@@ -70,6 +78,7 @@ export function useQuickPreview(
     clearTimeout(timer.current);
     timer.current = undefined;
     pending.current = null;
+    nextSolve.current = 0;
     queue.cancel();
   }, [queue]);
   const cancel = useCallback(() => {
@@ -105,11 +114,14 @@ export function useQuickPreview(
         clearTimeout(timer.current);
       }
       const base = revision.current;
-      const large = base?.samples.some(s=>s.id===base.active_id && s.events>=250000);
+      const remote = usingServerWell();
+      const large = remote && base?.samples.some(s=>s.id===base.active_id && s.events>=250000);
+      const delay = remote ? (large ? 360 : 120)
+        : Math.max(40, nextSolve.current - performance.now());
       timer.current = setTimeout(() => {
         timer.current = undefined;
         if (pending.current) queue.enqueue(pending.current);
-      }, immediate ? 0 : large ? 360 : 120);
+      }, immediate ? 0 : delay);
     },
     [moving,queue],
   );

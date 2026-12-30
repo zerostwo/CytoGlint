@@ -15,6 +15,7 @@ import {loadEmissionAxisPreferences,rememberEmissionAxisPreferences} from './emi
 import type {Workspace,PlotSettings,GateInput,CompensationInput,QuickCompensationInput,PlotData} from './types';
 const desktop=()=> '__TAURI_INTERNALS__' in window;
 import {gateTemplate,checkGatePreview} from "./group-gates";
+import {planWellSwitch, type WellModule} from "./well-cache";
 import type {Acquisition} from './ncf-data';
 import {computeHeaders,type ComputeSource} from "./compute";
 const sessions=new Map<Worker,string>();
@@ -53,6 +54,8 @@ if(typeof window!=="undefined"&&typeof window.addEventListener==="function"){
 }
 type ReviewSlot={worker:Worker;view:Workspace;dirty:boolean;name:string};
 const slots=new Map<string,ReviewSlot>();
+const wellHeap=new WeakMap<Worker,number>();
+let wellModule:WellModule|undefined;
 let worker:Worker|undefined;let requestId=0;
 const requests=new Map<number,{owner:Worker;files?:File[];resolve:(value:unknown)=>void;reject:(reason:Error)=>void}>();
 async function request<T>(command:string,payload:unknown={}):Promise<T>{
@@ -68,11 +71,13 @@ function createWorker(){
     const inputs = new Map<string,File>();
     inputFiles.set(currentWorker, inputs);
     currentWorker.onmessage=({data})=>{
+      if(data.wellModule){wellModule=data.wellModule;return;}
       const pending=requests.get(data.id);
       if(!pending||pending.owner!==currentWorker)return;
       requests.delete(data.id);
       try {
         if(data.sid)sessions.set(currentWorker,data.sid);
+        if(data.heapBytes)wellHeap.set(currentWorker,data.heapBytes);
         if(data.error)throw new Error(data.error);
         if(data.plots)restorePlotTransfer(data.result,data.plots);
         if(data.action==="import_project"){sources.clear();inputs.clear();}
@@ -119,7 +124,13 @@ async function send<T>(owner:Worker, command:string, payload:unknown):Promise<T>
     const files=(payload as {files?:File[]})?.files;
     requests.set(id,{owner,files,resolve:resolve as (value:unknown)=>void,reject});
     const bytes=(payload as {bytes?:ArrayBuffer})?.bytes;
-    try { owner.postMessage({id,command,payload,transferPlots:true},bytes?[bytes]:[]); }
+    const message={id,command,payload,transferPlots:true};
+    const transfer=bytes?[bytes]:[];
+    if(command==="import_ncf_review" && wellModule && !("compute" in (payload as WellInput))){
+      try { owner.postMessage({...message,wellModule},transfer);return; }
+      catch { wellModule=undefined; }
+    }
+    try { owner.postMessage(message,transfer); }
     catch(error) { requests.delete(id);reject(error); }
   });
 }
@@ -649,25 +660,32 @@ export function markViewEdited(well:string){const slot=slots.get(well);if(slot&&
 export function markWellSaved(){for(const [id,slot] of slots)if(slot.worker===worker){slot.dirty=false;wellGates.delete(id);}}
 export async function reviewAcquisition(tube:Acquisition,confirmClose:(name:string)=>Promise<boolean>,file?:File,readSample?:()=>Promise<ArrayBuffer>,compute?:ComputeSource,signal?:AbortSignal):Promise<Workspace|undefined>{
   if(requests.size)throw Error("Finish the current operation before switching wells.");
-  const hit=slots.get(tube.id);
-  if(hit){
-    slots.delete(tube.id);
-    slots.set(tube.id,hit);
-    worker=hit.worker;
-    return hit.view;
-  }
-  const oldest=slots.size>=2?slots.entries().next().value:undefined;
-  if(oldest){
-    const [key,old]=oldest;
-    if(old.dirty && !await confirmClose(old.name)) return;
-    signal?.throwIfAborted();
-    if(requests.size || slots.get(key)!==old || slots.has(tube.id))throw Error("Well changed. Try again.");
-  }
+  signal?.throwIfAborted();
   const old=worker;
+  const plan=planWellSwitch(slots,tube.id);
+  const check=()=>{
+    signal?.throwIfAborted();
+    if(requests.size || worker!==old)throw Error("Well changed. Try again.");
+    plan.check();
+  };
+  if(plan.edited){
+    if(!await confirmClose(plan.edited.name))return;
+    check();
+  }
+  const activate=(next:ReviewSlot)=>{
+    check();
+    const memory=compute?undefined:(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+    const closed=plan.commit(next,memory,slot=>wellHeap.get(slot.worker));
+    worker=next.worker;
+    for(const slot of closed)endSession(slot.worker);
+    return next.view;
+  };
+  if(plan.hit)return activate(plan.hit);
   const opening=createWorker();
   try {
     const packed=!file&&tube.id==="1"?document.querySelector("#ncf-embedded")?.textContent:undefined;
     const bytes=compute?undefined:await readSample?.();
+    check();
     let view=await send<Workspace>(opening,"import_ncf_review",compute?{compute}:{tube,file,packed,bytes});
     const template=wellGates.get(tube.id);
     if(template){
@@ -678,16 +696,8 @@ export async function reviewAcquisition(tube:Acquisition,confirmClose:(name:stri
     }
     // Receive the session id before closing a cancelled open, so the new
     // process is released rather than retained until the idle timeout.
-    signal?.throwIfAborted();
-    if(worker!==old)throw Error("Well changed. Try again.");
     // Keep the old worker and its edits on a failed or cancelled import.
-    if(oldest) {
-      endSession(oldest[1].worker);
-      slots.delete(oldest[0]);
-    }
-    worker=opening;
-    slots.set(tube.id,{worker,view,name:tube.well+" "+tube.name,dirty:false});
-    return view;
+    return activate({worker:opening,view,name:tube.well+" "+tube.name,dirty:false});
   }catch(e){
     endSession(opening);
     throw e;
@@ -813,7 +823,7 @@ export const populationApply=(input:PopulationInput, token:string)=>request<Work
 
 
 // Use a warm analysis exactly as edited. A cold acquisition gets a transient
-// worker and never evicts either of the two review slots.
+// worker and never evicts a review slot.
 export async function previewImmuneWell(tube:Acquisition,load:()=>Promise<WellInput>,
   inputFor:(sample:import("./types").Sample)=>PopulationInput,signal:AbortSignal){
   const slot=slots.get(tube.id);
@@ -844,4 +854,4 @@ export async function previewImmuneWell(tube:Acquisition,load:()=>Promise<WellIn
   }
 }
 export const wellHasQc=(id:string)=>slots.get(id)?.view.samples[0]?.gates.some(g=>"quality" in g)??false;
-export const dirtyWell=(id:string)=>!!slots.get(id)?.dirty;
+export const wellNeedingSaveBeforeSwitch=(id:string)=>planWellSwitch(slots,id).editedId;

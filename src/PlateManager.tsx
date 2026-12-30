@@ -8,7 +8,7 @@ import PlateOverview, { PlateViewButton } from "./PlateOverview";
 import { experimentOverview } from "./plate-overview";
 import { Children, useMemo, useImperativeHandle, useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Ellipsis, Pencil, Undo2, ClipboardList, GitMerge, Copy, ClipboardPaste, CalendarDays, CopyPlus, FilePlus2, File, Grid2X2Plus, ListPlus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Undo2, ClipboardList, GitMerge, Copy, ClipboardPaste, CalendarDays, CopyPlus, FilePlus2, File, Grid2X2Plus, ListPlus, Trash2 } from "lucide-react";
 import PlannedNames, { type NameSelection } from "./PlannedNames";
 import PlatePlanDialog from "./PlatePlanDialog";
 import { capturePlateCopies, plateEventTarget, reviewPlateCopies } from "./plate-replication";
@@ -89,9 +89,9 @@ function WellMenu({
     n.dataset.theme = trigger.closest<HTMLElement>("[data-theme]")?.dataset.theme ?? "light";
     const b = n.getBoundingClientRect();
     // Keep the shorter submenu at the same position, even near the bottom edge.
-    if (!nested) anchor.current = Math.max(5, Math.min(y, innerHeight - b.height - 5));
-    n.style.top = Math.max(5, Math.min(anchor.current, innerHeight - b.height - 5)) + "px";
-    n.style.left = Math.max(5, Math.min(x, innerWidth - b.width - 5)) + "px";
+    if (!nested) anchor.current = Math.max(6, Math.min(y, innerHeight - b.height - 6));
+    n.style.top = Math.max(6, Math.min(anchor.current, innerHeight - b.height - 6)) + "px";
+    n.style.left = Math.max(6, Math.min(x, innerWidth - b.width - 6)) + "px";
     const outside = (e: Event) => {
       if (!n.contains(e.target as Node)) close();
     };
@@ -156,14 +156,14 @@ function WellMenu({
       <strong title={title}>{title}</strong>
       {nested ? (
         <>
-          <button role="menuitem" className="pm-tools-back"><span aria-hidden>‹ </span>{toolsLabel}</button>
+          <button role="menuitem" className="pm-tools-back"><ChevronLeft size={14} aria-hidden />{toolsLabel}</button>
           {tools}
         </>
       ) : (
         <>
           {children}
           <button role="menuitem" className="pm-well-tools" aria-haspopup="menu" aria-expanded={false}>
-            {toolsLabel}<span aria-hidden>›</span>
+            {toolsLabel}<ChevronRight size={14} aria-hidden />
           </button>
         </>
       )}
@@ -1305,7 +1305,7 @@ export default function PlateManager({
                     onSampleMenu(event, displayed, menu.trigger);
                   }}
                 >
-                  {l("Sample actions", "样本操作")}<span aria-hidden>›</span>
+                  {l("Sample actions", "样本操作")}<ChevronRight size={14} aria-hidden />
                 </button>
               )}
               {menuWell && single && menuTube && (

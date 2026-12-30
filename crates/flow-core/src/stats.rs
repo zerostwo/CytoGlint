@@ -60,6 +60,13 @@ pub(crate) fn summarize_population(values: impl Iterator<Item = f32>, ncf: bool)
     let mut m2 = 0.0;
     let mut log_sum = 0.0;
     let mut positive = true;
+    // Count high bits during the required pass over the observations. Leave
+    // small groups on the direct selection path to avoid the fixed overhead.
+    let mut bins = if values.size_hint().0 >= 65_536 {
+        vec![0usize; 1 << RANK_BITS]
+    } else {
+        Vec::new()
+    };
     for value in values {
         result.count += 1;
         if !value.is_finite() {
@@ -69,6 +76,9 @@ pub(crate) fn summarize_population(values: impl Iterator<Item = f32>, ncf: bool)
         // Retain the original finite f32 for rank selection. Widen before
         // all arithmetic, including differences between quantile endpoints.
         sorted.push(value);
+        if !bins.is_empty() {
+            bins[rank_bin(value)] += 1;
+        }
         let value = value as f64;
         let delta = value - mean;
         mean += delta / result.valid_count as f64;
@@ -98,7 +108,9 @@ pub(crate) fn summarize_population(values: impl Iterator<Item = f32>, ncf: bool)
         ranks.push(last);
         if ncf { crate::ncf_statistics::add_ranks(sorted.len(), &mut ranks); }
         ranks.dedup();
-        select_ranks(&mut sorted, &ranks, 0);
+        if bins.is_empty() || !select_in_bins(&mut sorted, &ranks, bins) {
+            select_ranks(&mut sorted, &ranks, 0);
+        }
     }
     let q = |p: f64| {
         let index = (sorted.len() - 1) as f64 * p;
@@ -128,6 +140,61 @@ pub(crate) fn summarize_population(values: impl Iterator<Item = f32>, ncf: bool)
     result
 }
 
+// Flipping the sign bit on positive floats and inverting negative floats
+// makes unsigned integer order agree with total_cmp, including -0 before +0.
+const RANK_BITS: u32 = 15;
+fn rank_bin(value: f32) -> usize {
+    let bits = value.to_bits();
+    let sign = ((bits as i32 >> 31) as u32) | 0x8000_0000;
+    ((bits ^ sign) >> (32 - RANK_BITS)) as usize
+}
+
+// Only the requested slots are defined on return. Keep all original f32
+// values in each relevant bin and select the exact ranks inside it. No
+// rounding, interpolation across bins, or change to the moment reductions.
+fn select_in_bins(values: &mut [f32], ranks: &[usize], mut bins: Vec<usize>) -> bool {
+    let mut groups = Vec::with_capacity(ranks.len());
+    let (mut base, mut next_rank, mut size) = (0, 0, 0);
+    for bin in &mut bins {
+        let first = next_rank;
+        let end = base + *bin;
+        while next_rank < ranks.len() && ranks[next_rank] < end {
+            next_rank += 1;
+        }
+        if first < next_rank {
+            let start = size;
+            size += *bin;
+            // Highly concentrated populations are cheaper to partition
+            // directly. Limit the extra scratch space to 1 MiB.
+            if size > (values.len() / 4).min(262_144) {
+                return false;
+            }
+            groups.push((&ranks[first..next_rank], base, start..size));
+            *bin = start;
+        } else {
+            *bin = usize::MAX;
+        }
+        base = end;
+    }
+
+    let mut selected = vec![0.0f32; size];
+    for &value in values.iter() {
+        let slot = &mut bins[rank_bin(value)];
+        if *slot != usize::MAX {
+            selected[*slot] = value;
+            *slot += 1;
+        }
+    }
+    for (ranks, base, range) in groups {
+        let group = &mut selected[range];
+        select_ranks(group, ranks, base);
+        for &rank in ranks {
+            values[rank] = group[rank - base];
+        }
+    }
+    true
+}
+
 fn select_ranks(values: &mut [f32], ranks: &[usize], offset: usize) {
     if ranks.is_empty() {
         return;
@@ -142,6 +209,62 @@ fn select_ranks(values: &mut [f32], ranks: &[usize], offset: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn high_bit_selection_matches_sorted_ranks_without_quantizing_values() {
+        let mut seed = 1729u32;
+        let mut values: Vec<_> = (0..130_000)
+            .map(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                f32::from_bits(seed)
+            })
+            .filter(|x| x.is_finite() && *x != 0.0)
+            .collect();
+        let zeros = values.iter().filter(|x| **x < 0.0).count();
+        values.extend([-0.0, 0.0, f32::MAX, f32::from_bits(1)]);
+        let mut sorted = values.clone();
+        sorted.sort_unstable_by(f32::total_cmp);
+        let mut ranks = vec![0, zeros, zeros + 1, values.len() - 1];
+        crate::ncf_statistics::add_ranks(values.len(), &mut ranks);
+        ranks.dedup();
+        let mut bins = vec![0; 1 << RANK_BITS];
+        for &value in &values {
+            bins[rank_bin(value)] += 1;
+        }
+        assert!(select_in_bins(&mut values, &ranks, bins));
+        for rank in ranks {
+            assert_eq!(values[rank].to_bits(), sorted[rank].to_bits());
+        }
+    }
+
+    #[test]
+    fn large_population_moments_and_ncf_summaries_match_direct_selection() {
+        for input in [
+            (0..131_072)
+                .map(|i| ((i * 137) % 100_003 + 1) as f32 / 23.0)
+                .collect(),
+            (0..131_072)
+                .map(|i| match i % 35 {
+                    0 => f32::NAN,
+                    1 => f32::NEG_INFINITY,
+                    2 => 0.0,
+                    3 => -0.0,
+                    _ => ((i * 137) % 100_003) as f32 - 42_336.0,
+                })
+                .collect(),
+            vec![1.5f32; 131_072],
+        ] {
+            for ncf in [true, false] {
+                let actual = summarize_population(input.iter().copied(), ncf);
+                // A filter with no lower size hint forces direct rank selection.
+                let direct = summarize_population(input.iter().copied().filter(|_| true), ncf);
+                assert_eq!(
+                    serde_json::to_string(&actual).unwrap(),
+                    serde_json::to_string(&direct).unwrap()
+                );
+            }
+        }
+    }
 
     #[test]
     fn partition_matches_full_sort_for_masked_finite_values() {

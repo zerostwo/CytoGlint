@@ -588,15 +588,16 @@ export function SourceDetails({
         )}
         {tab === "Controls" && (
           <div className="ncf-tips">
-            {zh?<><p><b>切换孔位</b> 点击板孔或实验树中的样本。内存仅保留最近两孔，请逐孔保存或下载修改。</p>
+            {zh?<><p><b>切换孔位</b> 点击板孔或实验树中的样本。内存保留最近两孔，浏览器内存充足时可多缓存一至两个未修改的孔。请逐孔保存或下载修改。</p>
               <p><b>图表</b> 拖动标题前的点阵排序。双击标题或背景放大或恢复，右键图内可打开菜单。</p>
               <p><b>坐标轴</b> 右键参数或刻度切换通道和尺度。拖动轴端小箭头调整显示范围。换通道可能更改门所用参数。</p>
               <p><b>圈门</b> 拖动边界或控制点，松手重算。双击门创建子图。</p>
               <p><b>补偿</b> 选择荧光通道对，开启补偿条。拖动后松手应用，按 Esc 取消。</p>
               <p><b>原文件只读</b> 下载内容包含私有数据。{ncf?.library?"保存当前孔会创建独立分析，可在实验库打开。":"修改仅在当前页有效，关联本地文件时会逐孔校验。"}</p>
             </>:<><p>
-              <b>Switch wells</b> Click an occupied well or sample. Two recent
-              wells stay in memory. Save or download each edited well before closing.
+              <b>Switch wells</b> Click an occupied well or sample. The two most recent
+              wells stay in memory. The browser may also cache up to two unedited wells
+              if space permits. Save or download each edited well before closing.
             </p>
             <p>
               <b>Plots</b> Drag the dotted grip to reorder. Double-click the

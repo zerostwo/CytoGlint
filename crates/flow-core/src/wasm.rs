@@ -116,6 +116,11 @@ impl Analyzer {
         if matches!(command, "resolve_quick_compensation" | "preview_compensation" | "preview_quick_workspace") {
             let input = serde_json::from_str(payload).map_err(|e| js_error(format!("Invalid request: {e}")))?;
             let view = self.session.dispatch(command, input).map_err(js_error)?;
+            if command == "preview_quick_workspace" {
+                if let Some(previous) = self.previous.as_mut() {
+                    previous.remember_quick(&self.session, &view["workspace"]);
+                }
+            }
             return self.encode_view(view);
         }
         if command == "preview_gate" {

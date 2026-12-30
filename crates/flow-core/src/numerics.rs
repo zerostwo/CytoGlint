@@ -451,6 +451,26 @@ pub(crate) fn compensate_working(
     let (operator, diagnostics) = prepare_operator(mixing, None)?;
     let events = columns[0].len();
     let mut output = Vec::with_capacity(columns.len());
+    // A first slider edit creates exactly two detector columns. Write each
+    // row in one contiguous pass, including both zero coefficients and tiny
+    // nonzero SVD terms. Adding the two products in detector order retains
+    // the signed zero of the dense solve without a second per-event branch.
+    if let [x, y] = columns {
+        for row in 0..2 {
+            let (a, b) = (operator[(row, 0)], operator[(row, 1)]);
+            let mut overflow = false;
+            let values = x.iter().zip(*y).map(|(&x, &y)| {
+                let sum = a * x as f64 + b * y as f64;
+                overflow |= !sum.is_finite() || sum.abs() > f32::MAX as f64;
+                sum as f32
+            }).collect();
+            if overflow {
+                return Err("unmixed result exceeds float32 range".into());
+            }
+            output.push(values);
+        }
+        return Ok((output, diagnostics.warnings));
+    }
     // Block over independent events so the inner loop streams contiguous
     // values. Retain detector order and every nonzero coefficient, however
     // small. Exact zeros need the dense dot product to preserve signed zero.
@@ -464,6 +484,14 @@ pub(crate) fn compensate_working(
                 (k != 0.).then_some((k, column))
             })
             .collect();
+        // Skipped zero products can change the sign of a zero input. Only
+        // copy an exact identity row when every observation is nonzero.
+        if let [(1., column)] = terms.as_slice() {
+            if !column.contains(&0.) {
+                output.push(column.to_vec());
+                continue;
+            }
+        }
         let mut values = Vec::with_capacity(events);
         for start in (0..events).step_by(block.len()) {
             let len = (events - start).min(block.len());

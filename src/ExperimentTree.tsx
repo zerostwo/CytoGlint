@@ -25,7 +25,7 @@ import {manualRows} from './auto-recovery';
 import {formatAvailableNumber} from './availability';
 import NativeReferencePendingStatus from './NativeReferencePendingStatus';
 import type { BlankRow, BlankTree } from "./blank-sample";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChartSpline, Ellipsis, FileInput, FileClock, Link2, Link2Off, CircleDashed,
   FileChartColumn, FileText, Grid2X2, SlidersHorizontal,
@@ -211,12 +211,20 @@ export default function ExperimentTree({
   const addEntry=(target:LiveNativeLibraryTarget|null,name:string)=>{const entry=target&&nativeLibraryEntry(workspace,target);return onNativeAddToLibrary&&entry?.visible?<button data-native-library-entry={target!.sample_id?`sample:${target!.sample_id}`:`specimen:${target!.specimen_id}`} disabled={busy||!entry.enabled} title={entry.reason?diagnostic(nativeLibraryEntryReason(entry.reason,locale)):undefined} aria-label={libraryText.named(name)} onClick={()=>{if(target&&nativeLibraryEntry(workspace,target)?.enabled)onNativeAddToLibrary(target);}}>{libraryText.tree}</button>:null;};
   const [nativeMenu,setNativeMenu]=useState<{target:LiveNativeLibraryTarget;name:string;x:number;y:number}|null>(null);
   const menuRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    if(!nativeMenu)return;menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  useLayoutEffect(()=>{
+    const menu=menuRef.current;
+    if(!nativeMenu||!menu)return;
+    const place=()=>{
+      menu.style.left=Math.max(6,Math.min(nativeMenu.x,innerWidth-menu.offsetWidth-6))+"px";
+      menu.style.top=Math.max(6,Math.min(nativeMenu.y,innerHeight-menu.offsetHeight-6))+"px";
+    };
+    place();
+    menu.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});
+    window.addEventListener('resize',place);
     const outside=(event:MouseEvent)=>{if(!menuRef.current?.contains(event.target as Node))setNativeMenu(null);};
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setNativeMenu(null);}};
     document.addEventListener('mousedown',outside);document.addEventListener('keydown',escape);
-    return()=>{document.removeEventListener('mousedown',outside);document.removeEventListener('keydown',escape);};
+    return()=>{window.removeEventListener('resize',place);document.removeEventListener('mousedown',outside);document.removeEventListener('keydown',escape);};
   },[nativeMenu]);
   const nativeContext=(event:React.MouseEvent|React.KeyboardEvent,target:LiveNativeLibraryTarget|null,name:string)=>{
     if(!onNativeAddToLibrary||!target||!nativeLibraryEntry(workspace,target)?.visible)return;
@@ -844,7 +852,7 @@ export default function ExperimentTree({
    {source && commands.failure}
    {source && commands.notice && <div className="tree-status" role="status">{commands.notice}</div>}
    {commands.popup}{commands.dialog}
-   {nativeMenu&&(()=>{const entry=nativeLibraryEntry(workspace,nativeMenu.target);return entry?.visible?<div ref={menuRef} role="menu" aria-label={libraryText.named(nativeMenu.name)} className="native-library-context-menu" style={{position:'fixed',left:Math.min(nativeMenu.x,Math.max(0,window.innerWidth-300)),top:Math.min(nativeMenu.y,Math.max(0,window.innerHeight-70)),zIndex:1500,background:'var(--panel, #fff)',border:'1px solid var(--line, #d7dee8)',padding:6,borderRadius:6,boxShadow:'0 8px 24px #0002'}}><button type="button" role="menuitem" disabled={busy||!entry.enabled} title={entry.reason?diagnostic(nativeLibraryEntryReason(entry.reason,locale)):undefined} onClick={()=>{if(onNativeAddToLibrary&&nativeLibraryEntry(workspace,nativeMenu.target)?.enabled){onNativeAddToLibrary(nativeMenu.target);setNativeMenu(null);}}}>{libraryText.tree}</button></div>:null;})()}
+   {nativeMenu&&(()=>{const entry=nativeLibraryEntry(workspace,nativeMenu.target);return entry?.visible?<div ref={menuRef} role="menu" aria-label={libraryText.named(nativeMenu.name)} className="native-library-context-menu"><button type="button" role="menuitem" disabled={busy||!entry.enabled} title={entry.reason?diagnostic(nativeLibraryEntryReason(entry.reason,locale)):undefined} onClick={()=>{if(onNativeAddToLibrary&&nativeLibraryEntry(workspace,nativeMenu.target)?.enabled){onNativeAddToLibrary(nativeMenu.target);setNativeMenu(null);}}}>{libraryText.tree}</button></div>:null;})()}
    {!source&&<div className="tree-hint">{t('tree.selectionHelp')}</div>}
    {organizing&&hierarchy&&selection.kind!=='other'&&<ExperimentOrganization key={selection.kind+('id' in selection?selection.id:'')} workspace={workspace} selection={selection} busy={busy} error={error}
      onRemoveBranches={source ? null : blank?.removeBranches ?? (hosted ? null : undefined)}

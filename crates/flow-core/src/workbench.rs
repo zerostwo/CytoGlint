@@ -123,15 +123,14 @@ impl Sample {
     }
 }
 impl Session {
-    // Detached ordinary samples need no copies of the other wells. Preserve
-    // the drawing budget so a preview and a commit display the same event IDs.
-    // Linked models must replay the full transaction on a private session.
+    // Keep the full drawing budget so preview and commit display the same event IDs.
     pub(crate) fn quick_workspace(
-        &self,
-        s: &Sample,
+        &mut self,
+        sample_index: usize,
         state: crate::compensation::CompensationState,
         comparison_gate_ids: Option<[String; 2]>,
     ) -> Result<Value, String> {
+        let s = &self.samples[sample_index];
         if let Some(ids) = &comparison_gate_ids {
             s.validate_quick_comparison(ids)?;
         }
@@ -143,37 +142,60 @@ impl Session {
                     && sample.compensation_source_id.is_none()
                     && sample.native_residual_snapshot.is_none()
             });
-        let mut candidate = if independent {
-            Session {
-                samples: vec![s.clone()],
-                active_id: Some(s.id.clone()),
-                next_id: self.next_id,
-                ..Default::default()
-            }
-        } else {
-            self.clone()
-        };
-        candidate.commit_compensation_model(Some(state))?;
-        if let Some(ids) = &comparison_gate_ids {
-            let draft = candidate.active()?;
-            if s.id != draft.id || s.active_plot_id != draft.active_plot_id {
-                return Err("Stale compensation preview".into());
-            }
-            draft.validate_quick_comparison(ids)?;
-        }
         let visible = self
             .samples
             .iter()
             .flat_map(|sample| &sample.plots)
             .filter(|p| p.visible)
             .count();
-        let view = candidate.multiplot_view(None, Some(plots::QuickPreview {
-            visible,
-            comparison_gate_ids,
-        }))?;
+        let preview = plots::QuickPreview { visible, comparison_gate_ids };
+        let view = if independent && state.method == "compensation"
+            && s.compensation_palette.is_none()
+            && s.declared_spectral_channels.is_empty()
+        {
+            // Lend the sample to the one-well view. Stage the new layer and
+            // swap it back before propagating any error. No accepted working
+            // or original columns are copied into the temporary session.
+            let mut candidate = Session {
+                active_id: Some(s.id.clone()),
+                next_id: self.next_id,
+                samples: vec![self.samples.remove(sample_index)],
+                ..Default::default()
+            };
+            let result = candidate.preview_ordinary_model(state, preview);
+            self.samples.insert(sample_index, candidate.samples.pop().unwrap());
+            result?
+        } else {
+            // Linked and spectral changes can affect other models and caches.
+            let mut candidate = if independent {
+                Session {
+                    samples: vec![s.clone()],
+                    active_id: Some(s.id.clone()),
+                    next_id: self.next_id,
+                    ..Default::default()
+                }
+            } else {
+                self.clone()
+            };
+            candidate.commit_compensation_model(Some(state))?;
+            if preview.comparison_gate_ids.is_some() {
+                let draft = candidate.active()?;
+                if s.id != draft.id || s.active_plot_id != draft.active_plot_id {
+                    return Err("Stale compensation preview".into());
+                }
+            }
+            candidate.render_quick_preview(preview)?
+        };
         let mut response = serde_json::json!({});
         response["workspace"] = view;
         Ok(response)
+    }
+
+    pub(crate) fn render_quick_preview(&self, preview: plots::QuickPreview) -> Result<Value, String> {
+        if let Some(ids) = &preview.comparison_gate_ids {
+            self.active()?.validate_quick_comparison(ids)?;
+        }
+        self.multiplot_view(None, Some(preview))
     }
     pub(crate) fn rename_sample(
         &mut self,
@@ -499,6 +521,59 @@ mod tests {
         }
         let ids = session.active().unwrap().gates.iter().map(|g| g.id.clone()).collect();
         (session, json!({"source":0,"target":1,"percent":10.,"plot_id":plot}), ids)
+    }
+
+    #[test]
+    fn ordinary_previews_match_private_commits_and_restore_original_buffers() {
+        let (mut s, mut input, ids) = quick_fixture();
+        s.dispatch("quick_compensate", input.clone()).unwrap();
+        let active = s.active_id.clone();
+        s.add_dataset(dataset(61)).unwrap();
+        s.dispatch("select_sample", json!({"id":active})).unwrap();
+        let snapshot = s.export_project().unwrap();
+        let original_view = s.view().unwrap();
+        let buffers = |s: &Session| {
+            let sample = s.active().unwrap();
+            (sample.original.columns[0].as_ptr(), sample.working.as_ref().unwrap().columns[1].as_ptr(),
+                sample.data().columns[1].as_ptr())
+        };
+        let prior = buffers(&s);
+        let history = s.compensation_history.len();
+        for percent in [10., 24.1, 0.] {
+            input["percent"] = json!(percent);
+            let mut private = Session {
+                samples: vec![s.active().unwrap().clone()],
+                active_id: active.clone(),
+                next_id: s.next_id,
+                ..Default::default()
+            };
+            private.dispatch("quick_compensate", input.clone()).unwrap();
+            let expected = private.multiplot_view(None, Some(plots::QuickPreview {
+                visible: 2,
+                comparison_gate_ids: Some([ids[0].clone(), ids[1].clone()]),
+            })).unwrap();
+            let mut preview = input.clone();
+            preview["comparison_gate_ids"] = json!([ids[0], ids[1]]);
+            let actual = s.dispatch("preview_quick_workspace", preview).unwrap();
+            assert_eq!(actual["workspace"], expected);
+            assert_eq!(buffers(&s), prior);
+            assert_eq!(s.export_project().unwrap(), snapshot);
+            assert_eq!(s.compensation_history.len(), history);
+        }
+        // Bad gains fail while staging. A missing parent fails in the renderer
+        // after the temporary exchange. Both failures must leave the sample in
+        // its original slot with all accepted observations and gains intact.
+        let old_gains = s.samples[0].post_gain.replace(vec![1.]);
+        assert!(s.dispatch("preview_quick_workspace", input.clone()).is_err());
+        s.samples[0].post_gain = old_gains;
+        assert_eq!(buffers(&s), prior);
+        s.samples[0].gates[0].parent_id = Some("missing".into());
+        assert!(s.dispatch("preview_quick_workspace", input).is_err());
+        s.samples[0].gates[0].parent_id = None;
+        assert_eq!(buffers(&s), prior);
+        assert_eq!(s.export_project().unwrap(), snapshot);
+        assert_eq!(s.view().unwrap(), original_view);
+        assert_eq!(s.compensation_history.len(), history);
     }
 
     #[test]

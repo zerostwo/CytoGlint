@@ -5,6 +5,7 @@ import { ENGINE_VERSION } from "./engine-version.ts";
 import { fcsSha256 } from "./fcs-fingerprint.ts";
 import { bytesToHex } from "@noble/hashes/utils";
 import { reviewBytes } from "./ncf-data";
+import type { WellModule } from "./well-cache";
 import { Compute } from "./compute";
 import { RemovalTransaction } from "./removal-transaction";
 import { prepareSampleTransfer } from "./sample-transfer-transaction";
@@ -36,23 +37,35 @@ type Engine = {
   import_project: (text: string) => string;
 };
 let analyzer: Engine;
+let memory: WebAssembly.Memory | undefined;
 let createEngine: () => Engine;
 const removals = new RemovalTransaction<Engine>();
 const matrixImport = new MatrixImportReview();
 let sourceWell = false;
 let remote: Compute | undefined;
-async function initialize() {
+async function initialize(review: boolean, cached?: WellModule) {
   const url = new URL(
     `${import.meta.env.BASE_URL}wasm/${ENGINE_VERSION}/flow_core.js`,
     self.location.origin,
   ).href;
   // Request both pinned resources together on the first local analysis.
   // Library browsing and server-only sessions still need neither resource.
+  const shared = review && cached?.version === ENGINE_VERSION ? cached.compiled : undefined;
   const [module, binary] = await Promise.all([
     import(/* @vite-ignore */ url),
-    fetch(new URL("flow_core_bg.wasm", url)),
+    shared ?? fetch(new URL("flow_core_bg.wasm", url)),
   ]);
-  await module.default({module_or_path:binary});
+  // Private hosted assets are no-store. Keep just the compiled code in
+  // this tab, with a fresh WASM instance and event memory in every worker.
+  const compile = review && binary instanceof Response && binary.ok &&
+    binary.headers.get("Content-Type") === "application/wasm" &&
+    typeof WebAssembly.compileStreaming === "function";
+  const input = compile ? await WebAssembly.compileStreaming(binary) : binary;
+  memory = (await module.default({module_or_path:input})).memory;
+  if (compile) {
+    try { self.postMessage({wellModule:{version:ENGINE_VERSION,compiled:input}}); }
+    catch { /* Module cloning is optional. Continue with this worker. */ }
+  }
   createEngine = () => new module.Analyzer();
   analyzer = createEngine();
 }
@@ -85,7 +98,7 @@ async function analyze(event: MessageEvent) {
       else self.postMessage({ id, result, action: command });
       return;
     }
-    if (!analyzer) await initialize();
+    if (!analyzer) await initialize(command === "import_ncf_review", event.data.wellModule);
     const start = performance.now();
     // Keep transactions which may stage or switch analyzers on the ordinary
     // self-contained JSON protocol. Only one command can own this buffer.
@@ -225,7 +238,8 @@ async function analyze(event: MessageEvent) {
     } else {
       const plots = takePlots?.();
       takePlots = undefined;
-      const message = { id, result, action: command, receipts, removalToken:removals.token };
+      const message = { id, result, action: command, receipts, removalToken:removals.token,
+        heapBytes: sourceWell ? memory?.buffer.byteLength : undefined };
       if (plots?.length) self.postMessage({ ...message, plots }, [plots.buffer]);
       else self.postMessage(message);
     }

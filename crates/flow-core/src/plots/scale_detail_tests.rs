@@ -28,7 +28,7 @@ fn fixture() -> (Sample, PlotState) {
 }
 
 fn view(sample: &Sample, plot: &PlotState) -> Value {
-    render_sample_plot(sample, plot, &[], 1, None, None).unwrap()
+    render_sample_plot(sample, plot, &[], 1, None, None, None).unwrap()
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn automatic_range_still_counts_upper_hits_and_only_full_views_get_detail() {
     assert_eq!(d["affected"], 3);
     let internal = render_plot(sample.data(), &sample.id, &plot, &[], &[], 1).unwrap();
     assert!(internal.get("scale_detail").is_none());
-    let bounds_only = render_sample_plot(&sample, &plot, &[], 0, None, None).unwrap();
+    let bounds_only = render_sample_plot(&sample, &plot, &[], 0, None, None, None).unwrap();
     assert!(bounds_only.get("scale_detail").is_none());
 }
 

@@ -128,14 +128,6 @@
 }
 
 /* Menus mount directly on body, outside the studio's inherited variables. */
-body:has(.workbench.ff-studio) > .gm-menu:has(.studio-items,.ff-file-items,.ff-document-list) {
-  --ff-paper:#fff; --ff-ink:#162231; --ff-muted:#546478; --ff-hair:#bec8d5; --ff-blue:#077af4; --ff-active:#dfedff;
-  background:var(--ff-paper); color:var(--ff-ink); border-color:var(--ff-hair);
-  font-family:var(--ff-font); box-shadow:0 4px 14px #10182024;
-}
-body:has(.workbench.ff-studio[data-theme=dark]) > .gm-menu:has(.studio-items,.ff-file-items,.ff-document-list) {
-  --ff-paper:#282e36; --ff-ink:#edf2f9; --ff-muted:#a9bbcf; --ff-hair:#495260; --ff-blue:#61acff; --ff-active:#24466a;
-}
 body:has(.workbench.ff-studio) > .gm-menu :is(.studio-items,.ff-file-items) {
   & hr {border-color:var(--ff-hair)}
   & :is(strong,kbd,svg) {color:var(--ff-muted); opacity:1}

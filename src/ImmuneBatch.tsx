@@ -204,16 +204,11 @@ export default function ImmuneBatch({
     const prior = row.report;
     fail("");
     // A batch must never make the user discard edits to free a review slot.
-    const cache = bridge.cachedWells();
-    if (
-      plate &&
-      !cache.includes(t.id) &&
-      cache.length >= 2 &&
-      bridge.dirtyWell(cache[0])
-    ) {
-      const old = targets.find((q) => q.id === cache[0]);
+    const displaced = plate && bridge.wellNeedingSaveBeforeSwitch(t.id);
+    if (displaced) {
+      const old = targets.find((q) => q.id === displaced);
       fail(
-        (old ? label(old) : cache[0]) +
+        (old ? label(old) : displaced) +
           l(
             " has unsaved edits. Return and save it first.",
             " 有临时编辑，请切回该孔先保存。",

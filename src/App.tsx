@@ -126,6 +126,7 @@ import {gateArchiveScope, type GateArchiveScope} from "./gate-archive-scope";
 import {useGatingExport} from "./GatingExport";
 import PlotOutputMenu from "./PlotOutputMenu";
 import PlotShare, { PlotOutputItems } from "./PlotShare";
+import SpectrumPlotType from "./SpectrumPlotType";
 import { GateMenu as ImageMenu, GateChoice as ImageChoice, type GateMenuPoint } from "./GateManagerMenu";
 import { QcActions, CompensationActions } from "./AnalysisActions";
 import PlotExport from "./PlotExport";
@@ -489,7 +490,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const [windows,setWindows]=useState<PlotWindows>("current");
   const compare=windows!=="current";
   const showAll=(all:boolean)=>setWindows(all?"all":"current");
-  const [menu,setMenu]=useState<{id:string;x:number;y:number;gateId?:string;header?:boolean;keyboard?:boolean;spectrum?:GateMenuPoint & {detector:number|null;types?:boolean}}>();
+  const [menu,setMenu]=useState<{id:string;x:number;y:number;gateId?:string;header?:boolean;keyboard?:boolean;spectrum?:GateMenuPoint & {detector:number|null}}>();
   const [applyMany,setApplyMany]=useState<{sampleId:string;gateId:string}>();
   const [template,openTemplate]=useState<TemplateAction>();
   const treeDrag=useRef<{workspace:Workspace;id:string;list?:string}|undefined>(undefined);
@@ -523,6 +524,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const openPlotAxis=useRef<OpenPlotAxis>(null);
   const gridRef=useRef<HTMLDivElement>(null);
   const [loading,loadingSample]=usePlotProgress(gridRef);
+  const [replacingAnalysis,markReplacement]=usePlotProgress(gridRef);
+  const keepSampleView=!!loading||!!replacingAnalysis;
   const scroll=useRef<{left:number;top:number}|null>(null);
   useLayoutEffect(()=>{
     if(zoomed||!scroll.current)return;
@@ -3238,6 +3241,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   useLayoutEffect(()=>{latestDeletion.current=deletionContext});
   const replaceAnalysis = (source: string, targets: string[]) => {
     if (!workspace || !canDropSample || lock.current || pendingReportReturn || mainCompensationPreview) return;
+    // A drop can edit other samples without ever changing the active one.
+    // Snapshot enabled controls before run locks them. Keep the committed
+    // selection visible until the replacement and its presentation arrive.
+    markReplacement(source);
     void run(async () => {
       checkReplacement(workspace, source, targets, aliases.current, deletionContext, zh);
       const next = await bridge.replaceSampleAnalysis(source, targets);
@@ -3245,7 +3252,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       setToast(zh ? `已替换 ${targets.length} 个样本的分析和补偿 · 可撤销`
         : `Analysis and compensation replaced · ${targets.length} sample${targets.length === 1 ? "" : "s"} · Undo available`);
       return next;
-    });
+    }).finally(()=>markReplacement());
   };
   const deleteSinglePlot = (target:PlotState, tree:boolean, pending?:NonNullable<typeof impact>) => {
     if (!acceptedWorkspace || busy || gatePlot || previewActive || mainCompensationPreview ||
@@ -4145,6 +4152,11 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           {title:zh?"状态栏":"Status bar",checked:showStatus,run:()=>setShowStatus(!showStatus)},
           null,
           {title:zh?"重置布局":"Reset layout",run:resetLayout},
+          ...(spaceId==="owner"&&!review?[
+            null,
+            {title:zh?"网站管理…":"Site administration…",
+              run:()=>window.open(zh?"/admin?lang=zh":"/admin?lang=en","_blank","noopener")},
+          ]:[]),
         ]}/>
       </nav>}
         {!hosted&&ncf&&tube&&sample&&<button className="ncf-origin" title={sourceTitle} aria-label={sourceTitle} disabled={busy} onClick={()=>inspectSource(true)}>
@@ -4629,7 +4641,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         </StudioPanels>}
         {hosted&&<PanelDivider side="left" zh={zh}/>}
         {hosted&&inspector}
-        <main className="analysis-workspace" aria-busy={!!loading||!!transfer} data-switching={!!loading||undefined}>
+        <main className="analysis-workspace" aria-busy={keepSampleView||!!transfer}
+          data-switching={!!loading||undefined} data-replacing-analysis={!!replacingAnalysis||undefined}>
           {transfer&&!wellConfirmation.dialog&&<SampleTransfer job={transfer}/>}
           {hosted?<SamplePath zh={zh} preview={previewActive ? (
             <span className="quick-reading" role="status">
@@ -5018,7 +5031,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                             catch(error){if(activated)setWorkspace(activated);throw error;}
                           },"","local")
                         }
-                        retainSelection={(hosted || isActive) && (!!loading || previewActive)}
+                        retainSelection={(hosted || isActive) && (keepSampleView || previewActive)}
                         disabled={busy || (!hosted&&!isActive) || previewActive}
                       />
                     </QuickCompensation>}
@@ -5405,15 +5418,6 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         close={()=>gateStyles.edit(undefined)}/>}
       {menu?.spectrum&&sample&&active?.id===menu.id&&spectrum&&
         <ImageMenu label={zh?"光谱图":"Spectrum plot"} point={menu.spectrum} close={()=>setMenu(undefined)}>
-          {menu.spectrum.types ? <>
-            <ImageChoice label={zh?"返回":"Back"} action={()=>setMenu({...menu,spectrum:{...menu.spectrum!,types:false}})}/>
-            <hr/>
-            {(["scatter","density","histogram","contour"] as const).map(kind=>
-              <ImageChoice key={kind} label={t(`plots.kind.${kind}`)}
-                disabled={busy||!!active.allowed_kinds&&!active.allowed_kinds.includes(kind)}
-                action={()=>{setMenu(undefined);changeKind(kind);}}/>
-            )}
-          </> : <>
           {spectrum.emission&&menu.spectrum.detector!=null&&(() => {
             const emission=spectrum.emission, detector=spectrum.detectors[menu.spectrum!.detector!];
             return detector && <>
@@ -5423,9 +5427,14 @@ export default function App({experimentSession:initialSession}: {experimentSessi
               <hr/>
             </>;
           })()}
-          <ImageChoice label={zh?"图形类型":"Plot type"} detail={<ArrowRight size={12}/>}
-            disabled={busy||!!active.allowed_kinds&&!active.allowed_kinds.some(k=>k!=="spectrum")}
-            action={()=>setMenu({...menu,spectrum:{...menu.spectrum!,types:true}})}/>
+          <SpectrumPlotType label={zh?"图形类型":"Plot type"}
+            disabled={busy||!!active.allowed_kinds&&!active.allowed_kinds.some(k=>k!=="spectrum")}>
+            {(["scatter","density","histogram","contour"] as const).map(kind=>
+              <ImageChoice key={kind} label={t(`plots.kind.${kind}`)}
+                disabled={busy||!!active.allowed_kinds&&!active.allowed_kinds.includes(kind)}
+                action={()=>{setMenu(undefined);changeKind(kind);}}/>
+            )}
+          </SpectrumPlotType>
           <ImageChoice label={zh?"图形格式…":"Plot format…"}  disabled={busy}
             action={()=>{setMenu(undefined);appearance.edit(active.id);}}/>
           <ImageChoice label={zh?"显示网格":"Grid"} checked={appearance.get(active.id).grid} disabled={busy}
@@ -5441,7 +5450,6 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           )}
           <ImageChoice label={zh?"另存为图像…":"Save as image…"} disabled={!imageReady}
             action={()=>{setMenu(undefined);reportImages([{sampleId:sample.id,plotId:active.id}]);}}/>
-          </>}
         </ImageMenu>}
       {menu&&!menu.spectrum&&sample&&plotDisplay&&active?.id===menu.id&&<PlotMenu point={menu} sample={sample} plot={active} close={()=>setMenu(undefined)}
         newLogic={()=>openLogicalEditor(sample)} logicDisabled={busy||!!previewActive||!!gatePlot}

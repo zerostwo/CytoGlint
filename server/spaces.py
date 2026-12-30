@@ -35,7 +35,10 @@ def usage(root):
 
 
 def check_quota(root, extra):
-    if usage(root) + extra > g.user["quota"]:
+    user = g.refresh_member() if hasattr(g, "refresh_member") else g.user
+    if not user or user["uid"] != g.user["uid"]:
+        abort(401)
+    if usage(root) + extra > user["quota"]:
         raise InsufficientStorage("quota")
     check_disk(root, extra)
 

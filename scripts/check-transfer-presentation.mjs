@@ -5,60 +5,18 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {syntheticFcs} from './synthetic-exchange.mjs';
+import {syntheticWell,serveExperiment,downloadProject} from './workbench-fixture.mjs';
 
 const {chromium} = createRequire(import.meta.url)('playwright');
 const dist = path.resolve(process.argv[2] || 'dist');
-const sha = 'a'.repeat(64);
-const origin = 'http://127.0.0.1:42421';
 const color = '#ad1669', previous = '#218877';
-const wells = [1,2,0].map((hits,i) => {
-  const id = String(i+1), well = 'A'+id, sc = '8', name = 'Synthetic '+id;
-  const {bytes,names:channels} = syntheticFcs({FLOWFORGE_NCF_SD:id,FLOWFORGE_NCF_SC:sc});
-  // Equal axis limits, different gate membership. The last two channels
-  // retain their synthetic fluorescence values and a compensation matrix.
-  for (let j=0;j<4;j++) for (let k=0;k<2;k++) {
-    const value = j===0 ? 5000 : j<=hits ? 50000 : 125000;
-    bytes.writeFloatLE(value,1024+j*16+k*4);
-  }
-  const settings = {x:0,y:1,x_transform:{type:'linear'},y_transform:{type:'linear'},max_points:200};
-  const owner = 'ncf-'+id+'-p1';
-  const plots = [{id:owner,name:'Plot 1',kind:'scatter',ranges:{},settings}];
-  const shape = {type:'rectangle',x_min:10000,x_max:80000,y_min:15000,y_max:110000};
-  const gates = i===2 ? [] : [{id:'ncf-'+id+'-g1',owner,name:i?'Old':'P1',shape}];
-  const compensation = {method:'compensation',channels:[2,3],matrix:[[1,i===0?0.12:0],[0,1]]};
-  const spec = {sd:id,sc,well,plate:'Test',events:4,channels,compensation,plots,gates};
-  const tube = {id,sc,name,well,group:'Specimen',groupId:'7',channels,events:4,filtered:0,time:'',
-    plots:[],compensation,spec,gates:gates.map(g=>({id:1,name:g.name,plotId:1,parentId:null,
-      stat:{inGate:hits,expired:false,filteredInGate:0}}))};
-  return {tube,bytes};
-});
-const samples=wells.map(w=>w.tube);
-const failures=[], observations=[];
+const wells = [1,2,0].map((hits,i)=>syntheticWell(i+1,hits));
+const observations=[];
 const browser=await chromium.launch();
 const page=await browser.newPage({viewport:{width:1460,height:900},serviceWorkers:'block'});
 page.setDefaultTimeout(6500);
 let saved;
-page.on('pageerror',e=>failures.push(String(e)));
-await page.context().route('**/*',route=>{
-  const req=route.request(), url=new URL(req.url()), p=url.pathname;
-  if (req.method()==='GET' && url.origin===origin) {
-    if(p==='/') return route.fulfill({contentType:'text/html',body:
-      fs.readFileSync(path.join(dist,'index.html'),'utf8')
-        .replace('<head>','<head><meta name="flow-service"><meta name="flow-review">')});
-    if(p==='/api/library')return route.fulfill({json:{files:[{id:sha,digest:sha,path:'Test.ncf',
-      size:1,cached:true,samples}],edits:[]}});
-    if(p==='/api/ncf-analysis/'+sha)return route.fulfill({json:{name:'Test.ncf',size:1,sha,samples}});
-    if(p.startsWith('/api/sample/'+sha+'/')){
-      const {bytes}=wells[Number(p.split('/').at(-1))-1];
-      return route.fulfill({body:bytes,headers:{'X-Sample-Bytes':String(bytes.length)}});
-    }
-    if(p==='/review.json')return route.fulfill({body:saved,contentType:'application/json'});
-    if(/^\/(assets|wasm)\//.test(p)||p==='/favicon.svg')return route.fulfill({path:path.join(dist,p)});
-  }
-  failures.push(req.method()+' '+p);
-  return route.abort();
-});
+const {url,origin,failures}=await serveExperiment(page,dist,wells,()=>saved);
 await page.addInitScript(()=>{
   localStorage.setItem('flowforge.locale','en-US');
   localStorage.setItem('flowforge.web.studio.theme.v1','Light');
@@ -114,12 +72,7 @@ async function style(n,name,hex,dy) {
   await page.waitForFunction(y=>[...document.querySelectorAll('.plot-frame > canvas')].some(c=>c.gate?.y>y+10),gate.y);
   return read(n,name);
 }
-async function download(){
-  await page.locator('.ff-file-menu').click();
-  const [file]=await Promise.all([page.waitForEvent('download'),
-    page.getByRole('menuitem',{name:'Download JSON',exact:true}).click()]);
-  return fs.readFileSync(await file.path(),'utf8');
-}
+const download=()=>downloadProject(page);
 async function savePackage(){
   await page.locator('.ff-file-menu').click();
   await page.getByRole('menuitem',{name:'Save package…'}).click();
@@ -164,7 +117,7 @@ function checkProject(before,after,scope) {
 }
 try {
   for(const scope of ['sample','specimen']){
-    await page.goto(origin+'/?ncf='+sha+'&sha='+sha+'&sd=1');
+    await page.goto(url);
     await row(3).waitFor();
     assert.deepEqual(await tree.evaluateAll(rows=>rows.map(r=>r.dataset.sd)),['1','2','3']);
     await page.locator('.gate-divider').press('Home');
@@ -227,6 +180,7 @@ try {
   const blocked=await download();
   await row(1).dragTo(page.locator('.experiment-specimen summary[data-branch-id]').first());
   await page.locator('.workbench-message[role=alert]').filter({hasText:/FL2-A|compensation channel/}).waitFor();
+  assert.equal(await page.locator('[data-replacing-analysis],[data-plot-wait]').count(),0);
   assert.equal(await download(),blocked);
   assert.deepEqual(applied,{...palette,text:'P1 · 50%'});
   console.log('PASS automatic color, non-unit post gain and failed specimen rollback');

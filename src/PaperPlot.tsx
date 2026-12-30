@@ -354,8 +354,7 @@ function LivePlot({
     if (!editSource()) warn(l("The source plot changed.", "原图已变化。"));
   }
   function entries(point: Menu): Groups {
-    const go = (section: Section) => open({ ...point, section });
-    const back = [{ name: l("‹ Back", "‹ 返回"), action: () => go("tools") }];
+    const back = [{ name: l("‹ Back", "‹ 返回"), action: () => open({ ...point, section: "tools" }) }];
     const option = (name: string, checked: boolean, action: () => void, disabled = false, id?: string) => ({
       name, checked, initial: checked, disabled, id,
       action: () => {
@@ -363,32 +362,34 @@ function LivePlot({
         if (!checked && !disabled) action();
       },
     });
-    if (point.section === "gating") {
-      const ungated = l("Ungated", "不设门");
-      const choices = populationChoices(sample.gates, dependentGates(sample.gates, plot.id),
-        sample.events, t("app.allEvents"), ungated, "");
-      return [back, choices.map(({ id, detail, reason, count: n }) => {
-        const why = reason === "cycle" ? l("Depends on this plot", "依赖本图")
-          : reason ? l("Unavailable", "不可用") : "";
-        const label = id ? detail : detail + " (" + ungated + ")";
-        return option(label + " · " + (why || count(n)), plot.population_gate_id === id,
-          () => void execute(() => bridge.setPlotPopulation(plot.id, id)), !!reason, id ?? "");
-      })];
+    function options(section: Exclude<Section, "tools">) {
+      if (section === "gating") {
+        const ungated = l("Ungated", "不设门");
+        const choices = populationChoices(sample.gates, dependentGates(sample.gates, plot.id),
+          sample.events, t("app.allEvents"), ungated, "");
+        return choices.map(({ id, detail, reason, count: n }) => {
+          const why = reason === "cycle" ? l("Depends on this plot", "依赖本图")
+            : reason ? l("Unavailable", "不可用") : "";
+          const label = id ? detail : detail + " (" + ungated + ")";
+          return option(label + " · " + (why || count(n)), plot.population_gate_id === id,
+            () => void execute(() => bridge.setPlotPopulation(plot.id, id)), !!reason, id ?? "");
+        });
+      }
+      if (section === "kind")
+        return kinds.map(kind => option(kindName(kind), plot.kind === kind,
+          () => changeKind(kind), !!plot.allowed_kinds && !plot.allowed_kinds.includes(kind)));
+      return ([10, 5, 2] as const).map(value => option(value + "%", (plot.contour_percent ?? 10) === value,
+          () => void execute(() => bridge.setPlot(plot.id, { contour_percent: value }))));
     }
-    if (point.section === "kind")
-      return [back, kinds.map(kind => option(kindName(kind), plot.kind === kind,
-        () => changeKind(kind), !!plot.allowed_kinds && !plot.allowed_kinds.includes(kind)))];
-    if (point.section === "interval")
-      return [back, ([10, 5, 2] as const).map(value => option(value + "%", (plot.contour_percent ?? 10) === value,
-        () => void execute(() => bridge.setPlot(plot.id, { contour_percent: value }))))];
+    if (point.section !== "tools") return [back, options(point.section)];
     return [
       [
-        { name: gating, expand: true, action: () => go("gating") },
-        { name: t("plots.kind"), expand: true, action: () => go("kind") },
+        { name: gating, submenu: () => options("gating") },
+        { name: t("plots.kind"), submenu: () => options("kind") },
         { name: sourceLabel, action: openSource },
       ],
       ...(plot.kind === "contour" ? [[
-        { name: t("plots.contourPercent"), expand: true, action: () => go("interval") },
+        { name: t("plots.contourPercent"), submenu: () => options("interval") },
         { name: t("plots.showOutliers"), checked: plot.show_outliers ?? true,
           action: () => void execute(() => bridge.setPlot(plot.id, { show_outliers: !(plot.show_outliers ?? true) })) },
       ]] : []),

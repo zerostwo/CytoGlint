@@ -1,10 +1,24 @@
 <!doctype html>
-{% set zh = request.accept_languages.best_match(['en','zh','zh-CN','zh-Hans'],default='en') != 'en' %}
+{% set lang = request.args.get('lang') if request.args.get('lang') in ('zh','en') else none %}
+{% set zh = lang == 'zh' if lang else request.accept_languages.best_match(['en','zh','zh-CN','zh-Hans'],default='en') != 'en' %}
+{% set register = register|default(false) %}
+{% set registration_open = registration_open|default(true) %}
+{% set params = {} %}
+{% for key in ('folder','ncf','sd','sha','revision','engine') if request.args.getlist(key)|length == 1 %}
+  {% set _ = params.update({key:request.args[key]}) %}
+{% endfor %}
+{% macro link(path, locale=lang) -%}
+  {% if path == '/login' and not register and request.args.get('next') == 'admin' -%}
+    {% set params = dict(params, next='admin') -%}
+  {% endif -%}
+  {{ path }}{% if locale or params %}?{{ (dict(params,lang=locale) if locale else params)|urlencode }}{% endif %}
+{%- endmacro %}
+{% set heading = ('创建账号' if zh else 'Create an account') if register else ('登录' if zh else 'Sign in') %}
 <html lang="{{ 'zh-CN' if zh else 'en' }}">
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%2240%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%230867cc%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M24.7%207.6a13.4%2013.4%200%201%200%207.5%2019.8l-4.6-2.6a8.2%208.2%200%201%201-4.5-12.2Z%22%2F%3E%3Cpath%20fill%3D%22%23a1f5e9%22%20d%3D%22M29%205c1.3%206.7%202.3%207.7%208%209-5.7%201.3-6.7%202.3-8%209-1.3-6.7-2.3-7.7-8-9%205.7-1.3%206.7-2.3%208-9Z%22%2F%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2221%22%20r%3D%222%22%20fill%3D%22%23a1f5e9%22%2F%3E%3C%2Fsvg%3E">
-<title>{{ "登录" if zh else "Sign in" }} · CytoGlint</title>
+<title>{{ heading }} · CytoGlint</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root {
@@ -16,7 +30,7 @@
 }
 *{box-sizing:border-box}
 body{
-  margin:0; display:grid; place-items:center; min-height:100vh; min-height:100dvh; padding:24px 16px;
+  margin:0; display:grid; place-items:center; grid-template-columns:minmax(0,1fr); min-height:100vh; min-height:100dvh; padding:24px 16px;
   color:var(--ink); background:var(--desk);
   font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",Arial,sans-serif;
 }
@@ -35,11 +49,21 @@ input,button{
   font-weight:400; background:var(--field); padding:9px 12px; border:1px solid var(--edge); border-radius:6px;
 }
 input{margin-top:6px}
-input:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 input:focus{border-color:var(--focus)}
 button{margin-top:26px;background:var(--fill);color:#fff;cursor:pointer;font-size:15px;font-weight:600;border-color:transparent}
 button:hover{background:var(--hover)}
 button:active{transform:translateY(1px)}
+a{color:var(--focus);font-size:14px;text-underline-offset:3px;text-decoration:none}
+a:hover{text-decoration:underline}
+footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}
+footer [lang]{margin-left:auto}
+.hint{font-size:13px;color:var(--muted);margin:5px 0 0}
+input[name=invite]{font:14px/1.4 ui-monospace,monospace}
+.registration header{margin-bottom:18px}
+.registration label{margin-top:13px}
+.registration button{margin-top:20px}
+[role=status]{font-size:14px;margin:0 0 16px;padding:10px 12px;background:var(--desk);border-left:3px solid var(--focus);border-radius:3px}
 [role=alert]{font-size:14px;overflow-wrap:anywhere;margin:18px 0 0;padding:9px 12px;color:var(--error);background:var(--tint);border-left:3px solid;border-radius:3px}
 @media(max-width:480px),(max-height:520px){
   main{padding:26px 22px}header{margin-bottom:22px}body{padding:14px}
@@ -74,7 +98,7 @@ button:active{transform:translateY(1px)}
   <use href="#population" transform="translate(1212 246) rotate(-42) scale(1.72 1.17)"/>
   <use href="#population" transform="translate(1335 510) rotate(-18) scale(.76 .65)" color="var(--second)"/>
 </svg>
-<main>
+<main{% if register %} class="registration"{% endif %}>
 <header>
   <svg width="46" height="46" viewBox="0 0 40 40" aria-hidden="true">
     <rect width="40" height="40" rx="10" fill="#0867cc"/>
@@ -82,16 +106,68 @@ button:active{transform:translateY(1px)}
     <path fill="#a1f5e9" d="M29 5c1.3 6.7 2.3 7.7 8 9-5.7 1.3-6.7 2.3-8 9-1.3-6.7-2.3-7.7-8-9 5.7-1.3 6.7-2.3 8-9Z"/>
     <circle cx="19" cy="21" r="2" fill="#a1f5e9"/>
   </svg>
-  <div><h1>CytoGlint</h1><p>{{ "流式细胞分析" if zh else "Flow cytometry analysis" }}</p></div>
+  <div><h1>CytoGlint</h1><p>{{ heading if register else ("流式细胞分析" if zh else "Flow cytometry analysis") }}</p></div>
 </header>
+{% if register and not registration_open %}
+<p role="status">{{ "注册已暂停，请联系管理员。" if zh else "Registration is paused. Contact your administrator." }}</p>
+{% else %}
+{% if not register and request.method == 'GET' and request.args.get('registered') == '1' %}
+<p role="status">{{ "账号已创建。请使用新账号登录。" if zh else "Account created. Sign in with your new credentials." }}</p>
+{% endif %}
 <form method="post">
-  <label>{{ "用户名" if zh else "Username" }}<input required autocomplete="username" name="username" autofocus maxlength="128"></label>
-  <label>{{ "密码" if zh else "Password" }}<input required type="password" name="password" autocomplete="current-password" maxlength="512"></label>
-  {% if error %}
-  <p role="alert">{% if zh and error == "Incorrect username or password." %}用户名或密码错误。{% elif zh and error == "Too many attempts. Try again in two minutes." %}尝试次数过多，请在两分钟后重试。{% else %}{{ error }}{% endif %}</p>
+  {% if register %}
+  <label>{{ "邀请码" if zh else "Invitation code" }}
+    <input required name="invite" autofocus minlength="6" maxlength="64" autocomplete="off" autocapitalize="off"
+      spellcheck="false" aria-describedby="invite-hint">
+  </label>
+  <p class="hint" id="invite-hint">{{ "六位邀请码不区分大小写。旧版长码请按原样输入。每个码只能使用一次。" if zh else "Six-character codes accept either case. Enter older long codes exactly as sent. Each code works once." }}</p>
   {% endif %}
-  <button type="submit">{{ "登录 CytoGlint" if zh else "Sign in to CytoGlint" }}</button>
+  <label>{{ "用户名" if zh else "Username" }}
+    <input required name="username" autocomplete="username" autocapitalize="off" spellcheck="false"
+      {% if register %}maxlength="64" aria-describedby="username-hint" value="{{ request.form.get('username','')[:64] }}"
+      {% else %}autofocus maxlength="128"{% endif %}>
+  </label>
+  {% if register %}
+  <p class="hint" id="username-hint">{{ "1 至 64 个字符，可用字母、数字和 . @ _ -" if zh else "Use 1–64 letters, numbers or . @ _ -" }}</p>
+  {% endif %}
+  <label>{{ "密码" if zh else "Password" }}
+    <input required type="password" name="password" maxlength="512"
+      {% if register %}autocomplete="new-password" minlength="12" aria-describedby="password-hint"
+      {% else %}autocomplete="current-password"{% endif %}>
+  </label>
+  {% if register %}
+  <p class="hint" id="password-hint">{{ "请输入 12 至 512 个字符。" if zh else "Use 12–512 characters." }}</p>
+  <label>{{ "确认密码" if zh else "Confirm password" }}
+    <input required type="password" name="confirm" autocomplete="new-password" minlength="12" maxlength="512">
+  </label>
+  {% endif %}
+  {% if error %}
+    {% set messages = {
+      "Incorrect username or password.": ("Incorrect username or password.", "用户名或密码错误。"),
+      "Too many attempts. Try again in two minutes.": ("Too many attempts. Try again in two minutes.", "尝试次数过多，请在两分钟后重试。"),
+      "too_many": ("Too many attempts. Try again in two minutes.", "尝试次数过多，请在两分钟后重试。"),
+      "invalid_name": ("Check the username length and characters.", "请检查用户名长度和字符。"),
+      "invalid_password": ("Use a password of 12–512 characters.", "请输入 12 至 512 个字符的密码。"),
+      "mismatch": ("The passwords do not match.", "两次输入的密码不一致。"),
+      "invalid_invite": ("This invitation code is invalid, expired or already used.", "邀请码无效、已过期或已使用。"),
+      "registration_closed": ("Registration is paused. Contact your administrator.", "注册已暂停，请联系管理员。"),
+      "name_taken": ("That username is unavailable. Try another.", "该用户名不可用，请换一个。"),
+      "invalid_request": ("Check the form and try again.", "请检查表单后重试。")
+    } %}
+    <p role="alert">{{ messages.get(error, messages["invalid_request"])[1 if zh else 0] }}</p>
+  {% endif %}
+  <button type="submit">{{ heading if register else ("登录 CytoGlint" if zh else "Sign in to CytoGlint") }}</button>
 </form>
+<p class="hint" style="margin-top:12px">{{ "管理员可查看登录次数、使用次数、最近活动时间和前台活跃时长。" if zh else "The administrator can see sign-in and session counts, last activity and active time in the foreground." }}</p>
+{% endif %}
+<footer>
+  {% if register %}
+    <a href="{{ link('/login') }}">{{ "返回登录" if zh else "Back to sign in" }}</a>
+  {% elif registration_open %}
+    <a href="{{ link('/register') }}">{{ "使用邀请码注册" if zh else "Register with an invitation" }}</a>
+  {% endif %}
+  <a href="{{ link('/register' if register else '/login', 'en' if zh else 'zh') }}" lang="{{ 'en' if zh else 'zh-CN' }}">{{ "English" if zh else "简体中文" }}</a>
+</footer>
 </main>
 </body>
 </html>

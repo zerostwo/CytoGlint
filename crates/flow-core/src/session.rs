@@ -1018,6 +1018,11 @@ impl Session {
         }
     }
     pub fn dispatch(&mut self, command: &str, payload: Value) -> Result<Value, String> {
+        self.dispatch_with_compensation_view(command, payload, None)
+    }
+    pub(crate) fn dispatch_with_compensation_view(
+        &mut self, command: &str, payload: Value, previous: Option<&mut plots::PreviousView>,
+    ) -> Result<Value, String> {
         if plots::population_queries::is_query(command) {
             return plots::population_queries::query(self, command, payload, None);
         }
@@ -1374,7 +1379,7 @@ impl Session {
                     if self.active_id.as_ref() != Some(&s.id) || s.active_plot_id.as_ref() != Some(&plot.id) {
                         return Err("Stale compensation preview".into());
                     }
-                    return self.quick_workspace(s, state, comparison_gate_ids);
+                    return self.quick_workspace(sample_index, state, comparison_gate_ids);
                 }
                 if command == "preview_compensation" {
                     let mut preview = s.preview_compensation(&state, plot)?;
@@ -1387,6 +1392,9 @@ impl Session {
                 let result = self.commit_compensation_model(Some(state));
                 self.active_id = previous_active;
                 result?;
+                if let Some(old) = previous {
+                    return old.after_compensation(self, sample_index);
+                }
             }
             "copy_specimen_compensation" => {
                 self.copy_specimen_compensation(payload)?;
