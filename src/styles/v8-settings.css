@@ -17,7 +17,7 @@
 
 /* Preserve the native modal layer and its keyboard isolation in both hosts. */
 dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
-  --settings-width: 166px;
+  --settings-width: 175px;
   --settings-pad: 24px;
   --control-width: min(46%, 278px);
   --settings-line: color-mix(in srgb, var(--rule) 50%, transparent);
@@ -144,7 +144,8 @@ dialog.ff-preferences[data-preferences][open] > nav.settings-tabs > button {
   gap: 8px;
   padding: 3px 9px;
   color: var(--ink);
-  min-height: 31px;
+  min-height: 35px;
+  font-size:13px;
   border: none;
   border-radius: 5px;
   box-shadow: none;
@@ -197,40 +198,88 @@ dialog.ff-preferences[data-preferences] > .studio-appearance small {
   color: var(--muted);
 }
 .studio-appearance .studio-mode {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  border-bottom: 1px solid var(--settings-line);
-  padding: 0 0 13px;
+  padding: 0 0 12px;
   margin-bottom: 11px;
+  border-bottom: 1px solid var(--settings-line);
 }
-.studio-appearance .studio-mode > [role=group] {
-  display: inline-flex;
-  padding: 1px;
-  background: color-mix(in srgb, var(--ink) 6%, var(--panel));
-  border: 1px solid var(--rule);
-  border-radius: 6px;
+.studio-appearance .studio-mode > div:first-child {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  margin-bottom:8px;
+}
+.studio-appearance .studio-mode [role=group] {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
 }
 dialog.ff-preferences[data-preferences] .studio-mode button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  gap: 5px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  border-radius: 4px;
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  justify-content:start;
+  text-align:left;
+  min-width:0;
+  height:auto;
+  gap:6px;
+  padding:5px 6px 7px;
+  border:1px solid var(--rule);
+  background:var(--panel);
+  color:var(--ink);
+  font:inherit;
+  border-radius:6px;
 }
+.studio-mode button svg:first-of-type { margin-left:3px }
+.studio-mode button svg:last-child { margin-right:3px }
 dialog.ff-preferences[data-preferences] .studio-mode button[aria-pressed=true] {
-  border-color: var(--rule);
-  color: var(--sea);
-  background: var(--panel);
-  font-weight: 600;
+  border-color:var(--sea);
+  color:var(--sea);
+  background:var(--selection);
+  font-weight:600;
+}
+/* Miniature light/dark workspace chrome. The plots below use the actual palette. */
+.mode-swatch {
+  --bar:#dce4ef;
+  --sidebar:#edf1f7;
+  --canvas:#fff;
+  --mark:#4b8ace;
+  --rule-color:#cdd7e5;
+  display:grid;
+  grid-template-columns:28% 1fr;
+  grid-template-rows:8px 1fr;
+  grid-column:1/-1;
+  border-radius:4px;
+  height:34px;
+  overflow:hidden;
+  border:1px solid var(--rule-color);
+  background:var(--canvas);
+}
+.mode-swatch[data-mode=Dark] {
+  --bar:#3c485d;
+  --sidebar:#28344a;
+  --canvas:#182335;
+  --mark:#8ebcdc;
+  --rule-color:#3d4f69;
+}
+.mode-swatch[data-mode=Auto] {
+  --bar:linear-gradient(to right,#dce4ef 50%,#3c485d 50%);
+  --canvas:linear-gradient(to right,white 50%,#182335 50%);
+}
+.mode-swatch span:first-child {
+  grid-column:1/-1;
+  background:radial-gradient(circle at 6px 48%,var(--mark) 1.5px,transparent 2px),var(--bar);
+}
+.mode-swatch span:nth-child(2) {
+  background:linear-gradient(var(--mark) 0 0) center 5px / 75% 4px no-repeat,
+    linear-gradient(var(--rule-color) 0 0) center 13px / 75% 3px no-repeat,var(--sidebar);
+}
+.mode-swatch span:nth-child(3) {
+  margin:4px 6px;
+  background:linear-gradient(var(--mark) 0 0) left top / 18% 3px no-repeat,
+    linear-gradient(var(--rule-color) 0 0) left 7px / 70% 2px no-repeat,
+    linear-gradient(var(--rule-color) 0 0) left 13px / 50% 2px no-repeat;
 }
 .studio-appearance .studio-palettes {
   display: grid;
@@ -301,7 +350,7 @@ dialog.ff-preferences[data-preferences] .studio-appearance button:hover {
 }
 .studio-previews > figure > canvas {
   display: block;
-  width: min(100%, 292px);
+  width: min(100%, 258px);
   margin: 6px auto 0;
   height: auto;
 }
@@ -577,7 +626,7 @@ body:has(dialog[data-studio-settings][data-theme=dark][open]) > dialog:is(.analy
   }
 }
 @media (max-height: 740px) and (min-width: 671px) {
-  .studio-previews > figure > canvas { width: min(100%, 276px) }
+  .studio-previews > figure > canvas { width: min(100%, 246px) }
 }
 @media (max-width: 670px) {
   dialog.ff-preferences[data-preferences][open]:has(> nav.settings-tabs) {
@@ -618,6 +667,14 @@ body:has(dialog[data-studio-settings][data-theme=dark][open]) > dialog:is(.analy
 }
 
 @media (max-width: 510px) {
+  dialog.ff-preferences[data-preferences][open] > nav.settings-tabs:has(> button:nth-child(9)) {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .studio-appearance .studio-mode [role=group] { gap:5px }
+  dialog.ff-preferences[data-preferences] .studio-mode button {
+    gap:4px; padding:4px; font-size:12px;
+  }
+  .studio-mode button svg:first-of-type { margin-left:0 }
   dialog.ff-preferences[data-preferences][open] > nav.settings-tabs {
     display: grid;
     grid-template-columns: 24% 26% 27% 23%;

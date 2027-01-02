@@ -5,15 +5,17 @@ import { Cloud, FileChartColumn } from "lucide-react";
 import type { ImportStatus } from "./import-progress";
 import styles from "./styles/ImportWindow.css?inline";
 
-export function ImportProgress({ status }: { status: ImportStatus }) {
+export function ImportProgress({ status, name, stop }: { status: ImportStatus; name?:string; stop?:{label:string;run:()=>void} }) {
   const {label, bytes, percent, detail} = status;
   const description = useId();
   return (
     <section data-import-stage={status.stage} className="import-progress">
       <strong role="status" aria-atomic="true">{label}</strong>
+      {name && <bdi title={name}>{name}</bdi>}
       {bytes && <span className="import-bytes">
         {bytes}{percent !== undefined && <b>{percent}%</b>}
       </span>}
+      {stop && <button type="button" onClick={stop.run}>{stop.label}</button>}
       <progress aria-label={label} aria-describedby={description} max={100} value={percent} />
       <span id={description} className="import-detail">{detail}</span>
     </section>
@@ -46,9 +48,9 @@ export function importWindow(tab: Window, source: HTMLElement, name: string, pro
     try { return !tab.closed && tab.document === doc && main.isConnected; }
     catch { return false; } // User navigated to a different origin.
   };
-  const render = (status?: ImportStatus) => {
+  const render = (status?: ImportStatus, cancelled=false) => {
     if (!active()) return;
-    const failed = zh ? "未能打开文件" : "Could not open file";
+    const failed = cancelled ? (zh ? "已取消打开" : "Opening cancelled") : zh ? "未能打开文件" : "Could not open file";
     doc.title = (status?.label ?? failed) + " · CytoGlint";
     root.render(<>
       <header><BrandMark/>CytoGlint
@@ -62,8 +64,8 @@ export function importWindow(tab: Window, source: HTMLElement, name: string, pro
         <section data-import-stage="error">
           <div role="alert">
             <strong>{failed}</strong>
-            <p>{zh ? "请返回实验库查看错误和文件状态，再重试。" :
-              "Return to the library to check the error and file status before retrying."}</p>
+            {!cancelled && <p>{zh ? "请返回实验库查看错误和文件状态，再重试。" :
+              "Return to the library to check the error and file status before retrying."}</p>}
           </div>
           <button type="button" onClick={()=>tab.close()}>{zh ? "关闭此页" : "Close tab"}</button>
         </section>}
@@ -71,7 +73,7 @@ export function importWindow(tab: Window, source: HTMLElement, name: string, pro
   };
   return {
     show: render,
-    fail: () => render(),
+    fail: (cancelled=false) => render(undefined,cancelled),
     open: (url: string) => { if (active()) tab.location.replace(url); },
   };
 }

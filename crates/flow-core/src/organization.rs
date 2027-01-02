@@ -103,6 +103,25 @@ impl Session {
         });
         Ok(index)
     }
+
+    // Incremental raw NCF imports carry an explicit, source-bound specimen.
+    // Never append to the active specimen just because it is selected, and
+    // never use an editable display name to match a pre-existing node.
+    #[cfg(any(feature = "wasm", test))]
+    pub(crate) fn raw_specimen(&mut self, id: Option<&str>, name: &str) -> Result<String, String> {
+        let mut h = self.resolved_experiment_hierarchy();
+        if let Some(id) = id {
+            specimen(&h, id)?;
+            return Ok(id.to_owned());
+        }
+        if !valid_component(name) {
+            return Err("Invalid specimen name".into());
+        }
+        let i = self.append_node(&mut h, None, HierarchyKind::Specimen, name)?;
+        let id = h.nodes[i].id.clone();
+        self.experiment_hierarchy = Some(h);
+        Ok(id)
+    }
     #[cfg(any(feature = "wasm", test))]
     pub(crate) fn plan_import(
         &self,

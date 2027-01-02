@@ -17,9 +17,10 @@ const desktop=()=> '__TAURI_INTERNALS__' in window;
 import {gateTemplate,checkGatePreview} from "./group-gates";
 import {planWellSwitch, type WellModule} from "./well-cache";
 import type {Acquisition} from './ncf-data';
-import {computeHeaders,type ComputeSource} from "./compute";
+import {ComputeCapacity,computeHeaders,type ComputeSource} from "./compute";
 const sessions=new Map<Worker,string>();
-import {validOriginal, type Original} from "./project-pack";
+import {fileDigest,validOriginal, type Original} from "./project-pack";
+import {libraryFrame,revisionParts} from "./library-revision";
 const inputFiles=new WeakMap<Worker,Map<string,File>>();
 const localSources = new WeakMap<Worker,Map<string,Original>>();
 export function acquisitionReceipts(view:Workspace) {
@@ -57,7 +58,7 @@ const slots=new Map<string,ReviewSlot>();
 const wellHeap=new WeakMap<Worker,number>();
 let wellModule:WellModule|undefined;
 let worker:Worker|undefined;let requestId=0;
-const requests=new Map<number,{owner:Worker;files?:File[];resolve:(value:unknown)=>void;reject:(reason:Error)=>void}>();
+const requests=new Map<number,{owner:Worker;files?:File[];draft?:Promise<unknown>;resolve:(value:unknown)=>void;reject:(reason:Error)=>void}>();
 async function request<T>(command:string,payload:unknown={}):Promise<T>{
   if(desktop()) {const {invoke}=await import('@tauri-apps/api/core');return invoke<T>('dispatch',{command,payload})}
   worker ??= createWorker();
@@ -78,7 +79,7 @@ function createWorker(){
       try {
         if(data.sid)sessions.set(currentWorker,data.sid);
         if(data.heapBytes)wellHeap.set(currentWorker,data.heapBytes);
-        if(data.error)throw new Error(data.error);
+        if(data.error)throw data.capacity ? new ComputeCapacity(data.error) : new Error(data.error);
         if(data.plots)restorePlotTransfer(data.result,data.plots);
         if(data.action==="import_project"){sources.clear();inputs.clear();}
         if(data.receipts?.length && Array.isArray(data.result?.samples)){
@@ -118,7 +119,7 @@ function createWorker(){
 }
 async function send<T>(owner:Worker, command:string, payload:unknown):Promise<T>{
   const id=++requestId;
-  return new Promise<T>((resolve,reject)=>{
+  const result = new Promise<T>((resolve,reject)=>{
     // File handles stay in this tab. Only fingerprints enter JSON or
     // the hosted version. The package dialog separately opts into bytes.
     const files=(payload as {files?:File[]})?.files;
@@ -133,6 +134,11 @@ async function send<T>(owner:Worker, command:string, payload:unknown):Promise<T>
     try { owner.postMessage(message,transfer); }
     catch(error) { requests.delete(id);reject(error); }
   });
+  if(command==="stage_draft" || command==="export_draft"){
+    const pending=requests.get(id);
+    if(pending)pending.draft=result;
+  }
+  return result;
 }
 function chooseFiles(accept:string,multiple=false):Promise<File[]>{return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept=accept;input.multiple=multiple;input.onchange=()=>resolve(Array.from(input.files??[]));input.oncancel=()=>resolve([]);input.click()})}
 function download(bytes:BlobPart,name:string,type:string){const blob=new Blob([bytes],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -171,7 +177,8 @@ export const addPartition = (plot_id: string, kind: 'quadrant' | 'bi-range', poi
   request<Workspace>('add_partition', { plot_id, kind, point, ...(rays ? {rays} : {}), ...(names ? {names} : {}) });
 export const selectGate=(id:string|null,plot_id?:string,sample_id?:string)=>request<Workspace>('select_gate',{id,plot_id,sample_id});
 export const deleteGate=(id:string)=>request<Workspace>('delete_gate',{id});
-export const previewGate=(id:string,shape:import("./types").Shape)=>request<Workspace>("preview_gate",{id,shape});
+export const previewGate=(id:string,shape:import("./types").Shape,omitStatistics=false)=>
+  request<Workspace>("preview_gate",omitStatistics ? {id,shape,omit_statistics:true} : {id,shape});
 export const setGate=(id:string,input:{name?:string;shape?:import('./types').Shape;partition?:import('./partition-rename').PartitionRename})=>request<Workspace>('set_gate',{id,...input});
 export const createLogicalGate=(sample_id:string,name:string,logic:import('./types').LogicalExpression)=>request<Workspace>('create_logical_gate',{sample_id,name,logic});
 export const setLogicalGate=(id:string,name:string,logic:import('./types').LogicalExpression)=>request<Workspace>('set_logical_gate',{id,name,logic});
@@ -513,6 +520,10 @@ export const applyNativeSourceDialog=(input:import('./spectral-specimen-types').
 export const previewNativeLibraryAdd=(input:import('./native-library-types').NativeLibraryAddRequest)=>request<import('./native-library-types').NativeLibraryAddReport>('preview_native_library_add',nativeArchiveJson(input));
 
 export const loadBytes=(name:string,bytes:ArrayBuffer)=>request<Workspace>('import_fcs',{name,bytes});
+export const appendRawNcf=(name:string,bytes:ArrayBuffer,row:import("./library").Tube,
+  target:import("./ncf-experiment").RawDestination)=>request<Workspace>('append_raw_ncf',{
+  name,bytes,record:{source:{id:row.id,sc:row.sc,events:row.events},...target},
+});
 export const openedProofs=new WeakMap<Workspace,CheckedProof[]>();
 async function stageWorkspace(load:(candidate:Worker)=>Promise<Workspace>):Promise<Workspace>{
     // A failed decode, unsupported engine schema or WASM memory error must
@@ -600,11 +611,35 @@ function projectPayload(presentation?:Presentation){
   serializePresentation(presentation);
   return {presentation};
 }
-export async function draftProject(presentation:Presentation|undefined, records:readonly ProjectProof[], previous?:string):
-    Promise<{text:string|Blob; events?:Uint8Array<ArrayBuffer>; digest?:string}> {
-  if(records.length || (worker&&sessions.has(worker)))return {text:await writeProject(presentation,records)};
+type StagedData = {id:string; sha:string; size:number};
+type Draft = {text:string|Blob; events?:Uint8Array<ArrayBuffer>|Blob; digest?:string; staged?:StagedData};
+export async function draftProject(presentation:Presentation|undefined, records:readonly ProjectProof[], previous?:string,
+    stage?:{source:import("./library").Source; pending:string[]}):Promise<Draft> {
+  if(records.length)return {text:await writeProject(presentation,records)};
+  if(worker && sessions.has(worker)){
+    if(stage){
+      const {id,sha,sample}=stage.source;
+      const binding={id,sha,sample};
+      const result=await request<{id?:string;sha:string;size:number;text:string}>("stage_draft",{binding,previous});
+      const staged=result.id ? {id:result.id,sha:result.sha,size:result.size} : undefined;
+      if(staged)stage.pending.push(staged.id);
+      if(!staged && result.sha!==previous)throw Error("Missing event data in server draft.");
+      return {text:encodeWebProject(result.text,presentation),staged,digest:result.sha};
+    }
+    const frame=await request<Blob>("export_draft",projectPayload(presentation));
+    const {meta,events}=await revisionParts(frame);
+    if(!events)throw Error("Missing events in server draft.");
+    const text=await checkedServerProject(meta,presentation);
+    const digest=await fileDigest(events);
+    return {text,events:digest===previous?undefined:events,digest};
+  }
   const draft=await request<{text:string;events?:Uint8Array<ArrayBuffer>;digest:string}>("export_draft",{previous});
   return {...draft,text:encodeWebProject(draft.text,presentation)};
+}
+export async function writeNcfRevision(presentation?:Presentation){
+  const draft=await request<string|{text:string;events:Uint8Array<ArrayBuffer>}>("export_revision");
+  if(typeof draft==="string")return encodeWebProject(draft,presentation);
+  return libraryFrame(encodeWebProject(draft.text,presentation),draft.events);
 }
 export async function writeProject(presentation?:Presentation,records:readonly ProjectProof[]=[]):Promise<string|Blob>{
   const remote=!!worker&&sessions.has(worker);
@@ -657,36 +692,83 @@ export const wellSession=(id:string)=>slots.get(id)?.worker;
 export const cachedWells=()=>Array.from(slots.keys());
 export const hasWellEdits=()=>wellGates.size>0||Array.from(slots.values()).some(slot=>slot.dirty);
 export function markViewEdited(well:string){const slot=slots.get(well);if(slot&&slot.worker===worker)slot.dirty=true;}
-export function markWellSaved(){for(const [id,slot] of slots)if(slot.worker===worker){slot.dirty=false;wellGates.delete(id);}}
-export async function reviewAcquisition(tube:Acquisition,confirmClose:(name:string)=>Promise<boolean>,file?:File,readSample?:()=>Promise<ArrayBuffer>,compute?:ComputeSource,signal?:AbortSignal):Promise<Workspace|undefined>{
-  if(requests.size)throw Error("Finish the current operation before switching wells.");
+export function markWellSaved(owner=worker,view?:Workspace){
+  for(const [id,slot] of slots)if(slot.worker===owner && (!view || slot.view===view)){
+    slot.dirty=false;
+    wellGates.delete(id);
+    return true;
+  }
+  return false;
+}
+function activateWell(plan:ReturnType<typeof planWellSwitch<ReviewSlot>>, next:ReviewSlot){
+  const memory=sessions.has(next.worker)?undefined:(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+  const closed=plan.commit(next,memory,slot=>wellHeap.get(slot.worker));
+  worker=next.worker;
+  for(const slot of closed)endSession(slot.worker);
+  return next.view;
+}
+// A cached well is immediately usable only if activation is synchronous.
+// The same plan still checks ownership and protects dirty wells on commit.
+export function cachedWellActivation(id:string){
+  if(requests.size || !slots.has(id))return;
+  const owner=worker, plan=planWellSwitch(slots,id), hit=plan.hit;
+  if(!hit || plan.edited)return;
+  return ()=>{
+    if(worker!==owner || requests.size)throw Error("Well changed. Try again.");
+    return activateWell(plan,hit);
+  };
+}
+export async function reviewAcquisition(tube:Acquisition,confirmClose:(name:string)=>Promise<boolean>,file?:File,readSample?:()=>Promise<ArrayBuffer>,compute?:ComputeSource & {allowBrowser?:boolean},signal?:AbortSignal):Promise<Workspace|undefined>{
   signal?.throwIfAborted();
   const old=worker;
+  // Loading a different well uses a separate worker. The current worker
+  // stays resident after this switch, so its immutable draft can finish in
+  // parallel. An older worker may be evicted and must finish its export first.
+  const pending=[...requests.values()];
+  if(pending.some(r=>!r.draft))throw Error("Finish the current operation before switching wells.");
+  const closing=pending.filter(r=>r.owner!==old);
+  if(closing.length)await Promise.allSettled(closing.map(r=>r.draft));
   const plan=planWellSwitch(slots,tube.id);
   const check=()=>{
     signal?.throwIfAborted();
-    if(requests.size || worker!==old)throw Error("Well changed. Try again.");
+    if(worker!==old || [...requests.values()].some(r=>!r.draft || r.owner!==old))
+      throw Error("Well changed. Try again.");
     plan.check();
   };
+  check();
   if(plan.edited){
     if(!await confirmClose(plan.edited.name))return;
     check();
   }
   const activate=(next:ReviewSlot)=>{
     check();
-    const memory=compute?undefined:(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
-    const closed=plan.commit(next,memory,slot=>wellHeap.get(slot.worker));
-    worker=next.worker;
-    for(const slot of closed)endSession(slot.worker);
-    return next.view;
+    return activateWell(plan,next);
   };
   if(plan.hit)return activate(plan.hit);
-  const opening=createWorker();
+  let opening=createWorker();
   try {
-    const packed=!file&&tube.id==="1"?document.querySelector("#ncf-embedded")?.textContent:undefined;
-    const bytes=compute?undefined:await readSample?.();
-    check();
-    let view=await send<Workspace>(opening,"import_ncf_review",compute?{compute}:{tube,file,packed,bytes});
+    let view:Workspace | undefined;
+    if(compute){
+      const {allowBrowser,...source}=compute;
+      try {
+        view=await send<Workspace>(opening,"import_ncf_review",{compute:source});
+        // A malformed success is not a capacity rejection. In particular
+        // it must never turn a requested revision into the original well.
+        if(!Array.isArray(view?.samples) || view.samples.length!==1)
+          throw Error("Invalid server analysis response. Reopen the well.");
+      } catch(error) {
+        if(!(error instanceof ComputeCapacity) || !allowBrowser || source.revision || !readSample)throw error;
+        check();
+        endSession(opening);
+        opening=createWorker();
+      }
+    }
+    if(!view){
+      const packed=!file&&tube.id==="1"?document.querySelector("#ncf-embedded")?.textContent:undefined;
+      const bytes=await readSample?.();
+      check();
+      view=await send<Workspace>(opening,"import_ncf_review",{tube,file,packed,bytes});
+    }
     const template=wellGates.get(tube.id);
     if(template){
       signal?.throwIfAborted();

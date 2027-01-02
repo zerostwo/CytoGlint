@@ -77,7 +77,12 @@
 .space-tools small { font-size: 12px; color: var(--ff-muted); flex: 1 1 16em; }
 .space-tools select { max-width: 26vw; }
 form.space-tools { background: var(--ff-chrome); }
-.space-content > .import-progress {
+.ff-library .space-import-message {display:flex; gap:8px; align-items:center; justify-content:space-between}
+.ff-library .space-import-message span {overflow-wrap:anywhere}
+.ff-studio .workbench-titlebar .workbench-file-actions button.space-import-link {
+  color:var(--ff-accent); font-size:12px; max-width:20vw; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
+}
+.ff-main .import-progress {
   display:flex;
   flex:none;
   flex-wrap:wrap;
@@ -92,14 +97,17 @@ form.space-tools { background: var(--ff-chrome); }
   line-height:1.4;
   overflow-wrap:anywhere;
 }
-.space-content .import-bytes {
+.ff-main .import-bytes {
   color:var(--ff-muted);
   margin-left:auto;
   font-variant-numeric:tabular-nums;
 }
-.space-content .import-bytes b {color:var(--ff-accent);margin-left:8px}
-.space-content .import-detail {color:var(--ff-muted)}
-.space-content .import-progress progress {
+.ff-main .import-bytes b {color:var(--ff-accent);margin-left:8px}
+.ff-main .import-detail {color:var(--ff-muted)}
+.ff-main .import-progress bdi {
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;color:var(--ff-muted);
+}
+.ff-main .import-progress progress {
   width:100%;
   min-width:0;
   height:4px;
@@ -110,10 +118,10 @@ form.space-tools { background: var(--ff-chrome); }
   background:var(--ff-desk);
   accent-color:var(--ff-blue);
 }
-.space-content .import-progress progress::-webkit-progress-bar {background:transparent}
-.space-content .import-progress progress::-webkit-progress-value {background:var(--ff-blue)}
-.space-content .import-progress progress::-moz-progress-bar {background:var(--ff-blue)}
-.space-content .import-progress progress:indeterminate {
+.ff-main .import-progress progress::-webkit-progress-bar {background:transparent}
+.ff-main .import-progress progress::-webkit-progress-value {background:var(--ff-blue)}
+.ff-main .import-progress progress::-moz-progress-bar {background:var(--ff-blue)}
+.ff-main .import-progress progress:indeterminate {
   background:repeating-linear-gradient(115deg,var(--ff-head) 0 5px,var(--ff-blue) 5px 7px);
 }
 .space-list {
@@ -228,4 +236,35 @@ form.space-tools { background: var(--ff-chrome); }
   form.space-tools { display: grid; grid-template-columns: minmax(0,1fr) auto auto; }
   form.space-tools input[name=name] { grid-column: 1/-1; }
   form.space-tools select { max-width: none; }
+}
+
+/* Keep the compact autosave controls intact when extra measurements cannot fit. */
+.ff-library .space-row.headings > span > button {
+  display:inline-flex; gap:4px; align-items:center; justify-content:flex-start;
+  background:transparent; border:0; box-shadow:none; color:inherit; font:inherit; padding:0; width:auto;
+}
+.ff-library .space-row.headings > span > button:enabled:hover { color:var(--ff-accent); background:transparent }
+.ff-library .space-row.headings > span > button svg { width:12px; height:12px }
+.space-row :is(.sort-count,.sort-events) { display:none }
+.space-list[data-local] .space-row { font-variant-numeric:tabular-nums }
+.space-list[data-local] .space-row:not(.headings) { min-height:max(29px,var(--cg-row)) }
+.space-row :is(.space-on-demand,.space-in-library) {
+  flex:none; font-size:11px; font-weight:500; padding:1px 6px; border-radius:4px;
+  background:var(--ff-active); color:var(--ff-accent); line-height:1.4;
+}
+.space-row[data-selected=true] :is(.space-on-demand,.space-in-library) { background:var(--ff-paper) }
+@media(min-width:1050px) {
+  .ff-library .space-list[data-local]:not([data-progress]) .space-row {
+    grid-template-columns:minmax(0,1fr) 130px 120px 123px 125px 75px;
+  }
+  .space-list[data-local]:not([data-progress]) .space-row :is(.sort-count,.sort-events) { display:block }
+}
+@media(min-width:1290px) {
+  .ff-library .space-list[data-local][data-progress] .space-row {
+    grid-template-columns:minmax(0,1fr) 102px 109px 112px 115px 244px 64px;
+  }
+  .space-list[data-local][data-progress] .space-row :is(.sort-count,.sort-events) { display:block }
+}
+@media(max-width:770px), (max-width:1080px) and (min-width:941px) {
+  .space-row .space-on-demand { display:none }
 }

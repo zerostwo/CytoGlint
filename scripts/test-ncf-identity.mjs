@@ -68,7 +68,7 @@ test("a whole NCF retains each SD, gate, matrix, specimen and active row on reop
     assert.deepEqual(view.experiment_hierarchy.nodes.map(n=>n.sample_ids),[[ids[0],ids[2]],[ids[1]]]);
     assert.deepEqual(view.samples.map(s=>s.gates[0].id),["ncf-4-g1","ncf-9-g1","ncf-7-g1"]);
     const project=a.export_project();
-    if (typeof a.export_draft === "function") {
+    {
       const draft = a.export_draft();
       const end = draft.length - 4;
       const begin = end - new DataView(draft.buffer,draft.byteOffset).getUint32(end,true);
@@ -76,8 +76,19 @@ test("a whole NCF retains each SD, gate, matrix, specimen and active row on reop
       const events = draft.slice(0,begin);
       assert.ok(begin > 4 && begin % 4 === 0);
       assert.throws(()=>b.import_project(head));
-      assert.throws(()=>b.import_draft(head,events.slice(4)));
-      const resume = JSON.parse(b.import_draft(head,events));
+      // Browsers restore split autosave data. Hosted sessions restore a
+      // single framed revision, optionally with fresh acquisition limits.
+      let restored;
+      if (typeof b.import_revision === "function") {
+        const revision = Buffer.concat([draft, Buffer.from("FFREV001")]);
+        assert.throws(()=>b.import_revision(draft));
+        assert.throws(()=>b.import_revision(revision.subarray(4)));
+        restored = b.import_revision(revision);
+      } else {
+        assert.throws(()=>b.import_draft(head,events.slice(4)));
+        restored = b.import_draft(head,events);
+      }
+      const resume = JSON.parse(restored);
       assert.equal(resume.active_id,view.active_id);
       assert.deepEqual(resume.experiment_hierarchy,view.experiment_hierarchy);
       assert.deepEqual(resume.samples.map(s=>s.gates),view.samples.map(s=>s.gates));

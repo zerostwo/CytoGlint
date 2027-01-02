@@ -842,7 +842,7 @@ export default function ExperimentTree({
     {hierarchy?branch(null):<p>{t('tree.unavailable')}</p>}
     {unassigned.map(sampleRow)}
     {pendingSpecimens(null)}
-    {raw && acquisitions && <PendingAcquisitions panel={raw} zh={zh} rows={acquisitions.pending}/>}
+    {raw && acquisitions && <PendingAcquisitions key={filter} panel={raw} zh={zh} rows={acquisitions.pending}/>}
     {acquisitions?.filtering && !acquisitions.pending.length && !acquisitions.samples.size &&
       <p className="studio-empty">{zh?"未找到记录":"No matching acquisitions"}</p>}
     </div>

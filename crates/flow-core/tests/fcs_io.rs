@@ -294,3 +294,74 @@ fn fcs_amplification_guard_accepts_only_absent_or_valid_linear_metadata() {
         assert!(write_fcs(&data, None).is_err(), "{value}");
     }
 }
+
+#[test]
+fn streamed_source_matches_buffered_export_across_tiles_and_partial_writes() {
+    struct Partial(Vec<u8>);
+    impl std::io::Write for Partial {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            let n = bytes.len().min(67);
+            self.0.extend_from_slice(&bytes[..n]);
+            Ok(n)
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    for events in [0, 1, 2731, 16_385] {
+        let mut dataset = synthetic_demo(events);
+        for n in 1..=dataset.channels.len() {
+            let mut sample = dataset.clone();
+            sample.channels.truncate(n);
+            sample.columns.truncate(n);
+            let expected = write_fcs(&sample, None).unwrap();
+            let stream = flow_core::fcs::FcsStream::new(&sample).unwrap();
+            assert_eq!(stream.encoded_len(), expected.len());
+            let mut output = Partial(Vec::new());
+            stream.write_to(&mut output).unwrap();
+            assert_eq!(output.0, expected);
+        }
+        dataset.columns[0].push(1.);
+        assert!(flow_core::fcs::FcsStream::new(&dataset).is_err());
+    }
+}
+
+#[test]
+fn float_tiles_preserve_event_order_and_all_bits_in_both_byte_orders() {
+    let bits = [
+        0_u32, 0x80000000, 1, 0x7f800000, 0xff800000, 0x7fc00007, 0x7f800001,
+    ];
+    let rows = 9871;
+    let count = rows.to_string();
+    for endian in ["1,2,3,4", "4,3,2,1"] {
+        let mut entries = fields("F", "32", endian, &count);
+        entries[0].1 = "3";
+        entries.extend([
+            ("$P2B", "32"),
+            ("$P2R", "65536"),
+            ("$P2N", "FL2-A"),
+            ("$P3B", "32"),
+            ("$P3R", "65536"),
+            ("$P3N", "FL3-A"),
+        ]);
+        let events = (0..rows * 3)
+            .flat_map(|i| {
+                let word = bits[i % bits.len()];
+                if endian.starts_with('1') {
+                    word.to_le_bytes()
+                } else {
+                    word.to_be_bytes()
+                }
+            })
+            .collect::<Vec<_>>();
+        let data = fixture("FCS3.1", '|', &entries, &events, false);
+        let parsed = parse_fcs(&data, "mixed").unwrap();
+        for (j, column) in parsed.columns.iter().enumerate() {
+            for (i, value) in column.iter().enumerate() {
+                assert_eq!(value.to_bits(), bits[(i * 3 + j) % bits.len()]);
+            }
+        }
+    }
+}

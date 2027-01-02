@@ -56,7 +56,7 @@ export function WellDialog({
   );
 }
 
-export function useWellConfirmation(zh: boolean) {
+export function useWellConfirmation(zh: boolean, hosted = false) {
   const [question, ask] = useState<{ name: string; resolve: (ok: boolean) => void }>();
   const pending = useRef<((ok: boolean) => void) | undefined>(undefined);
   useLayoutEffect(() => () => pending.current?.(false), []);
@@ -82,7 +82,10 @@ export function useWellConfirmation(zh: boolean) {
     >
       <strong>{question.name}</strong>
       <p>
-        {zh
+        {hosted ? (zh
+          ? "切换样本将关闭此孔，未保存的编辑会丢失。要保留修改，请取消并切回该孔，选择「保存当前孔」。"
+          : "Switching samples will close this well and discard its unsaved edits. To keep them, cancel, return to this well and choose Save well.")
+          : zh
           ? "切换样本将关闭此孔，未保存的临时编辑会丢失。要保留修改，请取消并切回该孔，先下载 JSON。"
           : "Switching samples will close this well and discard its unsaved edits. To keep them, cancel, return to this well and download its JSON first."}
       </p>

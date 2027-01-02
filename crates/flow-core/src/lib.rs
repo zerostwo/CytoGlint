@@ -191,5 +191,5 @@ pub mod native_owner_residual;
 pub mod native_parameter_visibility;
 pub mod native_residual_snapshot;
 
-#[cfg(any(all(feature = "wasm", not(feature = "server-channels")), test))]
+#[cfg(any(feature = "wasm", test))]
 mod draft;

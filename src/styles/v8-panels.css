@@ -218,7 +218,7 @@
 .ff-studio #experiment-manager .pm-panel .well-summary button[data-empty=true] {display:none}
 
 .ff-studio #experiment-manager > .studio-manager-head {border-top:1px solid var(--ff-hair)}
-.ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ :is(.sample-navigator,.tree-tools,.active-acq,.manager-search,.studio-sample-tools,.tree-views,.source-acquisitions),
+.ff-studio #experiment-manager > .studio-manager-head[data-tools=false] ~ :is(.sample-navigator,.tree-tools,.active-acq,.manager-search,.studio-sample-tools:not([data-pending]),.tree-views,.source-acquisitions),
 .ff-studio #experiment-manager > .studio-manager-head:has(.studio-fold[aria-expanded=false]) ~ :is(.studio-columns,.sample-navigator,.tree-tools,.active-acq,.manager-search,.studio-sample-tools,.tree-views,.source-acquisitions,.experiment-tree),
 .ff-studio #experiment-manager > .tree-hint {display:none}
 .ff-studio #experiment-manager .studio-sample-tools {display:flex; justify-content:flex-end; padding:0 5px}

@@ -152,6 +152,66 @@ class ComputeFixture(unittest.TestCase):
 
 
 class PresentationTests(ComputeFixture):
+    def test_stage_remote_autosave_binds_the_well_and_reuses_unchanged_events(self):
+        binding = {"id": self.binding["key"], "sha": self.binding["sha"], "sample": "7"}
+        denied = self.run_command(1, "stage_draft", binding=dict(binding, sample="8"))
+        self.assertEqual(denied.status_code, 409)
+        self.assertEqual(denied.headers.get("X-Flow-Sequence"), "1")
+        self.assertFalse(list(self.app.PROJECTS.glob("*.part")))
+        first = self.run_command(2, "stage_draft", binding=binding)
+        self.assertEqual(first.status_code, 200)
+        item = first.json
+        self.assertEqual(item["source"], binding)
+        path = self.app.PROJECTS / (item["id"] + ".part")
+        self.addCleanup(path.unlink, missing_ok=True)
+        self.assertEqual(path.stat().st_size, item["size"])
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), item["sha"])
+        self.assertEqual(json.loads(item["text"])["format"], "flowforge-project")
+        again = self.run_command(3, "stage_draft", binding=binding, previous=item["sha"])
+        self.assertEqual(again.status_code, 200)
+        self.assertNotIn("id", again.json)
+        self.assertEqual(again.json["sha"], item["sha"])
+        self.assertEqual(list(self.app.PROJECTS.glob("*.part")), [path])
+        import spaces
+        with patch.object(spaces, "check_quota", side_effect=spaces.InsufficientStorage("quota")):
+            failed = self.run_command(4, "stage_draft", binding=binding)
+            self.assertEqual(failed.status_code, 507)
+            self.assertEqual(failed.headers.get("X-Flow-Sequence"), "4")
+        self.assertEqual(list(self.app.PROJECTS.glob("*.part")), [path])
+        self.assertEqual(self.run_command(5, "export_project").status_code, 200)
+
+    def test_event_frame_round_trip_preserves_all_word_bits_and_legacy_export(self):
+        presentation = {"version": 1, "title": 'A2 · 试验 } " 🧪'}
+        before = self.run_command(1, "export_project").data
+        result = self.run_command(2, "export_draft", presentation=presentation)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.mimetype, "application/octet-stream")
+        data = result.data
+        self.assertEqual(data[-8:], b"FFREV001")
+        length = int.from_bytes(data[-12:-8], "little")
+        start = len(data) - length - 12
+        self.assertGreater(start, 0)
+        self.assertEqual(start % 4, 0)
+        meta = json.loads(data[start:-12])
+        self.assertEqual(meta["flowforge_presentation"], presentation)
+        self.assertEqual(meta["format"], "flowforge-web-002")
+        self.assertEqual(meta["session"]["samples"][0]["original"]["column_bits"]["offset"], 0)
+        restored = self.post("open", dict(self.binding, revision=self.seed(data)))
+        self.assertEqual(restored.status_code, 200)
+        self.assertEqual(restored.json["flowforge_presentation"], presentation)
+        for field in ("active_id", "statistics", "plot_views", "samples"):
+            self.assertEqual(restored.json[field], self.original[field])
+        sid = restored.headers["X-Flow-Session"]
+        self.assertEqual(self.run_command(1, "export_project", sid=sid).data, before)
+        self.assertFalse(list(self.app.PROJECTS.glob("*.part")))
+
+    def test_event_frame_rejects_unbound_bytes_and_inconsistent_lengths(self):
+        data = self.run_command(1, "export_draft").data
+        for frame in (b"xxxx" + data, data[4:], data[:-12] + b"\xff"*4 + data[-8:]):
+            response = self.post("open", dict(self.binding, revision=self.seed(frame)))
+            self.assertEqual(response.status_code, 422)
+        self.assertEqual(self.run_command(2, "export_project").status_code, 200)
+
     def test_round_trip_preserves_engine_bytes_and_bound_source(self):
         plain = self.run_command(1, "export_project")
         self.assertTrue(plain.data.startswith(b'{"format":"flowforge-web-002",'))

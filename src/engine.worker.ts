@@ -3,10 +3,9 @@
 // still own event columns in this worker.
 import { ENGINE_VERSION } from "./engine-version.ts";
 import { fcsSha256 } from "./fcs-fingerprint.ts";
-import { bytesToHex } from "@noble/hashes/utils";
 import { reviewBytes } from "./ncf-data";
 import type { WellModule } from "./well-cache";
-import { Compute } from "./compute";
+import { Compute, ComputeCapacity } from "./compute";
 import { RemovalTransaction } from "./removal-transaction";
 import { prepareSampleTransfer } from "./sample-transfer-transaction";
 import { withPlannedNotes } from "./sample-removal";
@@ -20,6 +19,7 @@ type Engine = {
   dispatch_interactive?: (command: string, payload: string) => string;
   dispatch: (command: string, payload: string) => string;
   stage_ncf: (name:string, bytes:Uint8Array, record:string) => void;
+  append_raw_ncf: (name:string, bytes:Uint8Array, record:string) => string;
   finish_ncf: (placement:string, start:number) => string;
   stage_fcs: (name: string, bytes: Uint8Array) => void;
   clear_staged: () => void;
@@ -32,6 +32,7 @@ type Engine = {
   export_post_gain_events: (payload: string) => Uint8Array;
   export_raw_events: (format: string, gated: boolean) => Uint8Array;
   export_project: () => string;
+  large_ncf_revision: () => boolean;
   export_draft: () => Uint8Array<ArrayBuffer>;
   import_draft: (text: string, bytes: Uint8Array) => string;
   import_project: (text: string) => string;
@@ -79,7 +80,7 @@ async function analyze(event: MessageEvent) {
   let takePlots: (() => Float64Array<ArrayBuffer>) | undefined;
   try {
     // A later write, owner change or second import invalidates staged files.
-    if (!["matrix_commit","matrix_discard","preview_gate","view","sample_details","export_project","export_draft"].includes(command))
+    if (!["matrix_commit","matrix_discard","preview_gate","view","sample_details","export_project","export_draft","export_revision"].includes(command))
       matrixImport.discard();
     if ((remote || sourceWell) && command.startsWith("matrix_"))
       throw Error("Unsupported event source.");
@@ -157,6 +158,8 @@ async function analyze(event: MessageEvent) {
       result = true;
     } else if (command === "finish_ncf") {
       result = JSON.parse(analyzer.finish_ncf(JSON.stringify({paths:payload.paths}), payload.start));
+    } else if (command === "append_raw_ncf") {
+      result = JSON.parse(analyzer.append_raw_ncf(payload.name, new Uint8Array(payload.bytes), JSON.stringify(payload.record)));
     } else if (command === "import_fcs_batch") {
       // Read one file at a time. The pending queue serializes commands even
       // while the worker awaits each receipt, before staging that file.
@@ -196,14 +199,18 @@ async function analyze(event: MessageEvent) {
       result = analyzer.export_raw_events(payload.format, payload.gated);
     else if (command === "export_events")
       result = analyzer.export_events(payload.format, payload.gated);
-    else if (command === "export_draft") {
+    else if (command === "export_draft" || (command === "export_revision" && analyzer.large_ncf_revision())) {
       const bytes=analyzer.export_draft();
       const end=bytes.byteLength-4;
       const offset=end-new DataView(bytes.buffer,bytes.byteOffset).getUint32(end,true);
       if(offset<0 || offset%4)throw Error("Invalid autosave frame");
       const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(offset,end));
       const data=bytes.subarray(0,offset);
-      const digest=bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",data)));
+      if(command==="export_revision"){
+        self.postMessage({id,result:{text,events:data}},[bytes.buffer]);
+        return;
+      }
+      const digest=await fcsSha256(data);
       // Only transfer event data across the worker boundary when it changed.
       const events=digest===payload.previous?undefined:data;
       self.postMessage({id,result:{text,events,digest}},events?[bytes.buffer]:[]);
@@ -213,7 +220,7 @@ async function analyze(event: MessageEvent) {
       result=JSON.parse(analyzer.import_draft(payload.text,new Uint8Array(payload.bytes)));
       sourceWell=false;
     }
-    else if (command === "export_project") result = analyzer.export_project();
+    else if (command === "export_project" || command === "export_revision") result = analyzer.export_project();
     else if (command === "import_project") {
       result = JSON.parse(analyzer.import_project(payload.text));
       sourceWell = false;
@@ -247,6 +254,7 @@ async function analyze(event: MessageEvent) {
     self.postMessage({
       id,
       error: e instanceof Error ? e.message : String(e),
+      capacity: e instanceof ComputeCapacity,
       sid: remote?.session,
     });
   } finally {

@@ -1,6 +1,7 @@
 import "./styles/studio-library.css";
 import { askConfirmation } from "./ask-confirmation";
 import { acquisitionList, emptyChoice, openAnalysis, tubeId } from "./acquisition-selection";
+import {deviceMemory, ncfOpening, useSinglePreference} from "./ncf-opening";
 import SpaceBrowser, { type SpaceSelection } from "./SpaceBrowser";
 import { Autosaves, ResumeProgress } from "./LibraryProgress";
 import { progressListing } from "./library-progress";
@@ -54,6 +55,7 @@ import {
   type Library,
 } from "./library";
 import type { Workspace } from "./types";
+import {SpaceImport,useImporting} from "./SpaceImport";
 
 const fields = {
   project: "课题 / 实验名",
@@ -292,6 +294,7 @@ function Metadata({
 
 type Props = {
   settings: React.ReactNode;
+  openAccount?: () => void;
   instrument: () => void;
   comfortable?: boolean;
   traditionalIcons?: boolean;
@@ -335,15 +338,26 @@ function Acquisitions({
   const { choice, change } = shared ?? { choice: local, change: setLocal };
   const { needle } = choice;
   const select = (selected: string) => change({ ...choice, selected });
-  const { tubes, start } = acquisitionList(file, lib, choice);
+  const { tubes, start, visible, page, pages, offset } = useMemo(
+    () => acquisitionList(file, lib, choice), [file,lib.edits,choice],
+  );
+  const single = useSinglePreference();
+  const onDemand = useMemo(() => ncf && ncfOpening(file.samples,deviceMemory(),single).onDemand,
+    [ncf,file.samples,single]);
   const search = useRef<HTMLInputElement>(null);
   const selectedRow = useRef<HTMLTableRowElement>(null);
   const open = () => {
     if (ncf && start && !busy) openAnalysis(file, start, lib.server_compute);
   };
   const [expanded, expand] = useState("");
-  const fileGroup = find(lib, file)?.data.group;
-  const group = (s: Tube) => find(lib, file, s.id)?.data.group || fileGroup;
+  const edits = useMemo(() => {
+    const bySample = new Map<string, Library["edits"][number]>();
+    for (const edit of lib.edits)
+      if (edit.id === file.id && !bySample.has(edit.sample)) bySample.set(edit.sample,edit);
+    return bySample;
+  }, [lib.edits,file.id]);
+  const fileGroup = edits.get("file")?.data.group;
+  const group = (s: Tube) => edits.get(s.id)?.data.group || fileGroup;
   const grouped = file.samples.some(group);
   const labels = {
     sample: zh ? "样本" : "Sample",
@@ -387,7 +401,7 @@ function Acquisitions({
               aria-label={l("查找管号或样本名")}
               value={needle}
               ref={search}
-              onChange={e => change({ ...choice, needle: e.target.value })}
+              onChange={e => change({ ...choice, page:undefined, needle:e.target.value })}
               onKeyDown={e => {
                 if (!ncf || e.nativeEvent.isComposing || busy || !start) return;
                 if (e.key === "ArrowDown") {
@@ -419,15 +433,23 @@ function Acquisitions({
       {ncf && (
         <p className="ff-info">
           {shared && <Info size={14} aria-hidden />}
-          {zh
+          {onDemand ? (zh
+            ? "先打开所选采集，其他孔按需读取。单管原始事件不含原门和补偿。"
+            : "Open the selected acquisition first and load other wells on demand. Raw events omit saved gates and compensation.")
+          : zh
             ? "打开 NCF 将导入所有可用样本。选行指定起始记录。原始事件不含原门和补偿。"
             : "Open NCF imports all available samples. Select the starting row. Raw events omit saved gates and compensation."}
         </p>
       )}
+      {pages>1 && <div className="ff-acquisition-pager">
+        <button type="button" disabled={page===0} onClick={()=>change({...choice,page:page-1})}>{zh?"上一页":"Previous"}</button>
+        <span role="status">{offset+1}–{offset+visible.length} / {tubes.length}</span>
+        <button type="button" disabled={page===pages-1} onClick={()=>change({...choice,page:page+1})}>{zh?"下一页":"Next"}</button>
+      </div>}
       {!tubes.length ? (
         <p className="ff-empty">{l("没有匹配的采集样本")}</p>
       ) : (
-        <div className="ff-table-scroll">
+        <div className="ff-table-scroll" key={page}>
           <table aria-label={l("采集样本")}>
             <thead>
               <tr>
@@ -443,7 +465,7 @@ function Acquisitions({
               </tr>
             </thead>
             <tbody>
-              {tubes.map((s) => {
+              {visible.map((s) => {
                 const disabled = !!s.error || busy;
                 const isLoaded = loaded.has(file.id + "/" + s.id);
                 const show = s.id === expanded;
@@ -489,7 +511,7 @@ function Acquisitions({
                     >
                       <td>{tubeId(s)}</td>
                       <td className="ff-sample-name">
-                        <strong title={s.name}>{find(lib, file, s.id)?.displayName || s.name || basename(file.path)}</strong>
+                        <strong title={s.name}>{edits.get(s.id)?.displayName || s.name || basename(file.path)}</strong>
                       </td>
                       {grouped && (
                         <td data-label={l("实验分组")} className="ff-sample-group">
@@ -574,6 +596,7 @@ function Acquisitions({
 export default function DataLibrary(p: Props) {
   const { t, locale } = useI18n();
   const zh = locale === "zh-CN";
+  const importing=useImporting();
   const [locations, setLocations] = useState<HTMLDivElement | null>(null);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const [audit, showAudit] = useState(false);
@@ -633,10 +656,10 @@ export default function DataLibrary(p: Props) {
   const signOutRevision = useRef(0);
   useLayoutEffect(() => {
     signOutRevision.current++;
-  }, [p.workspace, p.busy, lib?.owner]);
+  }, [p.workspace, p.busy, lib?.owner, importing]);
   const signingOut = useRef(false);
   const signOut = async (owner: HTMLButtonElement) => {
-    if (signingOut.current || p.busy) return;
+    if (signingOut.current || p.busy || importing) return;
     const revision = signOutRevision.current;
     if (p.workspace?.samples.length && !(await askConfirmation(
       l("退出会清空未保存的分析，继续吗？"),
@@ -662,14 +685,19 @@ export default function DataLibrary(p: Props) {
     update();
     const t = setInterval(update, loading ? 1800 : 20000);
     window.addEventListener("cytoglint-progress", update);
+    window.addEventListener("cytoglint-profile", update);
+    window.addEventListener("cytoglint-space", update);
     window.addEventListener("focus", update);
     return () => {
       clearInterval(t);
       window.removeEventListener("cytoglint-progress", update);
+      window.removeEventListener("cytoglint-profile", update);
+      window.removeEventListener("cytoglint-space", update);
       window.removeEventListener("focus", update);
     };
   }, [!!loading]);
   const progress = useMemo(() => progressListing(lib), [lib]);
+  const accountName = lib?.displayName || lib?.owner || "";
   const resume = (item: Progress) => p.resume(item, progress.first(item));
   useEffect(() => {
     if (lib && !lib.connecting) connect("");
@@ -766,6 +794,7 @@ export default function DataLibrary(p: Props) {
           ]}/>
           {!!dataCommands.length && <StudioMenu name={zh ? "数据" : "Data"} items={dataCommands}/>}
           <StudioMenu name={zh ? "工具" : "Tools"} items={[
+            ...(p.openAccount ? [{ title:zh?"个人账号…":"My account…", run:p.openAccount }] : []),
             ...(spaceId === "owner" ? [{
               title: zh ? "网站管理…" : "Site administration…",
               run: () => window.open(zh ? "/admin?lang=zh" : "/admin?lang=en", "_blank", "noopener"),
@@ -833,11 +862,13 @@ export default function DataLibrary(p: Props) {
             </div>
           )}
           <div className="ff-owner">
-            {lib?.owner && <>
-              <span className="owner-avatar" aria-hidden="true" title={lib.owner}>{Array.from(lib.owner.trim())[0]?.toUpperCase()}</span>
-              <span className="owner-name" title={lib.owner}>{lib.owner}</span>
-            </>}
-            <button aria-label={l("退出登录")} title={l("退出登录")} disabled={p.busy}
+            {lib?.owner && (p.openAccount ?
+              <button type="button" className="owner-profile" onClick={p.openAccount} aria-haspopup="dialog"
+                aria-label={(zh?"个人账号":"My account")+" · "+accountName} title={accountName+" · @"+lib.owner}>
+                <span className="owner-avatar" aria-hidden="true">{Array.from(accountName.trim())[0]?.toUpperCase()}</span>
+                <span className="owner-name">{accountName}</span>
+              </button> : <span className="owner-name" title={lib.owner}>{lib.owner}</span>)}
+            <button aria-label={l("退出登录")} title={importing?(zh?"请先完成或取消导入":"Finish or cancel the import first"):l("退出登录")} disabled={p.busy||importing}
               onClick={event => void signOut(event.currentTarget)}><LogOut/></button>
           </div>
         </aside>
@@ -848,6 +879,7 @@ export default function DataLibrary(p: Props) {
           </p>
         )}
         {(error || p.error) && <p role="alert">{error || p.error}</p>}
+        {section!=="空间" && <SpaceImport zh={zh}/>}
         {p.transfer ? (
           <SampleTransfer job={p.transfer} />
         ) : (

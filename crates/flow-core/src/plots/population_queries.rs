@@ -356,8 +356,8 @@ pub(super) fn channel_statistics(
         Ok(Some(m)) if m.len() >= 4096 && s.data().channels.len() >= 3 => {
             let count = m.iter().filter(|&&v| v).count();
             // Reuse one acquisition-order index instead of branching on the
-            // same mask in each channel. Cap at 4 MiB on wasm32.
-            (count <= 1_048_576).then(|| population_rows(m, count))
+            // same mask in each channel. Cap at 8 MiB on wasm32.
+            (count <= 2_097_152).then(|| population_rows(m, count))
         }
         _ => None,
     };
@@ -375,7 +375,13 @@ pub(super) fn channel_statistics(
     }
     // Each worker reduces a whole column in acquisition order.
     #[cfg(all(feature = "server-channels", target_arch = "wasm32"))]
-    let parallel = crate::server_channels::compute(s.data(), rows, ncf);
+    // An unavailable mask or a very large gated population with no row
+    // index must stay on the serial path. Only an ungated plot uses all rows.
+    let parallel = if rows.is_some() || matches!(mask, Ok(None)) {
+        crate::server_channels::compute(s.data(), rows, ncf)
+    } else {
+        None
+    };
     #[cfg(not(all(feature = "server-channels", target_arch = "wasm32")))]
     let parallel: Option<Vec<Value>> = None;
     for (index, (channel, col)) in s.data().channels.iter().zip(&s.data().columns).enumerate() {

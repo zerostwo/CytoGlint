@@ -1,10 +1,14 @@
 """End-to-end Flask routes with disposable accounts, real FCS parsing and fake provider HTTP."""
 
+import gzip
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -98,6 +102,152 @@ class Spaces(unittest.TestCase):
     def post(self, c, route, data=None):
         args = {"data": data} if isinstance(data, bytes) else {"json": data or {}}
         return c.post("/api/" + route, base_url=BASE, headers=HEADERS, **args)
+
+    def result(self, client, ref):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            response = self.get(client, "space/result/" + ref)
+            if response.status_code != 202:
+                return response
+            time.sleep(.02)
+        self.fail("background import did not finish")
+
+    def test_large_catalogue_compression_and_login_scope(self):
+        c = self.new("listing-test")
+        uid = next(u["uid"] for u in members.list_users(self.root) if u["name"] == "listing-test")
+        rows = [dict(id=str(i), events=123, channels=["FSC-A", "SSC-A"]) for i in range(800)]
+        with self.server.database(self.root / "spaces" / uid) as db:
+            db.execute("INSERT INTO files VALUES(?,?,?,?,?,?,1,?,?)",
+                       ("a"*64, "large.ncf", 1234, "v1", "", "", "b"*64, json.dumps(rows)))
+        plain = self.get(c)
+        packed = c.get("/api/library", base_url=BASE, headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(packed.content_encoding, "gzip")
+        self.assertIn("Accept-Encoding", packed.vary)
+        self.assertLess(len(packed.data), len(plain.data))
+        self.assertEqual(json.loads(gzip.decompress(packed.data)), plain.json)
+        self.assertEqual(plain.json["files"][0]["samples"], rows)
+        url = "/?ncf=" + "a"*64 + "&sd=9&sha=" + "b"*64 + "&scope=selected"
+        guest = self.server.app.test_client()
+        self.assertEqual(guest.get(url, base_url=BASE).location, "/login"+url[1:])
+        self.assertEqual(guest.get(url+"&scope=all", base_url=BASE).location, "/login")
+
+    def test_chunk_replay_and_receipt_isolation(self):
+        a, b = self.new("sender"), self.new("observer")
+        meta = dict(name="test.fcs", size=len(FCS))
+        key = self.post(a, "space/uploads", meta).json["id"]
+        path = f"space/uploads/{key}/"
+        part = FCS[:777]
+        for _ in range(2):
+            self.assertEqual(self.post(a, path+"0", part).status_code, 200)
+        for ofs, value in [("0", b"q" * len(part)), ("778", b"q"), ("0", part[:10])]:
+            self.assertEqual(self.post(a, path+ofs, value).status_code, 409)
+        self.assertEqual(self.post(a, path+"777", FCS[777:]).status_code, 200)
+        self.assertEqual(self.post(a, path+"0", part).status_code, 409)
+        ref = "1"*32
+        details = dict(meta, background=True, progress=ref)
+        finish = "space/finish/" + key
+        self.assertEqual(self.post(a, finish, dict(details, progress="!")).status_code, 400)
+        self.assertEqual(self.post(a, finish, details).status_code, 202)
+        self.assertEqual(self.post(a, finish, details).status_code, 409)
+        self.assertEqual(self.get(b, "space/result/"+ref).status_code, 404)
+        self.assertEqual(self.post(b, "space/stop/"+ref).status_code, 404)
+        receipt = self.result(a, ref)
+        self.assertEqual(receipt.status_code, 200)
+        self.assertEqual(self.get(a, "space/result/"+ref).json, receipt.json)
+        self.assertEqual(self.post(a, "space/stop/"+ref).json, {"cancelling":False})
+        self.assertEqual(self.get(a, "space/progress/"+ref).json, {})
+        self.assertEqual(self.get(a).json["space"]["used"], len(FCS))
+        self.assertEqual(self.post(a, path+str(len(FCS)), b"q").status_code, 409)
+        with ThreadPoolExecutor(1) as executor:
+            with self.server.cache_lock:
+                result = executor.submit(self.get, a, "sample/"+receipt.json["id"]+"/fcs")
+                sample = result.result(timeout=3)
+        with sample:
+            self.assertEqual(sample.data, FCS)
+
+    def test_profile_is_private_versioned_and_separate_from_login(self):
+        a, b = self.new("profilea"), self.new("profileb")
+        uids = {u["name"]:u["uid"] for u in members.list_users(self.root)}
+        self.assertEqual(self.get(a, "account").status_code, 401)
+        a.environ_base["HTTP_X_FLOW_SPACE"] = uids["profileb"]
+        self.assertEqual(self.get(a, "account").status_code, 401)
+        a.environ_base["HTTP_X_FLOW_SPACE"] = uids["profilea"]
+        b.environ_base["HTTP_X_FLOW_SPACE"] = uids["profileb"]
+        blank = self.get(a, "account").json
+        self.assertEqual(blank["username"], "profilea")
+        self.assertEqual(blank["role"], "member")
+        self.assertEqual(blank["profile"], dict(displayName="", organization="", revision=0))
+        edit = dict(displayName="  User A ", organization="实验室", revision=0)
+        for bad in (dict(uid=uids["profileb"]), dict(quota=100), dict(displayName="a\nb"),
+                    dict(displayName="\u202eb"), dict(organization="x"*101), dict(revision=False)):
+            self.assertEqual(self.post(a, "account", dict(edit, **bad)).status_code, 400)
+        result = self.post(a, "account", edit).json
+        self.assertEqual(result, dict(displayName="User A", organization="实验室", revision=1))
+        self.assertEqual(self.post(a, "account", edit).status_code, 409)
+        self.assertEqual(self.get(a).json["displayName"], "User A")
+        self.assertEqual(self.get(a).json["owner"], "profilea")
+        self.assertEqual(self.get(b).json["displayName"], "")
+        self.assertEqual(self.get(b, "account").json["profile"], blank["profile"])
+        meta = {"name":"new.fcs", "size":len(FCS)}
+        key = self.post(a, "space/uploads", meta).json["id"]
+        self.post(a, f"space/uploads/{key}/0", FCS)
+        storage = self.get(a, "account").json["storage"]
+        self.assertEqual((storage["used"],storage["pending"]), (len(FCS),len(FCS)))
+        self.post(a, "space/finish/"+key, meta)
+        storage = self.get(a, "account").json["storage"]
+        self.assertEqual(storage, dict(inputs=len(FCS), projects=0, pending=0,
+                                       used=len(FCS), quota=members.DEFAULT_QUOTA))
+        self.assertEqual(self.get(b, "account").json["storage"]["used"], 0)
+
+    def test_background_failure_cleans_up(self):
+        user = self.new("bad-data")
+        data = dict(name="invalid.ncf", size=27, progress="2"*32, background=True)
+        key = self.post(user, "space/uploads", data).json["id"]
+        self.post(user, f"space/uploads/{key}/0", b"x"*27)
+        self.assertEqual(self.post(user, "space/finish/"+key, data).status_code, 202)
+        response = self.result(user, data["progress"])
+        self.assertEqual((response.status_code, response.json), (422, {"error":"inventory_failed"}))
+        self.assertEqual(self.get(user).json["space"]["used"], 0)
+
+    def test_cancel_copy_and_recheck_quota(self):
+        for case in ("cancel", "quota", "complete"):
+            user = self.new(case)
+            uid = next(r["uid"] for r in members.list_users(self.root) if r["name"] == case)
+            step, resume = threading.Event(), threading.Event()
+
+            class Delayed(Reply):
+                def iter_content(self, size):
+                    yield FCS[:100]
+                    step.set()
+                    if not resume.wait(5):
+                        raise TimeoutError()
+                    yield FCS[100:]
+
+            item = dict(name="test.fcs", size=len(FCS), connection="user", id="source", version="1")
+            ref = "3"*32
+            with patch.object(self.server.clouds, "selection", return_value=item), \
+                 patch.object(self.server.clouds, "download", return_value=Delayed()):
+                try:
+                    response = self.post(user, "space/import/google", dict(progress=ref, background=True))
+                    self.assertEqual(response.status_code, 202)
+                    self.assertTrue(step.wait(4))
+                    state = self.get(user, "space/result/"+ref)
+                    self.assertEqual(state.status_code, 202)
+                    self.assertEqual(state.json, dict(stage="copying", received=100, total=len(FCS)))
+                    if case == "cancel":
+                        self.assertEqual(self.post(user, "space/stop/"+ref).json, {"cancelling":True})
+                    if case == "quota":
+                        members.set_quota(self.root, uid, len(FCS)-1)
+                finally:
+                    resume.set()
+                receipt = self.result(user, ref)
+                if case == "complete":
+                    self.assertEqual(receipt.status_code, 200)
+                    self.assertIn("indexing", receipt.json["timingsMs"])
+                else:
+                    expected = (409, "cancelled") if case == "cancel" else (507, "quota")
+                    self.assertEqual((receipt.status_code, receipt.json["error"]), expected)
+                    self.assertEqual(self.get(user).json["space"]["used"], 0)
 
     def test_separate_accounts(self):
         a, b = self.new("alice"), self.new("bob")
@@ -379,8 +529,10 @@ class Spaces(unittest.TestCase):
                     )
                     self.assertEqual(self.get(a).json["space"]["used"], 0)
 
+    @patch("ncf_hosted._boot_id", "test-boot")
     def test_cloud_ncf_open_and_reuse(self):
         """Full authenticated route, genuine CLI, projection worker and fake DAV."""
+        import ncf_hosted
         import runpy
 
         root = Path(__file__).resolve().parents[1]
@@ -414,15 +566,17 @@ class Spaces(unittest.TestCase):
             return dict(open=True, progress=ref,
                         ticket=self.post(a, listing).json["items"][0]["ticket"])
 
-        with patch("requests.request", side_effect=provider):
+        with patch("requests.request", side_effect=provider), patch("ncf_hosted._boot_id", "test-boot"):
             self.post(a, "cloud/nextcloud/connect", {"login": "demo", "password": "fake-pass"})
             data = ticket()
             result = self.post(a, route, data).json
             self.assertEqual(result["sd"], "1")
             self.assertEqual(result["sha"], hashlib.sha256(raw).hexdigest())
             self.assertIn("indexing", result["timingsMs"])
+            self.assertIn("verifying", result["timingsMs"])
             self.assertEqual(self.get(a, "space/progress/"+ref).json, {})
             key = result["id"]
+            receipt, = self.root.glob("**/cache/" + key + ".verified")
             uri = f"ncf-analysis/{key}?sha=" + result["sha"]
             self.assertEqual(self.get(b, uri).status_code, 404)
             tubes = self.get(a, uri).json["samples"]
@@ -434,10 +588,31 @@ class Spaces(unittest.TestCase):
                 self.assertEqual(tube["gates"][0]["xChannel"], "BL1-A")
                 self.assertEqual(tube["gates"][0]["stat"]["inGate"], 2)
                 self.assertAlmostEqual(tube["compensation"]["matrix"][1][0], 0.1)
-            self.assertEqual(self.post(a, route, dict(data, open=False)).status_code, 409)
+            self.assertEqual(self.post(a, listing).json["items"][0]["savedId"], key)
+            direct = "space/reuse/nextcloud"
+            check = dict(ticket=data["ticket"], id=key)
+            self.assertEqual(self.post(b, direct, check).status_code, 409)
+            self.assertEqual(self.post(a, direct, dict(check, id="0"*64)).status_code, 409)
+            # Simulate losing all in-process caches when the server restarts.
+            ncf_hosted._verified.clear()
+            ncf_hosted._snapshot.cache_clear()
+            with patch("transfers.threading.Thread", side_effect=AssertionError("unexpected job")), \
+                    patch("ncf_hosted.hashlib.file_digest", side_effect=AssertionError("unexpected rehash")):
+                verified = self.post(a, direct, check).json
+            self.assertEqual(verified, dict(id=key, sha=result["sha"], sd="1", parent="", reused=True))
+            self.assertEqual(calls[-1], "HEAD")
+            repeat = self.post(a, route, dict(data, open=False)).json
+            self.assertEqual(repeat["id"], key)
+            self.assertTrue(repeat["reused"])
+            self.assertNotIn("indexing", repeat["timingsMs"])
             self.assertEqual(self.post(a, route, ticket()).json["id"], key)
             self.assertEqual(calls[-1], "HEAD")
+            self.assertEqual(calls.count("GET"), 2)  # identity and one file
             version = '"second"'
+            self.assertNotIn("savedId", self.post(a, listing).json["items"][0])
+            self.assertEqual(self.post(a, direct, check).status_code, 409)
+            self.assertEqual(self.post(a, direct, dict(check, ticket=ticket()["ticket"])).status_code, 409)
+            self.assertEqual(calls.count("GET"), 2)
             self.assertEqual(self.post(a, route, data).status_code, 409)
             short = True
             self.assertEqual(self.post(a, route, ticket()).status_code, 409)
@@ -449,6 +624,218 @@ class Spaces(unittest.TestCase):
             self.assertEqual(len({f["path"] for f in files}), 2)
             self.assertEqual(next(f["path"] for f in files if f["id"] == key), "plate.ncf")
             self.assertEqual(path.read_bytes(), raw)
+            self.assertEqual(self.post(a, "space/remove", {"id":key}).status_code, 200)
+            self.assertFalse(receipt.exists())
+
+            # A plain Import must also be ready after a restart, before a
+            # graph has ever been opened. Reject a mismatched on-disk copy
+            # before adding an entry to the library or saving its receipt.
+            version = '"third"'
+            pending = dict(ticket(), open=False)
+            with patch("spaces.hashlib.file_digest", return_value=hashlib.sha256(b"bad")):
+                mismatch = self.post(a, route, pending)
+            self.assertEqual((mismatch.status_code, mismatch.json), (409, {"error": "integrity_failed"}))
+            self.assertEqual(self.get(a).json["space"]["used"], len(raw))
+            self.assertNotIn("savedId", self.post(a, listing).json["items"][0])
+            saved = self.post(a, route, pending).json
+            self.assertIn("verifying", saved["timingsMs"])
+            self.assertNotIn("sd", saved)
+            ncf_hosted._verified.clear()
+            ncf_hosted._snapshot.cache_clear()
+            with patch("ncf_hosted.hashlib.file_digest", side_effect=AssertionError("unexpected rehash")):
+                opened = self.post(a, direct, dict(id=saved["id"], ticket=pending["ticket"])).json
+            self.assertTrue(opened["reused"])
+            self.assertEqual(opened["id"], saved["id"])
+            self.assertEqual(calls[-1], "HEAD")
+
+    def test_nextcloud_reuses_after_move_and_reconnect_but_rejects_stale_tickets(self):
+        c = self.new("cloud-move")
+        provider = "cloud/nextcloud/"
+        route = "space/import/nextcloud"
+        login = {"login": "demo", "password": "fake-pass"}
+        calls = []
+
+        def dav(method, url, **kw):
+            if url.endswith(".fcs"):
+                calls.append(method)
+            return self.provider(method, url, **kw)
+
+        with patch("requests.request", side_effect=dav):
+            self.post(c, provider + "connect", login)
+            old = self.post(c, provider + "list").json["items"][0]
+            self.assertNotIn("savedId", old)
+            data = {"ticket": old["ticket"]}
+            key = self.post(c, route, data).json["id"]
+            self.post(c, "space/folder", {"name": "archive"})
+            self.assertEqual(self.post(c, "space/move", dict(
+                previous="test.fcs", id=key, parent="archive", name="kept.fcs"
+            )).status_code, 200)
+            self.post(c, provider + "disconnect")
+            self.post(c, provider + "connect", login)
+            self.assertEqual(self.post(c, route, data).status_code, 409)
+            row = self.post(c, provider + "list").json["items"][0]
+            self.assertEqual(row["savedId"], key)
+            reused = self.post(c, route, dict(ticket=row["ticket"])).json
+            self.assertEqual((reused["id"], reused["parent"]), (key, "archive"))
+            self.assertNotIn("copying", reused["timingsMs"])
+            self.assertNotIn("indexing", reused["timingsMs"])
+            self.assertEqual(calls, ["GET", "HEAD"])
+            self.assertEqual(self.get(c).json["space"]["used"], len(FCS))
+            self.assertEqual(self.post(c, "space/remove", {"id": key}).status_code, 200)
+            self.assertNotIn("savedId", self.post(c, provider + "list").json["items"][0])
+            fresh = self.post(c, route, dict(ticket=row["ticket"])).json
+            self.assertNotEqual(fresh["id"], key)
+            self.assertEqual(calls, ["GET", "HEAD", "GET"])
+
+    def test_nextcloud_connection_key_upgrade_and_distinct_accounts(self):
+        c = self.new("cloud-legacy")
+        login = {"login": "demo", "password": "fake-pass"}
+        account = "account"
+        provider = "cloud/nextcloud/"
+        direct = "space/reuse/nextcloud"
+
+        def dav(method, url, **kw):
+            if "ocs/v2" in url:
+                return Reply({"ocs": {"data": {"id": account}}})
+            reply = self.provider(method, url, **kw)
+            if method == "PROPFIND":
+                reply.content = reply.content.replace(b"/files/account/", f"/files/{account}/".encode())
+            return reply
+
+        with patch("requests.request", side_effect=dav):
+            self.post(c, provider + "connect", login)
+            row = self.post(c, provider + "list").json["items"][0]
+            key = self.post(c, "space/import/nextcloud", dict(ticket=row["ticket"])).json["id"]
+            root = next(self.root.glob("spaces/*/inputs/" + key)).parents[1]
+            # Simulate the previous format, when only a connection-scoped
+            # fingerprint was saved. The next verified open upgrades it.
+            with self.server.app.test_request_context():
+                from flask import g
+                g.home = root
+                g.user = {"uid": root.name}
+                item = self.server.clouds.selection("nextcloud", row["ticket"])
+                stable, legacy = self.server.clouds.copy_keys("nextcloud", item)
+            with self.server.database(root) as db:
+                db.execute("UPDATE files SET remote_id=? WHERE id=?", (legacy, key))
+            saved = self.post(c, provider + "list").json["items"][0]
+            self.assertEqual(saved["savedId"], key)
+            check = dict(ticket=saved["ticket"], id=key)
+            self.assertEqual(self.post(c, direct, check).json["id"], key)
+            with self.server.database(root) as db:
+                self.assertEqual(db.execute("SELECT remote_id FROM files WHERE id=?", (key,)).fetchone()[0], stable)
+            self.post(c, provider + "disconnect")
+            account = "different"
+            self.post(c, provider + "connect", login)
+            self.assertEqual(self.post(c, direct, check).status_code, 409)
+            other = self.post(c, provider + "list").json["items"][0]
+            self.assertNotIn("savedId", other)
+            self.assertEqual(self.post(c, direct, dict(ticket=other["ticket"], id=key)).status_code, 409)
+
+    def test_missing_copy_requires_explicit_transfer_and_matching_digest(self):
+        c = self.new("cloud-missing")
+        calls = []
+        raw = FCS
+
+        def dav(method, url, **kw):
+            if url.endswith(".fcs"):
+                calls.append(method)
+                return Reply(raw, ETag='"abc"')
+            return self.provider(method, url, **kw)
+
+        with patch("requests.request", side_effect=dav):
+            self.post(c, "cloud/nextcloud/connect", {"login": "demo", "password": "fake-pass"})
+            data = dict(ticket=self.post(c, "cloud/nextcloud/list").json["items"][0]["ticket"])
+            route = "space/import/nextcloud"
+            key = self.post(c, route, data).json["id"]
+            path, = self.root.glob("**/inputs/" + key)
+            path.unlink()
+            self.assertNotIn("savedId", self.post(c, "cloud/nextcloud/list").json["items"][0])
+            self.assertEqual(self.post(c, "space/reuse/nextcloud", dict(data, id=key)).status_code, 409)
+            self.assertEqual(calls, ["GET", "HEAD"])
+            raw = FCS[:-1] + bytes([FCS[-1] ^ 1])
+            self.assertEqual(self.post(c, route, data).status_code, 409)
+            self.assertFalse(path.exists())
+            raw = FCS
+            result = self.post(c, route, data).json
+            self.assertEqual(result["id"], key)
+            self.assertNotIn("indexing", result["timingsMs"])
+            self.assertEqual(path.read_bytes(), FCS)
+            self.assertEqual(self.get(c).json["space"]["used"], len(FCS))
+            self.assertEqual(calls, ["GET", "HEAD", "GET", "GET"])
+
+    def test_parallel_cloud_imports_share_a_copy_and_check_its_contents(self):
+        c = self.new("cloud-parallel")
+        route = "space/import/nextcloud"
+        started, release = threading.Event(), threading.Event()
+        calls = []
+
+        class Paused(Reply):
+            def iter_content(self, size):
+                started.set()
+                if not release.wait(5):
+                    raise TimeoutError()
+                yield FCS
+
+        def dav(method, url, **kw):
+            if url.endswith(".fcs"):
+                calls.append(method)
+                if method == "GET":
+                    return Paused(ETag='"abc"')
+            return self.provider(method, url, **kw)
+
+        with patch("requests.request", side_effect=dav):
+            self.post(c, "cloud/nextcloud/connect", {"login":"demo","password":"fake-pass"})
+            row = self.post(c, "cloud/nextcloud/list").json["items"][0]
+            data = dict(ticket=row["ticket"], background=True)
+            try:
+                self.assertEqual(self.post(c, route, dict(**data, progress="a"*32)).status_code, 202)
+                self.assertTrue(started.wait(4))
+                self.assertEqual(self.post(c, route, dict(**data, progress="b"*32)).status_code, 202)
+            finally:
+                release.set()
+            a, b = (self.result(c, key*32) for key in "ab")
+            self.assertEqual((a.status_code, b.status_code), (200, 200))
+            self.assertEqual(a.json["id"], b.json["id"])
+            self.assertEqual(calls, ["GET", "HEAD"])
+            self.assertEqual(len(self.get(c).json["files"]), 1)
+            path, = self.root.glob("**/inputs/" + a.json["id"])
+            path.write_bytes(FCS[:-1] + bytes([FCS[-1] ^ 1]))
+            self.assertEqual(self.post(c, "space/reuse/nextcloud",
+                                       dict(ticket=row["ticket"], id=a.json["id"])).json["error"], "integrity_failed")
+            self.assertEqual(self.post(c, route, {"ticket":row["ticket"]}).status_code, 409)
+            self.assertEqual(path.read_bytes()[-1], FCS[-1] ^ 1)
+            self.assertEqual(len(self.get(c).json["files"]), 1)
+
+    def test_multichannel_upload_reuses_only_the_exact_sealed_disk_checksum(self):
+        import runpy
+        import subprocess
+
+        client = self.new("sealed-plate")
+        fixture = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/synthetic-hosted-ncf.py"))
+        path = self.root / "wide.ncf"
+        # More than one SQLite page of F32 columns in each acquisition.
+        fixture["create"](path, wells=2, event_count=25004, channels=24)
+        blob = path.read_bytes()
+        meta = dict(name=path.name, size=len(blob))
+        token = self.post(client, "space/uploads", meta).json["id"]
+        self.post(client, f"space/uploads/{token}/0", blob)
+        key = self.post(client, f"space/finish/{token}", meta).json["id"]
+        digest = hashlib.sha256(blob).hexdigest()
+        uri = f"ncf-analysis/{key}?sha={digest}"
+        with patch("ncf_hosted.subprocess.run", wraps=subprocess.run) as worker:
+            result = self.get(client, uri)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json["sha"], digest)
+            self.assertEqual([len(t["channels"]) for t in result.json["samples"]], [24, 24])
+            self.assertIn("verifiedStat", json.loads(worker.call_args.kwargs["input"]))
+            # A same-size modification must invalidate both caches and
+            # recheck the full digest before serving any saved graph.
+            stored, = self.root.glob(f"spaces/*/inputs/{key}")
+            with stored.open("r+b") as stream:
+                stream.seek(-1, 2)
+                stream.write(bytes([blob[-1] ^ 1]))
+            self.assertEqual(self.get(client, uri).status_code, 409)
+            self.assertNotIn("verifiedStat", json.loads(worker.call_args.kwargs["input"]))
 
     def test_raw_ncf_preserves_only_verified_grouping_despite_rejected_gates(self):
         import runpy
@@ -498,6 +885,25 @@ class Spaces(unittest.TestCase):
             dict(id="2", sc="2", groupId="12", group="Controls"),
         ])
         self.assertEqual(path.read_bytes(), source)
+
+        with closing(sqlite3.connect(path)) as db, db:
+            sample = fixture["graph"](2, "Comp-")
+            plot = sample.fields["_plots"].fields["list"].fields["_items"][0]
+            draw = plot.fields["_drawObjects"].fields["graphicsList"].fields["_items"][0]
+            draw.name = "DrawTools.DrawQuadrant"
+            group = draw.fields["DrawObject+_gates"].fields["list"]
+            group.fields["items"] = fixture["seq"](*[
+                fixture["obj"]("Gate", _id=fixture["num"](i), _drawObject=draw)
+                for i in range(1, 5)
+            ])
+            db.execute("UPDATE SampleConfig SET Graph=? WHERE SC_ID=2",
+                       (fixture["Writer"]().encode(sample),))
+        uri, query = upload("quadrant.ncf")
+        issue = self.get(c, uri + query)
+        self.assertEqual(issue.status_code, 422)
+        self.assertEqual(issue.headers["X-Flow-NCF-Stage"], "gates")
+        self.assertEqual(issue.json["detail"], "quadrants")
+        self.assertEqual(issue.json["specimens"], result.json["specimens"])
 
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("DROP TABLE ExpDoc")

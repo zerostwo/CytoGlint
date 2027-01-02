@@ -42,27 +42,28 @@ export async function saveProgress(input:Capture,previous?:Progress):Promise<Pro
   const old=!!previous?.local===local?previous:undefined;
   // Request a snapshot before yielding, so a later edit or a worker switch
   // cannot get paired with the wrong presentation or input files.
-  const draft=await draftProject(presentation,records,old?.data?.sha);
-  const meta:Header={version:1,loaded:[...loaded],reason,experiment,events:draft.digest};
-  const content=new Blob([JSON.stringify(meta),"\n",draft.text]);
-  const head=await new Response(content.stream().pipeThrough(new CompressionStream("gzip"))).blob();
-  const data=draft.events?new Blob([draft.events]):undefined;
-  const item:Progress={
-    key:old?.key??uuid(),id:uuid(),size:head.size,sha:await sha(head),stamp:Math.floor(Date.now()/1000),
-    name:(input.name || active.name || "Analysis").slice(0,160),
-    active:active.name.slice(0,160), samples:view.samples.length,
-    gates:view.samples.reduce((n,s)=>n+s.gates.length,0),
-    plots:view.samples.reduce((n,s)=>n+s.plots.length,0),
-    sources,local,
-    data:data?{id:uuid(),sha:draft.digest!,size:data.size}:draft.digest?old?.data:undefined,
-  };
-  if(local){
-    await updateLocal(item,old?.id,{head,data});
-    changed();
-    return item;
-  }
   const pending:string[]=[];
   try{
+    const stage=!local && hostedWell ? {source:sources[0],pending} : undefined;
+    const draft=await draftProject(presentation,records,old?.data?.sha,stage);
+    const meta:Header={version:1,loaded:[...loaded],reason,experiment,events:draft.digest};
+    const content=new Blob([JSON.stringify(meta),"\n",draft.text]);
+    const head=await new Response(content.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+    const data=draft.events?new Blob([draft.events]):undefined;
+    const item:Progress={
+      key:old?.key??uuid(),id:uuid(),size:head.size,sha:await sha(head),stamp:Math.floor(Date.now()/1000),
+      name:(input.name || active.name || "Analysis").slice(0,160),
+      active:active.name.slice(0,160), samples:view.samples.length,
+      gates:view.samples.reduce((n,s)=>n+s.gates.length,0),
+      plots:view.samples.reduce((n,s)=>n+s.plots.length,0),
+      sources,local,
+      data:draft.staged ?? (data?{id:uuid(),sha:draft.digest!,size:data.size}:draft.digest?old?.data:undefined),
+    };
+    if(local){
+      await updateLocal(item,old?.id,{head,data});
+      changed();
+      return item;
+    }
     if(data&&item.data)item.data.id=await upload(data,pending);
     const id=await upload(head,pending);
     const saved:Progress=await (await api("progress",{

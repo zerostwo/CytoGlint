@@ -45,7 +45,8 @@ export function installChannels(stem, module, size = 5) {
     disable();
   }
   globalThis.flowStart = (count,ncf)=>{
-    if(!healthy || !workers.length || count<4 || count>64)return false;
+    // A wide panel may end with fewer columns than the worker count.
+    if(!healthy || !workers.length || count<1 || count>64)return false;
     const buffer=new SharedArrayBuffer((SLOT+4)*count);
     batch={buffer, count, ncf};
     return true;

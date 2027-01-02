@@ -24,6 +24,7 @@ import administration
 import clouds
 import members
 import ncf_hosted
+import personal
 import sample_wire
 import spaces
 from defusedxml.common import DefusedXmlException
@@ -31,6 +32,7 @@ from flask import (
     Flask,
     abort,
     g,
+    has_app_context,
     has_request_context,
     jsonify,
     redirect,
@@ -69,7 +71,7 @@ activity.initialize(STATE)
 
 
 def home():
-    return g.home if has_request_context() else STATE
+    return getattr(g, "home", STATE) if has_app_context() else STATE
 
 
 def owner():
@@ -93,6 +95,7 @@ PUBLIC_HOSTS = frozenset(
 account = json.loads((STATE / "account.json").read_text())
 scan_lock = threading.Lock()
 cache_lock = threading.Lock()
+personal_reads = threading.BoundedSemaphore(2)
 auth_lock = threading.Lock()
 attempts = deque()
 jobs = {}
@@ -181,7 +184,12 @@ def folder_query():
                 return ""
             route += "&revision="+revision
         mode=request.args.get("engine")
-        return route + ("&engine="+mode if mode in ("browser","server") else "")
+        scope=request.args.get("scope")
+        if len(request.args.getlist("engine")) > 1 or len(request.args.getlist("scope")) > 1:
+            return ""
+        if mode in ("browser", "server"):
+            route += "&engine=" + mode
+        return route + ("&scope=" + scope if scope in ("selected", "all") else "")
     value = request.args.get("folder", "")
     return (
         "?folder=" + value
@@ -258,10 +266,10 @@ def guard():
         abort(401)
     if not owner() and request.endpoint in ("connect", "rescan", "admin", "admin_script"):
         abort(403)
-    if not owner():
-        # A transfer can wait on a per-space write lock while the owner
-        # changes this member's quota or suspends their account.
-        g.refresh_member = lambda: identity(session_id())
+    # A transfer can outlive its HTTP request. Capture only the session
+    # identifier and recheck quota, logout and suspensions before committing.
+    token = session_id()
+    g.refresh_member = lambda: identity(token)
     # Protocol check only. Old tabs must neither read nor re-save newer projects.
     # Do not invalidate their cookies or redirect away from unsaved local work.
     if (
@@ -524,6 +532,16 @@ def unpack_edit(item):
         item["displayName"] = name
 
 
+def catalogue_response(response):
+    # A plate inventory repeats channel labels across thousands of records.
+    # Compress only metadata and leave the verified sample wire format alone.
+    response.vary.add("Accept-Encoding")
+    if request.accept_encodings["gzip"] > 0 and (response.content_length or 0) >= 16384:
+        response.set_data(gzip.compress(response.get_data(), compresslevel=1))
+        response.headers["Content-Encoding"] = "gzip"
+    return response
+
+
 @app.get("/api/library")
 def library():
     # A job can finish while this request reads SQLite. Snapshot it first so
@@ -544,6 +562,7 @@ def library():
             dict(r) for r in db.execute("SELECT * FROM revisions ORDER BY stamp DESC")
         ]
         ensure_progress(db)
+        display_name = personal.profile(db)["displayName"]
         progress = [
             json.loads(r["payload"])
             for r in db.execute("SELECT payload FROM progress ORDER BY updated DESC")
@@ -563,7 +582,7 @@ def library():
         unpack_edit(item)
     for item in saved:
         item["sources"] = json.loads(item["sources"])
-    return jsonify(
+    return catalogue_response(jsonify(
         files=docs,
         edits=edits,
         saved=saved,
@@ -572,10 +591,11 @@ def library():
         scan=scan if owner() else {"time": 0, "running": False, "message": ""},
         space=spaces.summary(home(), database, clouds.status(), owner()),
         owner=g.user["name"],
+        displayName=display_name,
         mode=("本地挂载" if ROOT else "Nextcloud") if owner() else "CytoGlint",
         connected=owner() and bool(ROOT or (AUTH.exists() and not scan.get("expired"))),
         connecting=owner() and bool(pending),
-    )
+    ))
 
 
 def prepare_error(code, received=0):
@@ -605,6 +625,17 @@ def stage(file):
             if file is None or (not file["online"] and not file["digest"]):
                 raise SourceError("source_changed")
             retry = _retry_digests.pop(key, None)
+            if file["digest"] and any(not s.get("error") for s in json.loads(file["samples"])):
+                try:
+                    # Repeat preparation can race with another tab or come
+                    # from an old listing. Keep the verified inventory and
+                    # its cache identity instead of touching and reindexing it.
+                    ncf_hosted.verify_sample(CACHE / key, file)
+                except FileNotFoundError:
+                    pass  # materialize can replace a bad evictable copy
+                else:
+                    jobs.pop(key, None)
+                    return
             staged = dict(file, digest=retry) if retry and not file["digest"] else file
             path, sha = materialize(staged, progress)
             progress(file["size"])
@@ -728,7 +759,7 @@ def ncf_analysis(key):
     if not file["path"].lower().endswith(".ncf"):
         abort(422)
     try:
-        data = ncf_hosted.snapshot(source_path(key), file)
+        data = ncf_hosted.snapshot(source_path(key), file, input_root=home())
     except FileNotFoundError:
         abort(409)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
@@ -737,13 +768,17 @@ def ncf_analysis(key):
             reason = str(exc)
         app.logger.info("NCF analysis unavailable at %s", reason)
         payload = {"error": "NCF analysis unavailable"}
+        if reason == "quadrants":
+            # Older clients already handle the gates stage and can open raw events.
+            payload["detail"] = reason
+            reason = "gates"
         if (isinstance(exc, ncf_hosted.AnalysisUnavailable) and exc.specimens
                 and request.args.getlist("sha") == [file["digest"]]):
             check_source_sha(source(key), required=True)
             if not active_login(session_id()):
                 abort(401)
             payload["specimens"] = exc.specimens
-        return jsonify(payload), 422, {"X-Flow-NCF-Stage": reason}
+        return catalogue_response(jsonify(payload)), 422, {"X-Flow-NCF-Stage": reason}
     # Project only the latest metadata onto a copy. The cached snapshot is
     # also used to establish the original identity for server computation.
     with database() as db:
@@ -767,20 +802,21 @@ def ncf_analysis(key):
     res = app.response_class(data, mimetype="application/json")
     if compute is not None:
         res.headers["X-Flow-Compute"] = compute_api.ENGINE_ID
-        if request.accept_encodings["gzip"] > 0:
-            res.set_data(gzip.compress(data, compresslevel=1))
-            res.headers["Content-Encoding"] = "gzip"
-            res.vary.add("Accept-Encoding")
-    return res
+    return catalogue_response(res)
 
 
 @app.get("/api/sample/<key>/<sample>")
 def sample_data(key, sample):
-    with cache_lock:
+    if not re.fullmatch(r"[0-9a-f]{64}", key):
+        abort(404)
+    # Personal sources are immutable and never evicted by mount staging.
+    # A slow sync should only block readers of the shared mount cache.
+    personal_source = personal_path(key).is_file()
+    with personal_reads if personal_source else cache_lock:
         file = source(key)
         check_source_sha(file)
         sample_row = matches(file, sample)
-        path = source_path(key)
+        path = personal_path(key) if personal_source else source_path(key)
         if not sample_row or sample_row.get("error"):
             abort(409)
         if sample == "fcs":
@@ -805,7 +841,7 @@ def sample_data(key, sample):
         token = None
         if "sha" in request.args:
             try:
-                token = ncf_hosted.verify_sample(path, file)
+                token = ncf_hosted.verify_sample(path, file, input_root=home())
             except OSError:
                 abort(409)
         tmp = tempfile.TemporaryFile(dir=STATE)  # noqa: SIM115 - response stream owns this file
@@ -1283,7 +1319,8 @@ def verify_owner(password):
 
 administration.configure(app, STATE, account, database, session_id, folder_query)
 spaces.configure(app, home, database, inventory, clouds)
-clouds.configure(app, session_id, origin, STATE, verify_owner)
+personal.configure(app, STATE, database, clouds)
+clouds.configure(app, session_id, origin, STATE, verify_owner, database)
 
 compute = None
 if os.getenv("FLOW_COMPUTE_NODE"):

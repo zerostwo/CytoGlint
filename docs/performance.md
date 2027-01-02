@@ -13,6 +13,32 @@ node scripts/bench-sample-import.mjs 5 64 /path/to/baseline
 
 The first run checks raw FCS DATA, order, receipts, an invalid batch and cancellation. Each measured run imports six FCS files and processes six simulated `planes1` transfers for the hosted NCF import path. The latter begins with already prepared compressed samples, so it excludes opening the NCF archive and server-side work. Received FCS checksums use native SHA-256 where available for files up to 64 MiB. Larger transfers retain incremental hashing. Full interleaved blocks use a tiled transpose. Short final rows follow the original layout.
 
+## End-to-end hosted NCF checks
+
+Rebuild both engines, the native readers and the web bundle for the [hosted setup](hosting.md). With Playwright and Chromium installed locally, run the following from the repository root. Set `PYTHON` to a Python interpreter with the server dependencies. Each run starts its own loopback server in a new private temporary directory and removes its test data on exit.
+
+```sh
+node scripts/test-hosted-ncf.mjs smoke browser
+node scripts/test-hosted-ncf.mjs plate server
+node scripts/test-hosted-ncf.mjs twin browser
+node scripts/test-hosted-ncf.mjs wide server
+```
+
+Each case accepts either `browser` or `server`. The test uploads through the file picker, checks the inventory and full SHA-256, verifies that only the selected acquisition was read, switches to the last well and checks the gate before and after saving. Server runs also restore the saved revision in the browser. Allow room for two copies of the generated file (about 2.15 GiB each for `plate`, 10.75 GiB each for `wide`), versions and the service's free-space reserve.
+
+For manual checks, generate only the desired fixtures in a private temporary directory.
+
+```sh
+work=$(mktemp -d)
+python3 scripts/synthetic-hosted-ncf.py "$work/plate.ncf" --wells 96 --events 3000000
+python3 scripts/synthetic-hosted-ncf.py "$work/raw.ncf" --wells 12 --events 3500000 --raw
+python3 scripts/synthetic-hosted-ncf.py "$work/twin.ncf" --wells 2 --events 50000000
+# Optional 10.7 GiB run with additional nonconstant F32 columns.
+python3 scripts/synthetic-hosted-ncf.py "$work/wide.ncf" --wells 96 --events 1250000 --channels 24
+```
+
+Record upload through the final receipt separately from navigation to an interactive workbench. Verify the source digest, number of acquisitions and selected SD. For the plate, switch from A2 to H12 and back. Each selected well has 3,000,000 events and the saved and live Low gate counts should both be 1,500,000. For the raw fixture, confirm the missing-analysis notice and load another record. For the twin fixture, check 25,000,000 Low events before and after saving. Exercise both **Open on server** and **Restore in browser** where available. Include a small combined import and a previously saved version as controls.
+
 ## Switching samples and editing six plots per sample
 
 Run both engines with the same Node.js version and machine load. Replace

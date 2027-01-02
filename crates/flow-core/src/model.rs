@@ -41,7 +41,7 @@ mod column_bits {
         columns: &[Vec<f32>],
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
-        #[cfg(any(all(feature = "wasm", not(feature = "server-channels")), test))]
+        #[cfg(any(feature = "wasm", test))]
         if let Some(block) = crate::draft::write(columns) {
             return block.serialize(serializer);
         }
@@ -54,7 +54,7 @@ mod column_bits {
     pub fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Vec<Vec<f32>>, D::Error> {
-        #[cfg(any(all(feature = "wasm", not(feature = "server-channels")), test))]
+        #[cfg(any(feature = "wasm", test))]
         if crate::draft::reading() {
             let block = crate::draft::Block::deserialize(deserializer)?;
             return crate::draft::read(block)

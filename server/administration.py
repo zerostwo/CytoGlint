@@ -38,6 +38,23 @@ def number(field, maximum):
     return int(value)
 
 
+def overview(accounts, invites, now):
+    enabled = [a for a in accounts if not a["disabled"]]
+    unused = [i for i in invites if i["status"] == "active"]
+    recent = sorted([a for a in accounts if a["activity"]["last_active"]],
+                    key=lambda a: a["activity"]["last_active"], reverse=True)
+    return dict(
+        updated=now, enabled=len(enabled),
+        active=sum(not a["disabled"] and a["activity"]["last_active"] >= now - 7*86400
+                   for a in recent),
+        recent=recent[:5], highest=sorted(accounts, key=lambda a: a["ratio"], reverse=True)[:5],
+        near_limit=sum(a["used"] * 5 >= a["quota"] * 4 for a in accounts),
+        used=sum(a["used"] for a in accounts), quota=sum(a["quota"] for a in accounts),
+        storage={k: sum(a["storage"][k] for a in accounts) for k in ("inputs", "projects", "pending")},
+        unused=len(unused), expiring=sum(i["expires"] <= now + 3*86400 for i in unused),
+    )
+
+
 def configure(app, state, account, database, session_id, folder_query):
     # Like login, the limiter is local to the one multi-threaded Gunicorn worker.
     # Registration attempts must never exhaust the sign-in budget.
@@ -163,18 +180,22 @@ def configure(app, state, account, database, session_id, folder_query):
         nonce = secrets.token_urlsafe(24)
         with lock:
             issue_forms.append((csrf, nonce))
-        users = members.list_users(state)
+        owner = dict(name=account["name"], uid="owner", disabled=False, created=None,
+                     quota=account.get("quota", members.DEFAULT_QUOTA))
+        users = [owner, *members.list_users(state)]
+        invites = members.list_invites(state)
         totals = activity.totals(state)
         for user in users:
             user["activity"] = totals.get(user["uid"], activity.EMPTY)
-            root = state / "spaces" / user["uid"]
-            user["used"] = spaces.usage(root) if (root / "library.sqlite").is_file() else 0
+            root = state if user is owner else state / "spaces" / user["uid"]
+            user["storage"] = (spaces.storage(root) if (root / "library.sqlite").is_file()
+                               else dict(inputs=0, projects=0, pending=0))
+            user["used"] = sum(user["storage"].values())
+            user["ratio"] = user["used"] / user["quota"]
         success = request.args.get("success") if request.method == "GET" else None
         return render_template(
             "admin.html", csrf=csrf, nonce=nonce, settings=members.settings(state),
-            owner_name=account["name"], owner_used=spaces.usage(state),
-            owner_activity=totals.get("owner", activity.EMPTY),
-            owner_quota=account.get("quota", members.DEFAULT_QUOTA), users=users,
-            invites=members.list_invites(state), issued=issued, error=error,
+            owner=owner, users=users, summary=overview(users, invites, int(time.time())),
+            invites=invites, issued=issued, error=error,
             success=success if success in actions else None,
         ), 400 if error else 200

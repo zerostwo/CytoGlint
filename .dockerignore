@@ -41,6 +41,9 @@ src/engine-version.ts
 !server/sample_wire.py
 !server/source.py
 !server/spaces.py
+!server/transfers.py
+!server/personal.py
+!server/templates/admin.css
 !server/templates/login.html
 !server/templates/admin.html
 !server/templates/admin.js

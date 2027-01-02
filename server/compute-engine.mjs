@@ -3,7 +3,7 @@
 import { installChannels } from "./channel-pool.mjs";
 import { drawingBlocks } from "./drawing-blocks.mjs";
 import { createReadStream, createWriteStream, readFileSync } from "node:fs";
-import { open } from "node:fs/promises";
+import { open, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
@@ -95,13 +95,20 @@ function takePresentation(dest) {
   return text;
 }
 
-async function saveWell(path, presentation) {
+// Internal library versions share the browser autosave codec. A tail marker
+// distinguishes the lossless event block from every legacy JSON revision.
+// The public JSON export keeps its original format.
+const revisionMarker = Buffer.from("FFREV001");
+
+async function saveWell(path, presentation, format, previous) {
   const header = presentationPrefix(presentation);
+  const staging = format === "stage_draft";
+  const binary = staging || format === "export_draft" ||
+    (format === "save_well" && engine.large_ncf_revision());
   // Large exports can exceed 300 MB. Feed UTF-8 chunks into gzip and keep the
   // compressed project on the server. Recheck its size and digest at commit.
-  const [ptr, length, error, failed] = wasm.analyzer_export_project(
-    engine.__wbg_ptr,
-  );
+  const serialize = binary ? wasm.analyzer_export_draft : wasm.analyzer_export_project;
+  const [ptr, length, error, failed] = serialize(engine.__wbg_ptr);
   if (failed) {
     const reason = wasm.__wbindgen_externrefs.get(error);
     wasm.__externref_table_dealloc(error);
@@ -110,17 +117,40 @@ async function saveWell(path, presentation) {
   let dest;
   try {
     const bytes = Buffer.from(wasm.memory.buffer, ptr >>> 0, length);
-    if (!bytes.subarray(0, engineHeader.length).equals(engineHeader))
+    const end = binary ? length - 4 : length;
+    const start = binary ? end - bytes.readUInt32LE(end) : 0;
+    if (start < 0 || start % 4 || (binary && !start) ||
+        !bytes.subarray(start, end).subarray(0, engineHeader.length).equals(engineHeader))
       throw Error("Unexpected engine export format");
-    webHeader.copy(bytes);
+    if (staging) {
+      // The caller uploads only the small view header. Leave changed event
+      // columns in the same private staging area as an ordinary autosave.
+      if (start > projectLimit || end - start > 64 * 1024 ** 2)
+        throw Error("Invalid draft size");
+      const data = bytes.subarray(0, start);
+      const sha = createHash("sha256").update(data).digest("hex");
+      if (sha !== previous) await writeFile(path, data, { flag: "wx", mode: 0o600 });
+      return {
+        kind: "saved",
+        body: Buffer.from(JSON.stringify({ source, size: start, sha, text: bytes.toString("utf8", start, end) })),
+      };
+    }
+    webHeader.copy(bytes, start);
     // The augmented archive must still fit the existing restore ceiling.
-    if (header && (bytes[0] !== 0x7b || length - 1 + header.length > projectLimit))
-      throw Error("Invalid project size or format");
+    const extra = header ? header.length - 1 : 0;
+    if (length + extra + (binary ? revisionMarker.length : 0) > projectLimit)
+      throw "Project exceeds the 512 MiB restore limit.";
+    if (binary) bytes.writeUInt32LE(end - start + extra, end);
     dest = createWriteStream(path, { flags: "wx", mode: 0o600 });
+    function* blocks(from, to) {
+      for (let i = from; i < to; i += 1024 * 1024)
+        yield bytes.subarray(i, Math.min(to, i + 1024 * 1024));
+    }
     async function* chunks() {
+      yield* blocks(0, start);
       if (header) yield header;
-      for (let i = header ? 1 : 0; i < length; i += 1024 * 1024)
-        yield bytes.subarray(i, i + 1024 * 1024);
+      yield* blocks(start + (header ? 1 : 0), length);
+      if (binary) yield revisionMarker;
     }
     await pipeline(chunks(), createGzip({ level: 1 }), dest);
   } finally {
@@ -165,24 +195,30 @@ async function restoreWell({ path, sha }) {
       async (chunks) => {
         for await (const chunk of chunks) {
           if (n + chunk.length > length) throw Error("Excess data");
-          decoder.decode(chunk, { stream: true });
           dest.set(chunk, n);
           n += chunk.length;
         }
       },
     );
-    decoder.decode();
     if (n !== length || hash.digest("hex") !== sha)
       throw Error("Incorrect version data");
-    const presentation = takePresentation(dest);
+    const frame = Buffer.from(dest.buffer, dest.byteOffset, dest.length);
+    const binary = frame.subarray(-revisionMarker.length).equals(revisionMarker);
+    const textEnd = binary ? length - revisionMarker.length - 4 : length;
+    const textStart = binary ? textEnd - frame.readUInt32LE(textEnd) : 0;
+    if (textStart < 0 || textStart % 4 || (binary && !textStart)) throw Error("Invalid event frame");
+    const text = frame.subarray(textStart, textEnd);
+    // Validate UTF-8 before passing string bytes to wasm-bindgen. The event
+    // payload preceding a draft is arbitrary binary and must stay untouched.
+    for (let i = 0; i < text.length; i += 256 * 1024)
+      decoder.decode(text.subarray(i, i + 256 * 1024), { stream: true });
+    decoder.decode();
+    const presentation = takePresentation(text);
     // analyzer_import_project takes ownership of its input allocation, just
     // as in flow_core.js. Free only the returned string. A failed import
     // always retires the whole process.
-    const [out, size, , failed] = wasm.analyzer_import_project(
-      engine.__wbg_ptr,
-      ptr,
-      length,
-    );
+    const restore = binary ? wasm.analyzer_import_revision : wasm.analyzer_import_project;
+    const [out, size, , failed] = restore(engine.__wbg_ptr, ptr, length);
     if (failed) throw Error("Invalid project");
     try {
       return {
@@ -379,7 +415,7 @@ async function execute(m) {
     ({ json, presentation } = await restoreWell(m));
     source = m.source;
   } else if (!source) throw Error("Missing source");
-  else if (m.op === "save") return saveWell(m.path, m.presentation);
+  else if (m.op === "save") return saveWell(m.path, m.presentation, m.format, m.previous);
   else if (m.op === "run") {
     const { command: c, payload: p } = m;
     if (c === "export_event_selection") {

@@ -513,16 +513,37 @@ pub(super) fn decode_words(
     column: usize,
     bytes: &[u8],
 ) -> Result<(Vec<f32>, Vec<bool>)> {
-    let count = bytes.len() / 4;
+    let mut values = Vec::with_capacity(bytes.len() / 4);
+    let mut saturation = vec![false; bytes.len() / 4];
+    append_words(layout, column, bytes, &mut values, |i| saturation[i] = true)?;
+    Ok((values, saturation))
+}
+
+/// Append one contiguous range directly to its final event column. Saturation
+/// indices are absolute within that column, including any preceding blocks.
+pub(super) fn append_words(
+    layout: &flow_core::ncf_layout::NcfLayout,
+    column: usize,
+    bytes: &[u8],
+    values: &mut Vec<f32>,
+    mut mark: impl FnMut(usize),
+) -> Result<()> {
     let channel = layout
         .stored_channels
         .get(column)
         .ok_or("Unknown source column")?;
-    let mut values = Vec::with_capacity(count);
-    let mut saturation = Vec::with_capacity(count);
     let marked_height = a10_height(layout, channel)?;
-    for bytes in bytes.chunks_exact(4) {
-        let word: [u8; 4] = bytes.try_into()?;
+    let (words, tail) = bytes.as_chunks::<4>();
+    if !tail.is_empty() {
+        return Err("Truncated NCF event word".into());
+    }
+    // This common path has no saturation bitmap or per-event channel decisions.
+    if layout.float_sample_data && !marked_height {
+        let scale = if channel.is_time { 5. } else { 1. };
+        values.extend(words.iter().map(|&w| f32::from_le_bytes(w) * scale));
+        return Ok(());
+    }
+    for &word in words {
         let mut value = if layout.float_sample_data {
             let x = f32::from_le_bytes(word);
             x * if channel.is_time { 5. } else { 1. }
@@ -530,14 +551,13 @@ pub(super) fn decode_words(
             let x = i64::from(i32::from_le_bytes(word));
             (if channel.is_time { x * 5 } else { x }) as f32
         };
-        let saturated = marked_height && value > 20_000_000.;
-        if saturated {
+        if marked_height && value > 20_000_000. {
             value -= 20_000_000.;
+            mark(values.len());
         }
         values.push(value);
-        saturation.push(saturated);
     }
-    Ok((values, saturation))
+    Ok(())
 }
 fn add_io(report: &mut NcfDerivedRead, io: &ReadReport) {
     report.chunks_read += io.chunks_read;

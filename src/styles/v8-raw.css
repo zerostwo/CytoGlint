@@ -31,9 +31,14 @@
 .ff-studio #experiment-manager .raw-row button:disabled {cursor:default}
 .ff-studio #experiment-manager .raw-row button[data-unavailable=true] {color:var(--ff-muted)}
 .ff-studio #experiment-manager .raw-row b {font-weight:400; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
-.ff-studio #experiment-manager .raw-search button {
+.ff-studio #experiment-manager .raw-pager {
+  display:flex; align-items:center; justify-content:space-between; gap:4px; color:var(--ff-muted);
+  font-variant-numeric:tabular-nums; font-size:11px; padding:4px var(--side-pad) 4px 0;
+}
+.ff-studio #experiment-manager .raw-pager button {display:grid; place-items:center; min-height:23px}
+.ff-studio #experiment-manager :is(.raw-search,.raw-pager) button {
   white-space:nowrap; font:inherit; color:var(--ff-accent); padding:2px 4px;
   border:1px solid var(--ff-hair); background:var(--ff-paper); border-radius:4px; cursor:pointer;
 }
-.ff-studio #experiment-manager .raw-search button:enabled:hover {background:var(--ff-active)}
-.ff-studio #experiment-manager .raw-search button:disabled {color:var(--ff-muted); cursor:default}
+.ff-studio #experiment-manager :is(.raw-search,.raw-pager) button:enabled:hover {background:var(--ff-active)}
+.ff-studio #experiment-manager :is(.raw-search,.raw-pager) button:disabled {color:var(--ff-muted); cursor:default}

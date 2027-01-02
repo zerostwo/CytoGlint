@@ -3,7 +3,7 @@ import os,sys,pathlib,sqlite3,json,hashlib
 from ncf_graph import parse_graph
 from ncf_layout import extract_experiment,extract_layout
 from ncf_gates import extract_gates
-from ncf_matrix import read_matrices
+from ncf_matrix import matrix_context,sample_matrix
 INK = {141:"#ff0000",79:"#008000",37:"#0000ff",39:"#a52a2a",51:"#b8860b",123:"#000080",140:"#800080",117:"#c71585"}
 def check(test):
     if not test: raise ValueError("Inconsistent NCF snapshot")
@@ -11,6 +11,8 @@ def build(path,index,*,ncf_grid=False,stage=lambda _:None):
     stage('digest')
     with path.open('rb') as stream:
         check(hashlib.file_digest(stream,'sha256').hexdigest()==index['sha'])
+    return build_verified(path,index,ncf_grid=ncf_grid,stage=stage)
+def build_verified(path,index,*,ncf_grid,stage):
     stage('experiment')
     db=sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)
     db.execute('pragma query_only=ON')
@@ -18,7 +20,16 @@ def build(path,index,*,ncf_grid=False,stage=lambda _:None):
     exp=extract_experiment(db)
     index['experiment']=exp
     stage('matrix')
-    matrices=read_matrices(path)
+    legacy=matrix_context(db)
+    # Retain the full inventory uniqueness check even for an offline subset.
+    # Never keep a plate of parsed sample graphs in memory.
+    sources={}
+    for sd,sc in db.execute("""
+        SELECT d.SD_ID,d.SC_ID FROM SampleData d
+        LEFT JOIN SampleConfig c ON c.SC_ID=d.SC_ID LIMIT 10001
+    """):
+        check(type(sd) is int and sd not in sources and len(sources)<10000)
+        sources[sd]=sc
     wells=set()
     for t in index['samples']:
         sd=int(t['id'])
@@ -27,7 +38,8 @@ def build(path,index,*,ncf_grid=False,stage=lambda _:None):
         parsed=parse_graph(blob)
         l=extract_layout(db,sd,parsed)
         stage('matrix')
-        matrix=matrices[sd]
+        check(str(sources[sd])==t['sc'])
+        matrix=sample_matrix(sources[sd],blob,legacy,parsed)
         check(matrix['status']=='ready' and matrix['channels']==t['channels'] and matrix['labels']==t['labels'])
         stage('layout')
         check(l['sdId']==sd and str(l['scId'])==t['sc'] and l['events']==t['events'])

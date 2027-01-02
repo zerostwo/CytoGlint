@@ -198,7 +198,12 @@ class AuditTests(unittest.TestCase):
             "UPDATE TrailAction SET Comments=X'AA'",
             "UPDATE TrailAction SET Action=' '",
             "UPDATE TrailValue SET SampleIDs='1,,4'",
-            "ALTER TABLE TrailValue ADD COLUMN rowid INTEGER",
+            # New SQLite versions reject ADD COLUMN for a rowid alias.
+            # Build the same shadowed schema at table creation instead.
+            """ALTER TABLE TrailValue RENAME TO OriginalValues;
+               CREATE TABLE TrailValue (TrailID INTEGER, ActionID TINYINT, SampleIDs TEXT, rowid INTEGER);
+               INSERT INTO TrailValue SELECT *, NULL FROM OriginalValues;
+               DROP TABLE OriginalValues""",
             "ALTER TABLE TrailValue RENAME TO Fake; CREATE VIEW TrailValue AS SELECT * FROM Fake",
             "ALTER TABLE TrailAction DROP COLUMN Comments",
         ]:

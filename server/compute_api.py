@@ -13,8 +13,10 @@ import threading
 from pathlib import Path
 
 import ncf_hosted
+import spaces
 from compute_sessions import ComputeError, Pool
-from flask import Response, abort, jsonify, request
+from flask import Response, abort, g, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 ENGINE = Path(__file__).resolve().parent / "gate-engine"
 DIGESTS = json.loads((ENGINE / "checksums.json").read_text())
@@ -276,21 +278,30 @@ def configure(
                 }
             )
 
-    def save(owner, sid, seq, payload, download):
+    def save(owner, sid, seq, payload, command):
+        download = command in ("export_project", "export_draft")
+        staging = command == "stage_draft"
         name = payload.get("name")
-        if not download and (
+        if command == "save_well" and (
             not isinstance(name, str) or not 0 < len(name.strip()) <= 160
         ):
             abort(400)
-        settings = _presentation(payload)
+        if staging:
+            settings = {"previous": field(payload, "previous", r"[a-f0-9]{64}")} if "previous" in payload else {}
+            if not isinstance(payload.get("binding"), dict):
+                abort(400)
+        else:
+            settings = _presentation(payload)
         if shutil.disk_usage(str(projects)).free < 5 * 1024**3:
             raise ComputeError(507, "Insufficient space on the server.")
         key = secrets.token_hex(16)
         target = projects / (key + ".part")
+        keep = acknowledged = False
         try:
             r = pool.call(
-                owner, sid, seq, {"op": "save", "path": str(target), **settings}
+                owner, sid, seq, {"op": "save", "path": str(target), "format": command, **settings}
             )
+            acknowledged = True
             if r.kind == "error":
                 return response(r)
             if r.kind != "saved":
@@ -300,6 +311,18 @@ def configure(
                 abort(413)
             if not active(owner):
                 abort(401)
+            if staging:
+                if receipt["source"] != payload["binding"]:
+                    abort(409)
+                spaces.check_quota(g.home, 0)
+                # The client still commits through /api/progress. Existing
+                # source, quota, digest and concurrent-writer checks apply.
+                if receipt["sha"] != settings.get("previous"):
+                    if not target.is_file() or target.stat().st_size != receipt["size"]:
+                        abort(409)
+                    receipt["id"] = key
+                    keep = True
+                return jsonify(receipt)
             if download:
                 # Unlink immediately in finally, keeping only the open FD.
                 packed = request.accept_encodings["gzip"] > 0
@@ -309,7 +332,8 @@ def configure(
                     with fp:
                         yield from iter(lambda: fp.read(256 * 1024), b"")
 
-                res = Response(chunks(), mimetype="application/json")
+                mime = "application/octet-stream" if command == "export_draft" else "application/json"
+                res = Response(chunks(), mimetype=mime)
                 res.call_on_close(fp.close)
                 if packed:
                     res.headers["Content-Encoding"] = "gzip"
@@ -326,8 +350,15 @@ def configure(
                 },
                 server_well=True,
             )
+        except HTTPException as exc:
+            # A quota or source conflict at commit must not desynchronize
+            # the active analysis. Preflight failures consume no sequence.
+            if not acknowledged:
+                raise
+            return app.make_response(app.handle_http_exception(exc))
         finally:
-            target.unlink(missing_ok=True)
+            if not keep:
+                target.unlink(missing_ok=True)
 
     @app.post("/api/compute/run")
     def run():
@@ -351,8 +382,8 @@ def configure(
             "demo",
         ):
             abort(400)
-        if cmd in ("save_well", "export_project"):
-            res = save(owner, sid, seq, payload, cmd == "export_project")
+        if cmd in ("save_well", "export_project", "export_draft", "stage_draft"):
+            res = save(owner, sid, seq, payload, cmd)
         else:
             r = pool.call(
                 owner, sid, seq, {"op": "run", "command": cmd, "payload": payload}

@@ -47,6 +47,19 @@ test("Filtered results preserve folder state, acquisition aliases and numeric or
   assert.deepEqual(targetFor(item,[source]),{file:ncf,tube:ncf.samples[2]});
   assert.deepEqual(targetFor(rows.at(-2)!,[source]),{file:ncf,tube:ncf.samples[1]});
 });
+test("Searching a large NCF narrows the file action as well as its children",()=>{
+  const samples=Array.from({length:10000},(_,i)=>({id:String(i+1),name:"Record "+(i+1),events:64}));
+  const file={...ncf,path:"Many.ncf",samples};
+  const {root}=directory({...lib,files:[file],saved:[]},[source],undefined,false);
+  const open=new Set(["f:"+id]);
+  const rows=rowsFor(root,open,"SD 9999");
+  assert.deepEqual(rows.map(row=>row.label),["Many.ncf","SD 9999 · Record 9999"]);
+  for(const row of rows) assert.deepEqual(targetFor(row,[source]),{file,tube:samples[9998]});
+  assert.equal(rowsFor(root,open,"alias")[1].tube,samples[1]);
+  assert.equal(rowsFor(root,open,"many.ncf").length,10001);
+  assert.equal(rowsFor(root,new Set(),"record 9999").length,1);
+  assert.equal(rowsFor(root,open,"SD 10001").length,0);
+});
 test("Only a verified saved NCF well routes to the computation entry",()=>{
   const url = (l: Library) => targetUrl({revision:version},l);
   assert.equal(url(lib),"/?ncf="+id+"&sd=6&sha="+sha+"&revision="+version.id);

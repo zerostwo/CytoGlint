@@ -707,7 +707,8 @@ test('raw SDs decorate the single workspace tree without duplicating imported or
    {id:'4',name:'T',events:0},{id:'7',name:'T',events:0},{id:'9',name:'T',events:0,error:'Corrupt'},
  ]};
  const inventory=rawInventory(file,new Map([['id/4','control']]),[{id:'id',sha:'version',sample:'4'}],workspace);
- const raw={inventory,disabled:false,loadRemaining(){},open(){}};
+ const raw={inventory,disabled:false,loadRemaining(){},open(){},
+   capacity:{fits:()=>true,batch:[file.samples[1]],remaining:1}};
  const html=renderToStaticMarkup(createElement(Tree,{...common,studio:true,raw,onImport(){}}));
  assert.doesNotMatch(html,/raw-tabs|raw-columns|>All |>Loaded |<span>Events<\/span>/);
  assert.match(html,/class="experiment-root [^"]*" aria-expanded="true"/);
@@ -732,4 +733,22 @@ test('raw SDs decorate the single workspace tree without duplicating imported or
  assert.deepEqual([...byFcs.branches],['Direct']);
  assert.deepEqual([...byFcs.samples.keys()],['raw']);
  assert.equal(acquisitionTree(inventory,workspace,'sd 7').pending[0].tube.id,'7');
+});
+
+test('many pending acquisitions render a bounded page, with the full list still searchable',async()=>{
+ const {rawInventory,acquisitionTree}=await server.ssrLoadModule('/src/raw-inventory.ts');
+ const {rawCapacity}=await server.ssrLoadModule('/src/ncf-opening.ts');
+ const file={id:'id',digest:'version',path:'test.ncf',samples:Array.from({length:10000},(_,i)=>({
+   id:String(i+1),name:'T',events:32,channels:['X','Y'],
+ }))};
+ const inventory=rawInventory(file,new Map(),[],workspace);
+ const capacity=rawCapacity(inventory,8);
+ assert.equal(capacity.batch.length,32);
+ assert.equal(capacity.remaining,10000);
+ const raw={inventory,capacity,disabled:false,loadRemaining(){},open(){}};
+ const html=renderToStaticMarkup(createElement(Tree,{...common,studio:true,raw,onImport(){}}));
+ assert.equal(html.match(/class="raw-row"/g)?.length,128);
+ assert.match(html,/1–128 \/ 10000/);
+ assert.match(html,/Next acquisitions/);
+ assert.equal(acquisitionTree(inventory,workspace,'sd 9999').pending[0].tube.id,'9999');
 });

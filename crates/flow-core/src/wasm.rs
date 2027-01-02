@@ -176,6 +176,14 @@ impl Analyzer {
         self.previous = PreviousView::capture(&self.session, &view, None);
         self.encode_view(view)
     }
+    pub fn append_raw_ncf(&mut self, name: &str, bytes: &[u8], record: &str) -> Result<String, JsValue> {
+        if !self.pending.is_empty() || !self.ncf_samples.is_empty() {
+            return Err(js_error("Finish the pending import first".into()));
+        }
+        let view = self.session.append_raw_ncf(name, bytes, record).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        self.encode_view(view)
+    }
     pub fn stage_ncf(&mut self, name: &str, bytes: &[u8], record: &str) -> Result<(), JsValue> {
         if !self.session.samples.is_empty() || !self.pending.is_empty() {
             return Err(js_error("Use a fresh NCF experiment session".into()));
@@ -224,9 +232,28 @@ impl Analyzer {
             .export_raw_events(format, gated)
             .map_err(js_error)
     }
-    #[cfg(not(feature = "server-channels"))]
+    // Keep small revisions in the existing JSON format. Restoring millions
+    // of JSON integers through serde_json::Value is much more expensive than
+    // reading the exact same IEEE-754 words from the autosave event block.
+    pub fn large_ncf_revision(&self) -> bool {
+        self.session.samples.iter().any(|s| s.original.metadata.contains_key("FLOWFORGE_NCF_SD"))
+            && self.session.samples.iter()
+                .flat_map(|s| &s.original.columns)
+                .map(Vec::len)
+                .sum::<usize>() >= 16 * 1024 * 1024
+    }
     pub fn export_draft(&mut self) -> Result<Vec<u8>, JsValue> {
         crate::draft::export(|| self.session.export_review_project()).map_err(js_error)
+    }
+    #[cfg(feature = "server-channels")]
+    pub fn import_revision(&mut self, frame: Vec<u8>) -> Result<String, JsValue> {
+        let (text, data) = crate::draft::unpack(frame).map_err(js_error)?;
+        self.previous = None;
+        let view = crate::draft::import(data, ||
+            self.session.import_with_source(&text, self.limits.take())
+        ).map_err(js_error)?;
+        self.previous = PreviousView::capture(&self.session, &view, None);
+        self.encode_view(view)
     }
     #[cfg(not(feature = "server-channels"))]
     pub fn import_draft(&mut self, text: &str, data: Vec<u8>) -> Result<String, JsValue> {

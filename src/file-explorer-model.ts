@@ -1,4 +1,5 @@
 import type {Entry, Library, Revision, Source, Tube} from "./library";
+import {acquisitionPageSize} from "./acquisition-selection.ts";
 
 const sourceId = /^[a-f0-9]{64}$/;
 const versionId = /^[a-f0-9]{32}$/;
@@ -12,13 +13,13 @@ export type Folder = {
 };
 type FileItem = {
   kind: "file"; key: string; label: string; file: Entry;
-  tubes: {tube: Tube; label: string}[];
+  tubes: {tube: Tube; label: string; search: string}[];
 };
 export type Item = (FileItem | {kind: "revision"; key: string; label: string; revision: Revision}) &
   {parent: Folder; search: string; current: boolean};
 export type Row = {
   key: string; depth: number; node: Item | Folder; tube?: Tube;
-  label: string; expanded?: boolean;
+  label: string; expanded?: boolean; matches?: Tube[];
 };
 
 export function usable(file: Entry, tube: Tube) {
@@ -58,13 +59,18 @@ export function directory(lib: Library, origins: Source[], revisionId: string | 
     const segments = file.path.split("/").filter(Boolean);
     const name = segments.pop() || file.path;
     for(const segment of segments) folder = add(folder.key+"/"+segment, segment, folder);
+    const terms = (tube: Tube) => {
+      const edit = metadata?.get(tube.id);
+      return ["SD "+tube.id, tube.name, edit?.displayName, ...(tube.channels??[]),
+        ...(tube.labels??[]), ...Object.values(edit?.data??{})].join(" ").toLowerCase();
+    };
     const tubes = isNcf(file) && file.cached ? file.samples.map(tube => ({
       tube, label: ["SD "+tube.id, metadata?.get(tube.id)?.displayName || tube.name].filter(Boolean).join(" · "),
+      search: terms(tube),
     })) : [];
-    const search = [file.path,
-      ...file.samples.flatMap(t=>[t.name, t.id, ...(t.channels??[]), ...(t.labels??[])]),
-      ...Array.from(metadata?.values()??[]).flatMap(m=>[m.displayName, ...Object.values(m.data)])
-    ].join(" ").toLowerCase();
+    const fileEdit = metadata?.get("file");
+    const search = [file.path, fileEdit?.displayName, ...Object.values(fileEdit?.data??{}),
+      tubes.length ? "" : file.samples.map(terms).join(" ")].join(" ").toLowerCase();
     insert({kind:"file", key:"f:"+file.id, file, label:name, parent:folder, tubes, search,
       current: origins.some(o => o.id === file.id && !!o.sha && o.sha === file.digest)});
   }
@@ -101,10 +107,20 @@ export function rowsFor(folder: Folder, expanded: Set<string>, query: string): R
       if(q && length === rows.length) rows.pop();
     }
     for(const node of parent.items) {
-      if(q && !node.search.includes(q)) continue;
+      let matches: Tube[] | undefined;
+      let tubes = node.kind==="file" ? node.tubes : [];
+      if(q && !node.search.includes(q)) {
+        // Keep nearby records in short lists. In a paged file, narrow the
+        // children and the parent action to the actual search results.
+        if(tubes.length > acquisitionPageSize || q.startsWith("sd ")) {
+          tubes = tubes.filter(t=>t.search.includes(q));
+          if(!tubes.length) continue;
+          matches = tubes.map(t=>t.tube);
+        } else if(!tubes.some(t=>t.search.includes(q))) continue;
+      }
       const open = node.kind==="file" && node.tubes.length ? expanded.has(node.key) : undefined;
-      rows.push({node, depth, label:node.label, key:node.key, expanded:open});
-      if(node.kind==="file" && open) for(const {tube,label} of node.tubes)
+      rows.push({node, depth, label:node.label, key:node.key, expanded:open, matches});
+      if(open) for(const {tube,label} of tubes)
         rows.push({node, depth:depth+1, label, tube, key:node.key+":"+tube.id});
     }
   }
@@ -122,8 +138,9 @@ export function targetFor(row: Row, origins: Source[]): Target | undefined {
   }
   const file = node.file;
   const current = origins.find(o=>o.id===file.id && o.sha===file.digest);
-  const tube = row.tube ?? file.samples.find(t=>t.id===current?.sample && usable(file,t)) ??
-    file.samples.find(t=>usable(file,t));
+  const choices = row.matches ?? file.samples;
+  const tube = row.tube ?? choices.find(t=>t.id===current?.sample && usable(file,t)) ??
+    choices.find(t=>usable(file,t));
   if(tube && usable(file,tube)) return {file,tube};
 }
 

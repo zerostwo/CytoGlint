@@ -2,7 +2,7 @@
 //! Never accumulate events from two samples in the same process.
 use super::{blocks, readonly, real_table, Result, MAX_ACQUISITIONS, MAX_GRAPH};
 use flow_core::{
-    fcs::write_fcs,
+    fcs::FcsStream,
     model::{Channel, Dataset, MAX_CHANNELS, MAX_VALUES},
     ncf_acquisition_calibration::{self, NcfAcquisitionCalibration},
     ncf_layout::{self, NcfLayout, NcfParameter},
@@ -110,7 +110,8 @@ fn layout(
     Ok((layout, gains))
 }
 
-fn inventory(db: &Connection, selected: Option<i64>) -> Result<Vec<Value>> {
+fn inventory(db: &Connection, selected: Option<i64>) -> Result<(Vec<Value>, Option<NcfLayout>)> {
+    let mut selected_layout = None;
     let time = if db.query_row(
         "SELECT EXISTS(SELECT 1 FROM pragma_table_info('SampleData') WHERE name='AcquisitionTime')",
         [],
@@ -156,6 +157,8 @@ fn inventory(db: &Connection, selected: Option<i64>) -> Result<Vec<Value>> {
                     item["error"] = json!("Only unmixed data available");
                 } else if n == 0 || n > MAX_VALUES / l.stored_names.len() {
                     item["error"] = json!("Empty or too large for browser analysis");
+                } else if selected.is_some() {
+                    selected_layout = Some(l);
                 }
             }
             Err(e) => item["error"] = json!(e.to_string()),
@@ -165,7 +168,7 @@ fn inventory(db: &Connection, selected: Option<i64>) -> Result<Vec<Value>> {
     if out.is_empty() {
         return Err("No NCF acquisition found".into());
     }
-    Ok(out)
+    Ok((out, selected_layout))
 }
 
 pub fn list(path: &Path, fcs: bool) -> Result<Value> {
@@ -180,7 +183,7 @@ pub fn list(path: &Path, fcs: bool) -> Result<Value> {
         );
     }
     let db = open(path)?;
-    Ok(Value::Array(inventory(&db, None)?))
+    Ok(Value::Array(inventory(&db, None)?.0))
 }
 
 pub fn sample(path: &Path, sd: i64, output: impl Write) -> Result<()> {
@@ -199,14 +202,14 @@ fn declared_range(channel: &NcfParameter) -> Option<f64> {
 
 fn write_sample(path: &Path, sd: i64, mut output: impl Write, review: bool) -> Result<()> {
     let db = open(path)?;
-    let rows = inventory(&db, Some(sd))?;
+    let (rows, selected_layout) = inventory(&db, Some(sd))?;
     let entry = &rows[0];
     if let Some(e) = entry["error"].as_str() {
         return Err(e.to_owned().into());
     }
     let sc = entry["sc"].as_str().ok_or("SC_ID")?.parse::<i64>()?;
     let n = entry["events"].as_u64().ok_or("Events")? as usize;
-    let (l, _) = layout(&db, sc, false)?;
+    let l = selected_layout.ok_or("Missing acquisition layout")?;
     let chunks = blocks(&db, "SampleDataData", sd, l.stored_names.len())?;
     if chunks.iter().map(|c| c.events).sum::<u64>() != n as u64
         || chunks.windows(2).any(|w| w[0].order >= w[1].order)
@@ -232,18 +235,11 @@ fn write_sample(path: &Path, sd: i64, mut output: impl Write, review: bool) -> R
             while offset < count * 4 {
                 let len = buffer.len().min(count * 4 - offset);
                 blob.read_at_exact(&mut buffer[..len], i * count * 4 + offset)?;
-                let (values, mask) = crate::ncf_derived::decode_words(&l, i, &buffer[..len])?;
-                if let Some(bits) = &mut markers[i] {
-                    // The next block can start mid-byte. The already decoded
-                    // length includes both prior blocks and buffer slices.
-                    for (offset, marked) in mask.into_iter().enumerate() {
-                        if marked {
-                            let event = col.len() + offset;
-                            bits[event / 8] |= 1 << (event % 8);
-                        }
+                crate::ncf_derived::append_words(&l, i, &buffer[..len], col, |event| {
+                    if let Some(bits) = &mut markers[i] {
+                        bits[event / 8] |= 1 << (event % 8);
                     }
-                }
-                col.extend(values);
+                })?;
                 offset += len;
             }
         }
@@ -266,21 +262,20 @@ fn write_sample(path: &Path, sd: i64, mut output: impl Write, review: bool) -> R
     let dataset=Dataset{name:entry["name"].as_str().unwrap_or_default().into(),channels,columns,unavailable_channels:Default::default(),
         metadata:[("FLOWFORGE_NCF_SD".into(),sd.to_string()),("FLOWFORGE_NCF_SC".into(),sc.to_string()),
         ("FLOWFORGE_INPUT".into(),"NCF decoded F32 normal events; saved compensation, gates and filtered stream not adopted".into())].into()};
-    dataset.validate()?;
-    let bytes = write_fcs(&dataset, None)?;
+    let stream = FcsStream::new(&dataset)?;
     if !review {
-        return Ok(output.write_all(&bytes)?);
+        return Ok(stream.write_to(output)?);
     }
 
     // FFNCF68! | length | FCS | events | channels | per-column records.
     // Lengths are u32 LE. Bit 0 identifies a source range (not our fallback).
     // Bit 1 precedes an LSB-first saturation bitmap over normal events.
-    let length = u32::try_from(bytes.len())?;
+    let length = u32::try_from(stream.encoded_len())?;
     let events = u32::try_from(n)?;
     let channels = u32::try_from(markers.len())?;
     output.write_all(b"FFNCF68!")?;
     output.write_all(&length.to_le_bytes())?;
-    output.write_all(&bytes)?;
+    stream.write_to(&mut output)?;
     output.write_all(&events.to_le_bytes())?;
     output.write_all(&channels.to_le_bytes())?;
     for (channel, bits) in l.stored_channels.iter().zip(markers) {

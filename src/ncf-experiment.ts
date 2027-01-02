@@ -1,5 +1,6 @@
 import type {Acquisition, Snapshot} from "./ncf-data";
 import type {Edit, Entry, Tube} from "./library";
+import type {Workspace} from "./types";
 import {rawInventory, remainingRecords} from "./raw-inventory.ts";
 
 export type SpecimenRecord = Pick<Tube,"id"|"sc"> & {groupId?:string;group?:string};
@@ -11,6 +12,7 @@ export type NcfExperiment = {
   specimens?: SpecimenRecord[];
   review?: Snapshot;
   server?: boolean;
+  selectedOnly?: boolean;
 };
 
 // A display label is not a specimen ID. Preserve distinct groups even if the
@@ -51,7 +53,29 @@ export function experimentPlan(source:NcfExperiment, zh:boolean) {
     }
     return {row,analysis,name};
   });
+  if (source.selectedOnly && !review) {
+    const selected=records[start];
+    return {start:0,records:[selected],paths:[[selected.name]],groups:new Map(records.map(r=>[r.row.id,r.name]))};
+  }
   return {start,records,paths:records.map(r=>[r.name])};
 }
 
 export type NcfRecord = {row:Tube;analysis?:Acquisition};
+export type RawDestination = {group:string;specimen_id?:string};
+
+// Group labels from the full plan are unique, even for duplicate instrument
+// names. Bind each to its actual specimen ID after the engine accepts a row.
+// Recovered projects without this mapping start a separate unassigned group.
+export function rawDestinations(groups?:ReadonlyMap<string,string>) {
+  const assigned=new Map<string,string>();
+  return {
+    target(sd:string,zh:boolean):RawDestination {
+      const group=groups?.get(sd);
+      return {group:group ?? (zh?"未分组":"Ungrouped"),specimen_id:assigned.get(group ?? "")};
+    },
+    bind(sd:string,id:string,view:Pick<Workspace,"experiment_hierarchy">) {
+      const node=view.experiment_hierarchy?.nodes.find(n=>n.kind==="specimen" && n.sample_ids.includes(id));
+      if(node)assigned.set(groups?.get(sd) ?? "",node.id);
+    },
+  };
+}

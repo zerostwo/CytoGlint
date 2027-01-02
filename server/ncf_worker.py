@@ -13,7 +13,7 @@ import sys
 # Failure diagnostics are always a bounded stage code. A rejected analysis
 # may still have a separate, verified acquisition-to-specimen mapping.
 stage = "worker"
-RAW_STAGES = {"acquisitions", "experiment", "layout", "matrix", "gates", "version", "composite", "plate"}
+RAW_STAGES = {"acquisitions", "experiment", "layout", "matrix", "gates", "quadrants", "version", "composite", "plate"}
 INVALID = (ValueError, KeyError, IndexError, TypeError, sqlite3.Error)
 
 
@@ -71,7 +71,7 @@ def validate_index(path, index):
         raise ValueError("No saved experiment graph")
 
 
-def raw_specimens(path, index):
+def raw_specimens(path, index, *, verified=False):
     from ncf_layout import extract_experiment
 
     tubes = index["samples"]
@@ -86,9 +86,10 @@ def raw_specimens(path, index):
         # Unsupported acquisition types and missing graphs can fail earlier.
         experiment = index.get("experiment")
         if experiment is None:
-            with path.open("rb") as stream:
-                if hashlib.file_digest(stream, "sha256").hexdigest() != index["sha"]:
-                    return []
+            if not verified:
+                with path.open("rb") as stream:
+                    if hashlib.file_digest(stream, "sha256").hexdigest() != index["sha"]:
+                        return []
             if has_graph and stage == "acquisitions":
                 try:
                     experiment = extract_experiment(db)
@@ -108,12 +109,17 @@ def raw_specimens(path, index):
     return sorted(result, key=lambda row: int(row["id"]))
 
 
-def project(path, index):
-    from ncf_review import build
+def project(path, index, *, verified=False):
+    from ncf_gates import UnsupportedQuadrant
+    from ncf_review import build, build_verified
 
     validate_index(path, index)
-    # The shared builder checks the complete file SHA-256 before reading graphs.
-    result = build(path, index, ncf_grid=True, stage=mark)
+    builder = build_verified if verified else build
+    try:
+        result = builder(path, index, ncf_grid=True, stage=mark)
+    except UnsupportedQuadrant:
+        mark("quadrants")
+        raise
     mark("plate")
     plate = result["experiment"]["plate"]
     if (plate["rows"], plate["columns"]) != (8, 12):
@@ -147,13 +153,20 @@ if __name__ == "__main__":
     resource.setrlimit(resource.RLIMIT_CPU, (60, 65))
     sys.path.insert(0, str(Path(__file__).resolve().with_name("ncf")))
     path = Path(sys.argv[1])
+    verified = False
     try:
         index = json.load(sys.stdin)
-        project(path, index)
+        # Internal message from ncf_hosted, which checks the exact file
+        # identity again before returning any result to the caller.
+        prior = index.pop("verifiedStat", None)
+        if prior is not None:
+            st = path.lstat()
+            verified = prior == [st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns]
+        project(path, index, verified=verified)
     except INVALID:
         if stage in RAW_STAGES:
             try:
-                rows = raw_specimens(path, index)
+                rows = raw_specimens(path, index, verified=verified)
                 if rows:
                     data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()
                     if len(data) <= 8 * 1024**2:

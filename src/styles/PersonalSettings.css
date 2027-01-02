@@ -1,0 +1,89 @@
+/* The account panel inherits the workbench palette even when opened from Files. */
+.ff-library .library-sidebar .ff-owner button.owner-profile {
+  flex:1; display:flex; justify-content:flex-start; gap:9px; align-items:center;
+  padding:3px 4px; margin:-3px 0 -3px -4px; min-width:0; height:auto; color:var(--ff-ink);
+  border-radius:5px; text-align:left;
+}
+.ff-library [data-collapsed=true] .library-sidebar .ff-owner button.owner-profile {
+  flex:none; padding:2px; margin:0; justify-content:center;
+}
+.ff-library .library-sidebar .ff-owner .owner-profile:hover { background:var(--ff-active) }
+dialog.ff-preferences[data-preferences=account][open] > .settings-tabs + .personal-settings {
+  display:flex; flex-direction:column; gap:16px; padding-block:18px;
+  font:13px/1.45 var(--ff-font, Arial, sans-serif);
+  white-space:normal; text-align:left;
+  & :is(h2,h3,p,dl,dt,dd) { margin:0; padding:0; border:none }
+  & h3 { display:flex; align-items:center; gap:7px; font-size:14px; font-weight:600; color:var(--ink); line-height:1.4 }
+  & h3 svg { color:var(--sea) }
+  & p { color:var(--muted); font-size:12px; line-height:1.45 }
+  & [role=alert], & p.near-limit { color:light-dark(#99460b,#ffc27c) }
+  & :is(input,select,button) {
+    border:1px solid var(--rule); background:var(--panel); color:var(--ink); font:inherit;
+    min-width:0; min-height:31px; height:auto; padding:5px 9px; border-radius:5px;
+  }
+  & button { display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:12px; flex:none; cursor:pointer }
+  & button:hover:enabled { color:var(--sea); background:var(--selection); border-color:var(--sea) }
+  & button svg { color:currentColor }
+  & .personal-refresh { width:31px; padding:4px; color:var(--muted) }
+  & button[type=submit] { background:var(--ff-fill); color:white; border-color:var(--ff-fill); font-weight:600 }
+  & button[type=submit]:enabled:hover { background:#064f9d; color:white }
+  & > :is(div,p) { flex:none; min-width:0 }
+  & .personal-identity { display:flex; align-items:center; gap:9px }
+  & .personal-avatar {
+    display:grid; place-items:center; width:48px; height:48px; border-radius:50%;
+    color:var(--sea); background:var(--selection); font-size:21px; font-weight:600;
+    margin-right:5px; flex:none;
+  }
+  & .personal-name { flex:1; min-width:0 }
+  & .personal-name div { display:flex; align-items:center; gap:9px }
+  & .personal-name div bdi { font-size:18px; letter-spacing:-.3px; font-weight:600; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  & .personal-name div span { font-size:11px; color:var(--sea); background:var(--selection); padding:2px 8px; border-radius:20px; flex:none }
+  & .personal-name p { margin-top:3px; overflow-wrap:anywhere }
+  & dl { display:grid; gap:14px; grid-template-columns:1fr 1fr 1fr; margin-top:12px }
+  & dt { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; font-weight:400 }
+  & dd { margin-top:3px; color:var(--ink); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums }
+  & dt i { width:8px; height:8px; flex:none; border-radius:2px }
+  & .personal-capacity { padding:15px 17px; border:1px solid var(--settings-line); border-radius:9px; background:var(--surface) }
+  & .personal-title { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }
+  & .personal-title span { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums }
+  & .personal-title b { font-size:13px; color:var(--ink); font-weight:600 }
+  & .personal-bar { display:flex; margin:13px 0 0; border-radius:4px; height:8px; overflow:hidden; background:var(--settings-line) }
+  & [data-part=inputs] { background:var(--sea) }
+  & [data-part=projects] { background:light-dark(#108a80,#4fc4b1) }
+  & [data-part=pending] { background:light-dark(#cd7821,#f5ac59) }
+  & .personal-capacity p { margin-top:13px; padding-top:10px; border-top:1px solid var(--settings-line) }
+  & .personal-summary { padding:2px 0 0 }
+  & .personal-summary dl { grid-template-columns:1.35fr 1fr 1fr }
+  & .personal-preferences { border-top:1px solid var(--settings-line); padding-top:15px }
+  & .personal-preferences h3 { margin-bottom:8px }
+  & .personal-preferences label { display:grid; grid-template-columns:1fr minmax(155px,40%); align-items:center; gap:10px; min-height:41px; color:var(--ink) }
+  & .personal-preferences label > select { width:100%; max-width:none }
+  & .personal-preferences p { margin-top:4px }
+  & .personal-editor {
+    position:fixed; inset:0; margin:auto; padding:0; width:min(410px,94vw); max-width:94vw;
+    height:fit-content; max-height:90dvh; border:1px solid var(--rule); border-radius:10px;
+    color:var(--ink); background:var(--panel); box-shadow:var(--ff-popup-shadow);
+    font:13px/1.45 var(--ff-font,Arial,sans-serif); overflow:auto;
+  }
+  & .personal-editor::backdrop { background:#0a1b3559 }
+  & .personal-editor form { display:grid; gap:14px; padding:22px }
+  & .personal-editor h2 { font-size:17px; font-weight:600; line-height:1.3 }
+  & .personal-editor label { display:grid; gap:5px; font-size:13px; font-weight:500; color:var(--ink) }
+  & .personal-editor input { width:100%; height:34px; font-weight:400 }
+  & .personal-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin-top:6px }
+  & .personal-actions button { padding-inline:15px }
+}
+@media (max-width:520px) {
+  dialog.ff-preferences[data-preferences=account][open] > .settings-tabs + .personal-settings {
+    & .personal-identity { flex-wrap:wrap; gap:8px }
+    & .personal-name { min-width:calc(100% - 70px) }
+    & .personal-avatar { width:40px; height:40px }
+    & .personal-identity button:first-of-type { margin-left:53px }
+    & .personal-capacity { padding:12px }
+    & dl, & .personal-summary dl { display:grid; grid-template-columns:1fr; gap:7px }
+    & dl>div { display:flex; justify-content:space-between; gap:12px; align-items:baseline }
+    & dd { margin-top:0; font-size:12px; text-align:right }
+    & .personal-preferences label { grid-template-columns:1fr; gap:5px; margin-top:10px }
+    & .personal-preferences p { margin-top:10px }
+  }
+}

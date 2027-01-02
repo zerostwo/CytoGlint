@@ -12,7 +12,7 @@ import type { Acquisition, Snapshot } from "./ncf-data";
 import type { Sample } from "./types";
 import NcfMatrix from "./NcfMatrix";
 import { groupTargets } from "./group-gates";
-import { cachedWells,wellGateCount,hasGroupGates } from "./bridge";
+import { cachedWells,wellGateCount,hasGroupGates,usingServerWell } from "./bridge";
 import type { SourceSampleMenu } from "./TreeCommands";
 import { sampleRowActions } from "./SampleNames";
 import "./styles/NcfReview.css";
@@ -27,8 +27,9 @@ export function installSnapshot(value: Snapshot) {
 }
 if (ncf) installSnapshot(ncf);
 export const sourceInk = (id: string) => keys.get(id);
+const numberFormat = new Intl.NumberFormat("en-US");
 const fmt = (num: number | null | undefined) =>
-  num?.toLocaleString("en-US") ?? "—";
+  num == null ? "—" : numberFormat.format(num);
 export function compareGates(tube: Acquisition, s: Sample) {
   return tube.gates.map((g) => {
     const current = s.gates.find(
@@ -83,7 +84,7 @@ export function NcfNavigator({
   const plateId = tube.spec?.plate ?? "";
   const onPlate = studio ? wells.filter(w => (w.spec?.plate ?? "") === plateId) : wells;
   const status = ncf!.library && [
-    ncf!.library.compute ? (zh ? "服务器计算" : "Server analysis") : (zh ? "浏览器计算" : "Browser analysis"),
+    usingServerWell() ? (zh ? "服务器计算" : "Server analysis") : (zh ? "浏览器计算" : "Browser analysis"),
     zh ? "原文件只读，保存仅含当前孔" : "Read-only NCF · Save applies to this well",
   ].join(" · ");
   const hot = cachedWells();
@@ -106,6 +107,7 @@ export function NcfNavigator({
     setExpandedTube(undefined);
     setFileOpen(true);
     setFolded(old => {
+      if (!old.has(tube.group)) return old;
       const next = new Set(old);
       next.delete(tube.group);
       return next;
@@ -191,10 +193,16 @@ export function NcfNavigator({
       <button className="experiment-root" title={status || ncf!.name} aria-expanded={fileOpen||!!needle}
         onClick={()=>{if(needle)setQuery("");setFileOpen(!(fileOpen||needle));}}>
         <TreeFold open={fileOpen||!!needle}/><FileChartColumn size={14}/><span>{ncf!.name}</span>
-        {status && <small aria-label={status}>{zh ? "只读" : "Read only"}</small>}
+        {status && <small aria-label={status}>{ncf!.library?.onDemand ? (zh ? "按孔加载" : "On demand") : (zh ? "只读" : "Read only")}</small>}
       </button>
       </div>
       <div className="tree-children file-children" hidden={!fileOpen&&!needle}>
+      {ncf!.library?.onDemand && <div className="ncf-scope">
+        <span>{zh ? "逐孔载入，保存当前孔。" : "Load and save one well at a time."}</span>
+        {ncf!.library.canCombine && <a target="_blank" rel="noopener"
+          href={"/?"+new URLSearchParams({ncf:ncf!.library.key,sha:ncf!.sha,sd:tube.id,scope:"all"})}>
+          {zh ? "在新标签页合并打开全部原始孔" : "Open all original wells in a new tab"}</a>}
+      </div>}
       {views}
       {!results.length && <p>{zh?"无匹配样本":"No matching samples"}</p>}
       {groups.map(group => {

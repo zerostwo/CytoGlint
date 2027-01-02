@@ -122,7 +122,8 @@ class OnDemandFcs(unittest.TestCase):
         self.http.side_effect = [reply(A), reply(B)]
         self.check_ready(self.a, A)
         self.check_ready(self.b, B)
-        self.check_ready(self.a, A)
+        with patch.object(self.app, "inventory", side_effect=AssertionError("repeat inventory")):
+            self.check_ready(self.a, A)
         self.assertEqual(self.http.call_count, 2)
         first = self.http.call_args_list[0]
         self.assertIn(quote("fake #目录/A.FCS"), first.args[1])

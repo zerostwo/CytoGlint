@@ -29,8 +29,8 @@ def _require(ok, reason):
 
 
 class _Graph:
-    def __init__(self, blob, kind):
-        self.types, self.objects = parse_graph(blob)
+    def __init__(self, blob, kind, parsed=None):
+        self.types, self.objects = parse_graph(blob) if parsed is None else parsed
         self.root = self.typed(Ref(struct.unpack_from("<i", blob, 1)[0]), kind)
 
     def typed(self, ref, kind):
@@ -189,26 +189,43 @@ def _spillover(negative_inverse):
     return spill.tolist()
 
 
+def matrix_context(db):
+    """Validate table identities and read the optional experiment-wide matrix."""
+    db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _MAX_GRAPH + 4096)
+    objects = dict(db.execute("""
+        SELECT lower(name), type FROM sqlite_schema
+        WHERE lower(name) IN ('sampledata', 'sampleconfig', 'expdoc')
+    """))
+    _require(objects.get('sampledata') == objects.get('sampleconfig') == 'table'
+             and objects.get('expdoc', 'table') == 'table', "Expected real NCF tables")
+    docs = (db.execute("SELECT FldValue FROM ExpDoc WHERE FldOrder=0 LIMIT 2").fetchall()
+            if "expdoc" in objects else [])
+    try:
+        _require(len(docs) <= 1, "Ambiguous legacy document")
+        legacy = _Graph(docs[0][0], "ExpGraph").legacy() if docs else {}
+    except _INVALID:
+        legacy = None
+    return legacy
+
+
+def sample_matrix(sc, graph, legacy, parsed=None):
+    """Project this acquisition from the same inert parse as its plots and gates."""
+    item = {"sc_id": sc, "channels": [], "labels": [], "status": "unavailable",
+            "compensation": None, "identity": None}
+    try:
+        _Graph(graph, "SampleGraph", parsed).project(legacy, item)
+    except _INVALID as exc:
+        item["reason"] = str(exc)
+    return item
+
+
 def read_matrices(path):
     """Return metadata keyed by SD_ID. Never read event blocks or issue writes."""
     uri = Path(path).resolve(strict=True).as_uri() + "?mode=ro&immutable=1"
     with closing(sqlite3.connect(uri, uri=True)) as db:
         db.execute("PRAGMA query_only=ON")
         db.execute("PRAGMA trusted_schema=OFF")
-        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _MAX_GRAPH + 4096)
-        objects = dict(db.execute("""
-            SELECT lower(name), type FROM sqlite_schema
-            WHERE lower(name) IN ('sampledata', 'sampleconfig', 'expdoc')
-        """))
-        _require(objects.get('sampledata') == objects.get('sampleconfig') == 'table'
-                 and objects.get('expdoc', 'table') == 'table', "Expected real NCF tables")
-        docs = (db.execute("SELECT FldValue FROM ExpDoc WHERE FldOrder=0 LIMIT 2").fetchall()
-                if "expdoc" in objects else [])
-        try:
-            _require(len(docs) <= 1, "Ambiguous legacy document")
-            legacy = _Graph(docs[0][0], "ExpGraph").legacy() if docs else {}
-        except _INVALID:
-            legacy = None
+        legacy = matrix_context(db)
         output = {}
         for sd, sc, graph in db.execute("""
             SELECT d.SD_ID, d.SC_ID, c.Graph FROM SampleData d
@@ -216,13 +233,7 @@ def read_matrices(path):
         """):
             _require(type(sd) is int and sd not in output and len(output) < 10000,
                      "Duplicate or missing SD_ID, or too many acquisitions")
-            item = {"sc_id": sc, "channels": [], "labels": [], "status": "unavailable",
-                    "compensation": None, "identity": None}
-            try:
-                _Graph(graph, "SampleGraph").project(legacy, item)
-            except _INVALID as exc:
-                item["reason"] = str(exc)
-            output[sd] = item
+            output[sd] = sample_matrix(sc, graph, legacy)
         return output
 
 

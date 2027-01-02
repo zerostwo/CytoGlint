@@ -31,7 +31,10 @@ import { installConfirmationGuards } from './ask-confirmation';
 installConfirmationGuards();
 import {installSnapshot} from './NcfReview';
 import type {Snapshot} from './ncf-data';
-import {api, hosted, type Library} from './library';
+import {deviceMemory, ncfOpening, preferSingle} from "./ncf-opening";
+import {hosted, serverListing} from './library';
+import {readCatalogue, TransferError} from "./space-transfer";
+import type {SpecimenRecord} from "./ncf-experiment";
 import {getLocale} from './locale-store';
 import {OpeningScreen} from './SampleTransfer';
 
@@ -71,10 +74,13 @@ async function boot() {
         (sha && !valid.test(sha))
       )
         throw Error();
-      if (["ncf","sd","sha","revision","engine"].some(key => params.getAll(key).length > 1)) throw Error("409");
-      const res = await spaceFetch(
-        "/api/ncf-analysis/" + key + (sha ? "?sha=" + sha : ""),
-        {signal:reading.signal},
+      if (["ncf","sd","sha","revision","engine","scope"].some(key => params.getAll(key).length > 1)) throw Error("409");
+      const scope = params.get("scope");
+      const single = scope === "selected" || preferSingle();
+      const url = "/api/ncf-analysis/" + key + (sha ? "?sha=" + sha : "");
+      const {response:res, data:payload} = await readCatalogue<Snapshot | {specimens?:SpecimenRecord[];detail?:string}>(
+        ()=>spaceFetch(url, {signal:reading.signal}), reading.signal,
+        zh?"读取 NCF 信息时连接中断，请检查网络后重试。":"NCF transfer interrupted. Check your connection and retry.",
       );
       if (res.status === 422) {
         const stage = res.headers.get("X-Flow-NCF-Stage") ?? "";
@@ -83,7 +89,9 @@ async function boot() {
           acquisitions: zh ? "采集类型或数量不支持" : "Unsupported record type or count",
           layout: zh ? "无法还原图布局" : "Unsupported plot layout",
           matrix: zh ? "补偿模型未通过核验" : "Unverified compensation model",
-          gates: zh ? "未能核验原门" : "Unverified gates",
+          gates: "detail" in payload && payload.detail === "quadrants"
+            ? zh ? "暂不支持还原原文件中的象限门" : "Original NCF quadrant gates cannot be restored"
+            : zh ? "未能核验原门" : "Unverified gates",
           version: zh ? "软件版本不支持" : "Unsupported software version",
           composite: zh ? "叠加或缩放图不支持" : "Unsupported overlay or zoom",
           plate: zh ? "孔板类型不支持" : "Unsupported plate",
@@ -92,21 +100,21 @@ async function boot() {
         // Limit fallback to recognized projection failures. Every event stream
         // is still verified against the selected immutable digest on the server.
         if (sha && Object.hasOwn(reasons, stage) && !params.has("revision")) {
-          const lib: Library = await (await api("library", undefined, reading.signal)).json();
+          const lib = await serverListing(reading.signal);
           const file = lib.files.find(f => f.id === key && f.digest === sha && f.cached);
           const tube = file?.samples.find(t => t.id === sd && !t.error);
           if (!file || !tube) throw Error("409");
-          const details=await res.json().catch(()=>null);
-          reading.signal.throwIfAborted();
-          const specimens=Array.isArray(details?.specimens) ? details.specimens : undefined;
-          showApp(<App experimentSession={{file,tube,edits:lib.edits,reason:reasons[stage],specimens}}/>);
+          const specimens="specimens" in payload && Array.isArray(payload.specimens) ? payload.specimens : undefined;
+          const {onDemand,canCombine} = ncfOpening(file.samples, deviceMemory(), single);
+          const selectedOnly = onDemand && !(scope === "all" && canCombine);
+          showApp(<App experimentSession={{file,tube,edits:lib.edits,reason:reasons[stage],specimens,selectedOnly}}/>);
           return;
         }
         if (params.has("revision")) throw Error("revision");
         throw Error(stage === "inventory" ? "409" : stage === "timeout" ? "timeout" : "422");
       }
-      if (!res.ok) throw Error(String(res.status));
-      const data: Snapshot = await res.json();
+      if (!("samples" in payload)) throw Error("422");
+      const data = payload;
       if (
         !valid.test(data.sha) ||
         (sha && sha !== data.sha) ||
@@ -124,21 +132,25 @@ async function boot() {
         (!compute || !/^[0-9a-f]{32}$/.test(revision))
       )
         throw Error("offline");
-      // Opening a file imports its complete experiment. Preserve the existing
-      // per-well session for saved revisions and explicit single-well reviews.
-      if (!revision && !mode && data.samples.length>1) {
-        const lib: Library = await (await api("library", undefined, reading.signal)).json();
+      // Never stage a whole plate into a single WASM heap when only one
+      // well fits. Saved revisions and explicit engines remain per-well.
+      const opening = ncfOpening(data.samples, deviceMemory(), single);
+      const onDemand = !revision && !mode && opening.onDemand && !(scope === "all" && opening.canCombine);
+      if (!revision && !mode && !onDemand && data.samples.length>1) {
+        const lib = await serverListing(reading.signal);
         const file = lib.files.find(f=>f.id===key && f.digest===data.sha && f.cached);
         const tube = file?.samples.find(t=>t.id===sd && !t.error);
         if (!file || !tube) throw Error("409");
         showApp(<App experimentSession={{file,tube,edits:lib.edits,review:data,server:compute}}/>);
         return;
       }
-      installSnapshot({ ...data, library: { key, sd, compute, revision } });
+      installSnapshot({ ...data, library: { key, sd, compute, revision, onDemand, canCombine: opening.canCombine, allowBrowser: !mode && !revision } });
     } catch (error) {
       const code = (error as Error).message;
       const message =
         reading.signal.aborted ? (zh ? "载入已取消" : "Sample load cancelled") :
+        error instanceof TransferError ? error.message :
+        error instanceof TypeError ? (zh ? "NCF 读取中断，请重试。" : "NCF read interrupted. Please retry.") :
         code === "revision" ? (zh ? "无法核验此版本的原始分析。未加载其他数据。" : "The saved analysis could not be verified. No other data was loaded.") :
         code === "422" ? (zh ? "原始分析读取器未完成校验，请重试或从实验库选择原始事件。" : "The analysis reader could not finish verification. Retry or select raw events in the library.") :
         code === "timeout" ? (zh ? "读取原始分析超时，请重试。" : "Analysis reader timed out. Please retry.") :

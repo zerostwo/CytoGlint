@@ -24,6 +24,10 @@
 }
 .ff-explorer .manager-search {margin:0 6px 4px}
 .ff-explorer .fe-tree {min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 3px}
+.ff-explorer .fe-pager {
+  display:flex; flex:none; align-items:center; justify-content:space-between; padding:2px 4px;
+  font-size:11px; font-variant-numeric:tabular-nums; border-top:1px solid var(--ff-border);
+}
 .ff-explorer .fe-tree button {width:100%; justify-content:flex-start; gap:3px}
 .ff-explorer .fe-tree button[aria-current=true] {color:#006a65; font-weight:700}
 .ff-explorer .fe-tree button[aria-selected=true] {background:#dcebf9; box-shadow:inset 2px 0 #237bae}

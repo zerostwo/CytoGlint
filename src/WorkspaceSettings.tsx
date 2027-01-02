@@ -9,14 +9,15 @@ import { defaultFormat, plotFont, type PlotFormat } from "./plot-format";
 import { axisMultiplier, formatAxisTick } from "./axis-ticks";
 import { logicleScale, sourceLogicle } from "./axis-preview";
 import { studioDots } from "./studio-density";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import PersonalSettings from "./PersonalSettings";
 import TablePreferences from "./TablePreferences";
 import ReportPreferences from "./ReportPreferences";
 import "./styles/Preferences.css";
 import { cleanTableDefaults, type TableDefaults } from "./table-defaults";
 import {
   ChartScatter, Check, Clock, FileText, Grid2X2, Keyboard,
-  ListOrdered, Moon, Settings, Sun, Table2, X,
+  ListOrdered, Moon, Settings, Sun, Table2, X, CircleUserRound,
 } from "lucide-react";
 import {
   setStudioMode, setStudioPalette, studioModes, studioPalette, studioPalettes,
@@ -274,13 +275,16 @@ function StudioAppearance({zh, dark}: {zh: boolean; dark: boolean}) {
         {studioModes.map(name => {
           const Icon = {Auto: Clock, Light: Sun, Dark: Moon}[name];
           return <button type="button" key={name} aria-pressed={name === mode} onClick={() => setStudioMode(name)}>
-            <Icon size={14}/>{zh ? labels[name] : name}
+            <span aria-hidden="true" className="mode-swatch" data-mode={name}>
+              <span/><span/><span/>
+            </span>
+            <Icon size={14}/>{zh ? labels[name] : name}{name === mode && <Check size={14}/>}
           </button>;
         })}
       </div>
     </div>
     <h3>{zh ? "密度配色" : "Density palette"}
-      <small>{zh ? "Spectral 渐变 · 仅屏幕显示" : "Spectral gradient · Display only"}</small>
+      <small>{zh ? "仅影响屏幕显示" : "Display only"}</small>
     </h3>
     <div className="studio-palettes" role="group" aria-label={zh ? "密度配色" : "Density palette"}>
       {studioPalettes.map(name =>
@@ -298,6 +302,7 @@ function StudioAppearance({zh, dark}: {zh: boolean; dark: boolean}) {
 }
 
 const categories = [
+  ["account", CircleUserRound, "My account", "个人账号"],
   ["appearance", Sun, "Appearance", "外观"],
   ["layout", Grid2X2, "Workspace", "工作区"],
   ["shortcuts", Keyboard, "Shortcuts", "快捷键"],
@@ -311,6 +316,7 @@ type Category = (typeof categories)[number][0];
 
 export function WorkspaceSettings({
   studio = false,
+  accountRef,
   display,
   update,
   family,
@@ -322,6 +328,7 @@ export function WorkspaceSettings({
   onResetLayout,
 }: {
   studio?: boolean;
+  accountRef?: Ref<() => void>;
   appearance?: PlotFormat;
   onAppearance?: (style: PlotFormat, includeCustom?: boolean | "new") => void;
   plotTitles: () => TitleControls;
@@ -396,17 +403,22 @@ export function WorkspaceSettings({
     if (checked) update({tableDefaults:Object.keys(checked).length ? checked : undefined});
     dialog.current?.close();
   }
+  function openSettings(page: Category) {
+    overwrite(false);
+    show(page);
+    dialog.current?.showModal();
+    requestAnimationFrame(() => {
+      dialog.current?.querySelector<HTMLButtonElement>(".settings-tabs button[aria-pressed=true]")?.focus();
+    });
+  }
+  useImperativeHandle(accountRef, () => () => openSettings("account"), []);
   return (
     <>
       <button
         className={studio ? "ff-settings studio-brand" : "ff-settings"}
         aria-label={studio ? title : undefined}
         title={title}
-        onClick={() => {
-          overwrite(false);
-          show(studio && onAppearance ? "appearance" : "layout");
-          dialog.current?.showModal();
-        }}
+        onClick={() => openSettings(studio && onAppearance ? "appearance" : "layout")}
         aria-haspopup="dialog"
       >
         {studio ? <><BrandMark/>CytoGlint</> : <><Settings size={15} />{title}</>}
@@ -423,7 +435,11 @@ export function WorkspaceSettings({
         data-preferences={section}
         data-icons={display.traditionalIcons ? "traditional" : "standard"}
         aria-label={title}
-        onClose={()=>{setDraft({});editColumns(undefined);}}
+        onClose={event=>{
+          if(event.currentTarget !== event.target) return;
+          setDraft({});editColumns(undefined);
+          if (section === "account") show("layout");
+        }}
       >
         <header>
           <strong>{title}</strong>
@@ -451,6 +467,7 @@ export function WorkspaceSettings({
               target.click();
             }}>
             {categories.map(([key, Icon, en, cn]) => {
+              if (key === "account" && !accountRef) return null;
               if (key === "appearance" && !studio) return null;
               if ((key === "analysis" || key === "absolute") && !(options && changeOptions)) return null;
               return (
@@ -463,7 +480,9 @@ export function WorkspaceSettings({
             })}
           </nav>
         )}
-        {section === "appearance" ? (
+        {section === "account" && accountRef ? (
+          <PersonalSettings zh={zh}/>
+        ) : section === "appearance" ? (
           <StudioAppearance zh={zh} dark={theme === "dark"}/>
         ) : section === "report" ? (
           <ReportPreferences zh={zh}/>

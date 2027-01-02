@@ -182,6 +182,11 @@
 /* The original plate and its acquisitions share one experiment manager. */
 .ncf-browser {flex: none}
 .ncf-summary {padding: 4px 9px 6px}
+.ncf-tree .ncf-scope {
+  margin: 0 6px 5px; padding: 3px 6px; font-size: 11px;
+  line-height: 1.4; white-space: normal; color: var(--ff-muted);
+}
+.ncf-tree .ncf-scope a {display:block; color:var(--ff-accent)}
 .ncf-summary > b, .ncf-tree b, .source-acquisitions b {
   display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
   font-size: 11.5px; font-weight: 550;

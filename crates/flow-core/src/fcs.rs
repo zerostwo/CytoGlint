@@ -185,44 +185,54 @@ pub fn parse_fcs(bytes: &[u8], name: &str) -> Result<Dataset, String> {
         return Err("Invalid empty DATA offsets".into());
     }
     let mut columns: Vec<Vec<f32>> = (0..n).map(|_| Vec::with_capacity(events)).collect();
-    let mut at = data_start;
-    for _ in 0..events {
-        for p in 0..n {
-            let width = widths[p];
-            let slice = &bytes[at..at + width];
-            let value = match datatype {
-                "F" => {
-                    let a = slice.try_into().unwrap();
-                    if little {
-                        f32::from_le_bytes(a)
-                    } else {
-                        f32::from_be_bytes(a)
-                    }
+    if datatype == "F" {
+        // A validated F32 row has exactly one four-byte word per channel.
+        // Deinterleave cache-sized tiles into contiguous output runs. Keep
+        // the bit pattern of signed zero, subnormals and non-finite values.
+        let tile = (32 * 1024 / row_bytes).max(1) * row_bytes;
+        for block in bytes[data_start..data_start + needed].chunks(tile) {
+            let (words, _) = block.as_chunks::<4>();
+            for (channel, column) in columns.iter_mut().enumerate() {
+                let values = words[channel..].iter().step_by(n).copied();
+                if little {
+                    column.extend(values.map(f32::from_le_bytes));
+                } else {
+                    column.extend(values.map(f32::from_be_bytes));
                 }
-                "D" => {
-                    let a = slice.try_into().unwrap();
-                    let x = if little {
-                        f64::from_le_bytes(a)
-                    } else {
-                        f64::from_be_bytes(a)
-                    };
-                    let converted = x as f32;
-                    if x.is_finite() && !converted.is_finite() {
-                        return Err("D64 value exceeds f32 storage range".into());
+            }
+        }
+    } else {
+        let mut at = data_start;
+        for _ in 0..events {
+            for p in 0..n {
+                let width = widths[p];
+                let slice = &bytes[at..at + width];
+                let value = match datatype {
+                    "D" => {
+                        let a = slice.try_into().unwrap();
+                        let x = if little {
+                            f64::from_le_bytes(a)
+                        } else {
+                            f64::from_be_bytes(a)
+                        };
+                        let converted = x as f32;
+                        if x.is_finite() && !converted.is_finite() {
+                            return Err("D64 value exceeds f32 storage range".into());
+                        }
+                        converted
                     }
-                    converted
-                }
-                _ => {
-                    let mut v = 0_u32;
-                    for (i, byte) in slice.iter().enumerate() {
-                        let shift = if little { i * 8 } else { (width - 1 - i) * 8 };
-                        v |= (*byte as u32) << shift;
+                    _ => {
+                        let mut v = 0_u32;
+                        for (i, byte) in slice.iter().enumerate() {
+                            let shift = if little { i * 8 } else { (width - 1 - i) * 8 };
+                            v |= (*byte as u32) << shift;
+                        }
+                        (v & masks[p]) as f32
                     }
-                    (v & masks[p]) as f32
-                }
-            };
-            columns[p].push(value);
-            at += width;
+                };
+                columns[p].push(value);
+                at += width;
+            }
         }
     }
     let dataset = Dataset {
@@ -254,7 +264,10 @@ fn resolve_offset(
     }
 }
 
-pub(crate) fn selection_count(dataset: &Dataset, selection: Option<&[bool]>) -> Result<usize, String> {
+pub(crate) fn selection_count(
+    dataset: &Dataset,
+    selection: Option<&[bool]>,
+) -> Result<usize, String> {
     dataset.validate()?;
     dataset.require_channels(&(0..dataset.channels.len()).collect::<Vec<_>>())?;
     match selection {
@@ -390,13 +403,57 @@ pub(crate) struct Output {
     pub additions: Vec<(String, String)>,
 }
 
-pub(crate) fn write_configured(
+/// A source-valued FCS 3.1 stream. The carrier length is available before
+/// writing its bytes so the hosted review protocol need not buffer a second
+/// copy of all events in the native process.
+pub struct FcsStream<'a> {
+    dataset: &'a Dataset,
+    header: Vec<u8>,
+    data_len: usize,
+}
+
+impl<'a> FcsStream<'a> {
+    pub fn new(dataset: &'a Dataset) -> Result<Self, String> {
+        let (header, data_len) =
+            encode_header(dataset, None, &dataset.metadata, None, &Output::default())?;
+        Ok(Self {
+            dataset,
+            header,
+            data_len,
+        })
+    }
+
+    pub fn encoded_len(&self) -> usize {
+        self.header.len() + self.data_len
+    }
+
+    pub fn write_to(&self, mut sink: impl std::io::Write) -> std::io::Result<()> {
+        sink.write_all(&self.header)?;
+        let stride = self.dataset.columns.len();
+        let rows = (32 * 1024 / (stride * 4)).max(1);
+        let mut block = vec![[0u8; 4]; rows * stride];
+        for start in (0..self.dataset.events()).step_by(rows) {
+            let end = (start + rows).min(self.dataset.events());
+            let tile = &mut block[..(end - start) * stride];
+            for (index, column) in self.dataset.columns.iter().enumerate() {
+                let words = tile[index..].iter_mut().step_by(stride);
+                for (word, value) in words.zip(&column[start..end]) {
+                    *word = value.to_le_bytes();
+                }
+            }
+            sink.write_all(tile.as_flattened())?;
+        }
+        Ok(())
+    }
+}
+
+fn encode_header(
     dataset: &Dataset,
     selection: Option<&[bool]>,
     source_metadata: &BTreeMap<String, String>,
     gains: Option<&[f64]>,
     options: &Output,
-) -> Result<Vec<u8>, String> {
+) -> Result<(Vec<u8>, usize), String> {
     let count = selection_count(dataset, selection)?;
     // DATA stays in raw source units. Declaring a logarithmically amplified
     // channel as linear floating-point would silently change its physical
@@ -615,8 +672,19 @@ pub(crate) fn write_configured(
     ] {
         bytes[at..at + 8].copy_from_slice(format!("{offset:>8}").as_bytes());
     }
-    bytes.reserve(text.len() + data_len);
     bytes.extend_from_slice(&text);
+    Ok((bytes, data_len))
+}
+
+pub(crate) fn write_configured(
+    dataset: &Dataset,
+    selection: Option<&[bool]>,
+    source_metadata: &BTreeMap<String, String>,
+    gains: Option<&[f64]>,
+    options: &Output,
+) -> Result<Vec<u8>, String> {
+    let (mut bytes, data_len) = encode_header(dataset, selection, source_metadata, gains, options)?;
+    bytes.reserve(data_len);
     for event in 0..dataset.events() {
         if selection.is_none_or(|mask| mask[event]) {
             for (i, column) in dataset.columns.iter().enumerate() {

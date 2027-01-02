@@ -1,4 +1,4 @@
-import {preferences as spacePreferences} from "./space-context.ts";
+import {preferences as spacePreferences, spaceKey} from "./space-context.ts";
 export type Locale = 'en-US' | 'zh-CN';
 export const DEFAULT_LOCALE: Locale = 'en-US';
 export const LOCALE_STORAGE_KEY = 'flowforge.locale';
@@ -29,5 +29,5 @@ export function setLocale(locale:Locale,storage:PreferenceStorage|null|undefined
 }
 if(typeof window!=='undefined'){
   applyDocumentLocale(current);
-  window.addEventListener('storage',event=>{if((!window.__ncf||window.__ncf.library)&&event.key===LOCALE_STORAGE_KEY)setLocale(normalizeLocale(event.newValue),null);});
+  window.addEventListener('storage',event=>{if((!window.__ncf||window.__ncf.library)&&event.key===spaceKey(LOCALE_STORAGE_KEY))setLocale(normalizeLocale(event.newValue),null);});
 }

@@ -173,10 +173,11 @@ export function BarsGlyph() {
   </svg>;
 }
 
-export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,rawReason,labels,preview}: {
+export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,rawReason,rawLoaded,labels,preview}: {
   preview?: ReactNode;
   labels:{previous:string; next:string};
   rawReason?:string;
+  rawLoaded?:[number,number];
   file?: string; well?: string; name:string; zh:boolean; sourceTitle?:string;
   previous?:()=>void; next?:()=>void; source?:()=>void;
 }) {
@@ -203,12 +204,14 @@ export function SamplePath({file,well,name,zh,previous,next,source,sourceTitle,r
             }
           }}>
           <CircleAlert size={13} aria-hidden/>{zh?"原始事件":"Raw events"}
+          {rawLoaded && rawLoaded[0]<rawLoaded[1] && ` ${rawLoaded[0]}/${rawLoaded[1]}`}
           <span> · {rawReason}</span>
         </button>
         <aside id="raw-details" popover="auto" aria-label={zh?"NCF 导入详情":"NCF import details"}>
           <b>{rawReason}</b>
           <p>{zh?"仅载入原始事件。未应用原图、圈门和补偿。":"Only raw events are loaded. Saved plots, gates and compensation are off."}</p>
-          <p>{zh?"已导入全部可用记录。保存版本包含工作区中的所有样本。":"All available acquisitions were imported. Saving includes all workspace samples."}</p>
+          {rawLoaded && <p>{zh?`已载入 ${rawLoaded[0]} / ${rawLoaded[1]} 条可用记录。`:`${rawLoaded[0]} of ${rawLoaded[1]} available acquisitions loaded.`}</p>}
+          <p>{zh?"保存版本仅包含当前工作区中的样本。":"Only samples in this workspace are included when saving a version."}</p>
         </aside>
       </>}
       <button type="button" disabled={!previous} title={labels.previous} aria-keyshortcuts="Control+[" onClick={previous}><ChevronLeft size={14}/></button>

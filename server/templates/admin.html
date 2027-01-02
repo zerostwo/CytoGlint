@@ -11,12 +11,6 @@
   <input type="number" name="quota" min="1" max="8388607" step="1" required value="{{ quota|gib }}"
     {% if name %}aria-label="{{ t('Quota in GiB for ', '分配空间（GiB） · ') }}{{ name }}"{% endif %}>
 {% endmacro %}
-{% macro storage(used, quota) %}
-  <div class="storage">
-    <span>{{ used|size }} / {{ quota|size }}</span>
-    <meter min="0" max="{{ quota }}" value="{{ used }}" aria-label="{{ t('Storage used','已用空间') }}"></meter>
-  </div>
-{% endmacro %}
 {% macro icon(name) %}
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   {% if name == 'users' %}<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M18 14a5 5 0 0 1 4 5v2"/>
@@ -26,11 +20,17 @@
   {% elif name == 'refresh' %}<path d="M20 4v6h-6M4 20v-6h6M5 9a8 8 0 0 1 15 1M19 15a8 8 0 0 1-15-1"/>
   {% elif name == 'add' %}<path d="M4 12h16M12 4v16"/>
   {% elif name == 'info' %}<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>
+  {% elif name == 'overview' %}<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>
+  {% elif name == 'back' %}<path d="M20 12H4m7-7-7 7 7 7"/>
+  {% elif name == 'storage' %}<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>
+  {% elif name == 'pulse' %}<path d="M2 12h5l3-9 4 18 3-9h5"/>
+  {% elif name == 'next' %}<path d="m9 6 6 6-6 6"/>
+  {% elif name == 'close' %}<path d="m6 6 12 12M6 18 18 6"/>
   {% endif %}
 </svg>
 {% endmacro %}
 {% set action = request.form.get('action') if request.method == 'POST' else success %}
-{% set start = 'invites' if issued or action in ('issue','revoke') else 'settings' if action == 'settings' else 'users' %}
+{% set start = 'invites' if issued or action in ('issue','revoke') else 'settings' if action == 'settings' else 'users' if action in ('quota','disable','enable') else 'overview' %}
 <html lang="{{ 'zh-CN' if zh else 'en' }}" data-start="{{ start }}">
 <head>
 <meta charset="utf-8">
@@ -38,180 +38,79 @@
 <title>{{ t('Administration','网站管理') }} · CytoGlint</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/admin.js"></script>
-<style>
-/* Match the hosted library's v8-tokens and studio-library chrome. The
-   authenticated admin route must also work without a desktop build. */
-:root{
-  color-scheme:light;--cg-row:24px;
-  --ff-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC",sans-serif;
-  --ff-paper:#fff;--ff-chrome:#f6f8fa;--ff-head:#eff2f6;--ff-ink:#162231;--ff-muted:#546478;
-  --ff-hair:#bec8d5;--ff-blue:#077af4;--ff-active:#dfedff;--ff-accent:#0759aa;--ff-fill:#075fbd;
-  --ff-fill-hover:#034d9b;--ff-focus:#086acf;--ff-edge:#818fa0;--ff-divider:#d9e0e8;
-  --ff-danger:#a22920;--ff-danger-bg:#fff0ed;
-}
-:root[data-theme=dark]{
-  color-scheme:dark;
-  --ff-paper:#22272e;--ff-chrome:#282e36;--ff-head:#303741;--ff-ink:#edf2f9;--ff-muted:#a9bbcf;
-  --ff-hair:#495260;--ff-blue:#61acff;--ff-active:#24466a;--ff-accent:#92c7ff;--ff-fill:#0865c6;
-  --ff-fill-hover:#0756a9;--ff-focus:#84bdff;--ff-edge:#8292a5;--ff-divider:#404956;
-  --ff-danger:#ffb4ab;--ff-danger-bg:#532d30;
-}
-*{box-sizing:border-box}
-body,h1,h2,p{margin:0}
-body{
-  font:12px/1.35 var(--ff-font);background:var(--ff-paper);color:var(--ff-ink);
-  font-variant-numeric:tabular-nums;
-}
-a,button,input{font:inherit;color:inherit}
-a{text-decoration:none}
-svg{flex:none}
-[hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--ff-focus);outline-offset:-2px}
-button,input:not([type=checkbox]),.button{
-  min-height:22px;max-width:100%;padding:1px 7px;
-  background:var(--ff-paper);border:1px solid var(--ff-hair);border-radius:3px;
-}
-button,.button{display:inline-flex;align-items:center;justify-content:center;gap:3px;cursor:pointer}
-button svg,.button svg,.info svg{width:14px;height:14px}
-button:disabled{opacity:.55;cursor:not-allowed}
-a:hover,button:enabled:hover{background:var(--ff-active);color:var(--ff-accent)}
-.primary{color:white;background:var(--ff-fill);border-color:transparent}
-.primary:enabled:hover,a.primary:hover{background:var(--ff-fill-hover);color:white}
-.primary:focus-visible{outline-color:white;outline-offset:-4px}
-input[type=number]{width:86px;border-color:var(--ff-edge);padding-inline:4px}
-input[type=checkbox]{margin:0;accent-color:var(--ff-fill)}
-input::placeholder{opacity:1;color:var(--ff-muted)}
-.danger{color:var(--ff-danger);background:transparent;border-color:transparent}
-.danger:enabled:hover,[role=alert]{color:var(--ff-danger);background:var(--ff-danger-bg)}
-header,header a,.brand,nav a,.owner,.toolbar,.info,label,.issued,form.inline{
-  display:flex;align-items:center;gap:6px;
-}
-header{
-  height:var(--cg-row);padding:0 6px;border-bottom:1px solid var(--ff-divider);
-  white-space:nowrap;font-size:13px;gap:0;
-}
-header a{height:100%;padding-inline:11px}
-.brand{font-size:14px;letter-spacing:-.22px;font-weight:650;gap:5px;padding-left:7px}
-.brand svg{width:19px;height:19px}
-h1{font-size:inherit;font-weight:400;border-left:1px solid var(--ff-hair);margin-left:12px;padding-left:12px}
-header [lang]{margin-left:auto}
-.workspace{display:grid;grid-template-columns:clamp(188px,15vw,218px) minmax(0,1fr);min-height:calc(100dvh - var(--cg-row))}
-aside{
-  background:var(--ff-chrome);border-right:1px solid var(--ff-divider);
-  display:flex;flex-direction:column;justify-content:space-between;min-height:0;
-}
-nav{padding:8px;overflow:auto;scrollbar-width:thin}
-nav a{
-  font-size:13px;min-height:var(--cg-row);gap:10px;padding:0 10px;border-radius:4px;
-}
-nav svg,nav small,.owner small,.info,.empty{color:var(--ff-muted)}
-nav small{margin-left:auto;font-size:11px;font-weight:400}
-nav [aria-current=page]{color:var(--ff-accent);background:var(--ff-active);font-weight:600}
-nav [aria-current=page] svg{color:inherit}
-.owner{border-top:1px solid var(--ff-divider);padding:10px 12px 10px 16px;font-size:13px;gap:9px}
-.owner strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.owner small{margin-left:auto;white-space:nowrap}
-.avatar{
-  display:grid;place-items:center;flex:none;width:var(--cg-row);height:var(--cg-row);
-  border-radius:50%;background:var(--ff-active);color:var(--ff-accent);font-weight:650;
-}
-main,.pane{display:flex;min-width:0;min-height:0;flex-direction:column}
-:root[data-page] .pane{display:none}
-:root[data-page=users] #users,:root[data-page=invites] #invites,:root[data-page=settings] #settings{display:flex}
-.pane{flex:1}
-.toolbar,.info,.issued,.notice{padding:5px 12px;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--ff-divider)}
-.toolbar,.info{background:var(--ff-chrome)}
-h2{font-size:14px;font-weight:600;margin-right:4px}
-.toolbar{font-size:13px;min-height:32px}
-.toolbar>form,.toolbar .search{margin-left:auto}
-.toolbar input[name=days]{width:64px}
-form.inline{flex-wrap:wrap}
-label,input{min-width:0}
-.search{max-width:216px;color:var(--ff-muted);position:relative}
-.search svg{position:absolute;left:7px;width:14px;pointer-events:none}
-.search input[type=search]{width:100%;padding-inline-start:26px;color:var(--ff-ink)}
-.info{flex-wrap:nowrap;gap:6px;padding-top:0}
-.info span{overflow-wrap:anywhere}
-.notice[role=status],.issued{background:var(--ff-active);color:var(--ff-accent)}
-.issued input{width:9ch;text-align:center;font:600 16px/1.25 ui-monospace,monospace;letter-spacing:1px}
-.empty{padding:10px 12px}
-.table-scroll{overflow:auto;min-height:0;scrollbar-width:thin;scroll-padding-top:calc(var(--cg-row) + 4px)}
-table{border-spacing:0;width:100%}
-th,td{text-align:start;padding:1px 8px;border-bottom:1px solid var(--ff-divider);height:var(--cg-row);vertical-align:middle}
-th{position:sticky;top:0;z-index:1;background:var(--ff-chrome);font-weight:600;color:var(--ff-muted)}
-th:first-child,td:first-child{padding-left:16px}
-th:last-child,td:last-child{padding-right:12px;width:1%}
-td{font-size:13px}
-td .inline{flex-wrap:nowrap;gap:4px}
-td button,td input[type=number]{font-size:12px}
-td.name{font-weight:500;overflow-wrap:anywhere;min-width:96px;max-width:220px}
-td.num,th.num{text-align:end}
-td.num{white-space:nowrap}
-td.access button{min-width:60px}
-tr:is(:hover,:focus-within) td{background:var(--ff-active)}
-.status{white-space:nowrap;font-size:12px}
-.status.active{color:var(--ff-accent)}
-.status.disabled,.status.revoked{color:var(--ff-danger)}
-.status.expired{color:var(--ff-muted)}
-.storage{font-size:12px;font-variant-numeric:tabular-nums}
-meter{height:4px;width:100%;display:block;background:var(--ff-divider);border:none}
-meter::-webkit-meter-bar{background:var(--ff-divider);border:0;height:4px;border-radius:0}
-meter::-webkit-meter-optimum-value{background:var(--ff-blue)}
-meter::-moz-meter-bar{background:var(--ff-blue)}
-#settings form{max-width:620px;padding-inline:16px;font-size:13px}
-#settings label{margin-top:14px}
-#settings label input[type=number]{margin-left:auto}
-#settings p{font-size:12px;color:var(--ff-muted);padding-block:5px 12px;border-bottom:1px solid var(--ff-divider)}
-#settings button{margin-top:12px}
-@media(min-height:480px) and (min-width:901px){
-  :root[data-page] .workspace{height:calc(100dvh - var(--cg-row))}
-  :root[data-page] .pane{overflow:auto}
-  .toolbar,.info,.issued{flex:none}
-}
-@media(max-width:1170px){
-  .workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  aside{border-right:0;border-bottom:1px solid var(--ff-divider)}
-  nav{display:flex;padding:2px 5px}
-  nav a{gap:6px}
-  .owner{display:none}
-  td{font-size:12px}
-  th,td{padding-inline:5px}
-}
-@media(max-width:900px){
-  .toolbar,.info,.issued,.notice{padding-inline:8px}
-  .toolbar>form{margin-left:0}
-  .table-scroll{overflow:visible}
-  table,tbody{display:block}
-  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 14px;padding:6px 10px;border-bottom:1px solid var(--ff-hair)}
-  td,td.name,td.num,td:first-child,td:last-child{
-    width:auto;min-width:0;max-width:none;border:0;padding:0;text-align:start;
-    display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;min-height:var(--cg-row);height:auto;
-  }
-  td::before{content:attr(data-label);font-weight:400;color:var(--ff-muted)}
-  tr:is(:hover,:focus-within) td{background:transparent}
-  td.name{font-weight:600}
-  td .inline{flex-wrap:wrap}
-  td.access button{justify-self:start}
-  .inline input[type=number]{width:76px}
-  nav a,button,input:not([type=checkbox]),.button{min-height:28px}
-}
-@media(max-width:580px){
-  header{font-size:12px;padding:0 2px;height:auto;min-height:var(--cg-row);flex-wrap:wrap}
-  header a{padding:4px 6px}
-  h1{display:none}
-  .brand{padding-inline:4px;font-size:13px}
-  nav a{padding-inline:7px;gap:5px;font-size:12px}
-  nav a small{display:none}
-  .toolbar{gap:5px}
-  .toolbar .search{order:1;flex-basis:100%;max-width:none}
-  .toolbar .primary{margin-left:auto}
-  tr{grid-template-columns:minmax(0,1fr);padding-inline:8px}
-  td::before{font-size:12px}
-  td .inline{flex-wrap:nowrap}
-}
-@media(max-width:360px){nav svg{display:none}}
-</style>
+{% macro badge(user) -%}
+  {% if user.uid == 'owner' %}<span class="status owner">{{ t('Owner','所有者') }}</span>
+  {% elif user.disabled %}<span class="status disabled">{{ t('Disabled','已停用') }}</span>
+  {% else %}<span class="status active">{{ t('Enabled','已启用') }}</span>{% endif %}
+{%- endmacro %}
+{% macro user_button(user) %}
+  <button class="person" data-detail="{{ user.uid }}" type="button" title="{{ user.name }}">
+    <span aria-hidden="true" class="avatar">{{ user.name[:1]|upper }}</span><bdi>{{ user.name }}</bdi>
+  </button>
+{% endmacro %}
+{% macro bar(user) %}
+  <span class="track{% if user.ratio >= 0.8 %} warning{% endif %}" aria-hidden="true"><i style="width:{{ [100, user.ratio * 100]|min }}%"></i></span>
+{% endmacro %}
+{% macro pct(ratio) -%}
+  {% if ratio > 0 and ratio < 0.01 %}&lt;1%{% else %}{{ (ratio * 100)|round|int }}%{% endif %}
+{%- endmacro %}
+{% macro toolbar(id, title, description) %}
+  <div class="toolbar">
+    <div><h2 id="{{ id }}-heading">{{ title }}</h2><p>{{ description }}</p></div>
+    <div class="actions">
+      <a class="button square" href="{{ admin }}#{{ id }}" aria-label="{{ t('Refresh data','刷新数据') }}" title="{{ t('Refresh data','刷新数据') }}">{{ icon('refresh') }}</a>
+      {% if id in ('overview','users') %}
+        <a class="button primary" href="#invites" data-new>{{ icon('add') }}{{ t('New invitation','新建邀请码') }}</a>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+{% macro controls(users_table) %}
+  <div class="filters" hidden>
+    {% set search = t('Find a user','查找用户') if users_table else t('Code ending or username','邀请码末两位或用户名') %}
+    <label class="search">{{ icon('search') }}<input type="search" placeholder="{{ search }}" aria-label="{{ search }}"></label>
+    <select data-status aria-label="{{ t('Filter by status','按状态筛选') }}">
+      <option value="">{{ t('All statuses','所有状态') }}</option>
+      {% if users_table %}
+        <option value="enabled">{{ t('Enabled','已启用') }}</option>
+        <option value="disabled">{{ t('Disabled','已停用') }}</option>
+        <option value="recent">{{ t('Active in 7 days','7 天内活跃') }}</option>
+        <option value="full">{{ t('Quota used ≥80%','已用额度 ≥80%') }}</option>
+      {% else %}
+        <option value="active">{{ t('Unused','未使用') }}</option>
+        <option value="used">{{ t('Used','已使用') }}</option>
+        <option value="revoked">{{ t('Revoked','已撤销') }}</option>
+        <option value="expired">{{ t('Expired','已过期') }}</option>
+        <option value="soon">{{ t('Expires within 72h','72 小时内到期') }}</option>
+      {% endif %}
+    </select>
+    <select data-sort aria-label="{{ t('Sort by','排序方式') }}">
+      {% if users_table %}
+        <option value="">{{ t('Default order','默认顺序') }}</option>
+        <option value="active">{{ t('Latest activity','最近活跃') }}</option>
+        <option value="ratio">{{ t('Highest quota usage','额度使用率最高') }}</option>
+        <option value="used">{{ t('Most space used','占用空间最多') }}</option>
+        <option value="seconds">{{ t('Longest active time','活跃时长最长') }}</option>
+        <option value="sessions">{{ t('Most sessions','会话最多') }}</option>
+      {% else %}
+        <option value="">{{ t('Newest first','最新生成') }}</option>
+        <option value="expires">{{ t('Earliest expiry','最早到期') }}</option>
+        <option value="redeemed">{{ t('Recently used','最近使用') }}</option>
+      {% endif %}
+    </select>
+  </div>
+{% endmacro %}
+{% macro pager() %}
+  <div class="empty" hidden>{{ t('No matching records','没有匹配的记录') }}
+    <button class="link" type="button" data-clear>{{ t('Clear filters','清除筛选') }}</button>
+  </div>
+  <div class="pager" hidden>
+    <span role="status" aria-live="polite"></span>
+    <button data-prev type="button">{{ t('Previous','上一页') }}</button>
+    <button data-next type="button">{{ t('Next','下一页') }}</button>
+  </div>
+{% endmacro %}
+<style>{% include 'admin.css' %}</style>
 </head>
 <body>
 <header>
@@ -225,20 +124,21 @@ meter::-moz-meter-bar{background:var(--ff-blue)}
     CytoGlint
   </a>
   <h1>{{ t('Administration','网站管理') }}</h1>
-  <a href="/">{{ t('Workbench','工作区') }}</a>
+  <a class="back" href="/">{{ icon('back') }}{{ t('Workbench','工作区') }}</a>
   <a href="/admin?lang={{ 'en' if zh else 'zh' }}" lang="{{ 'en' if zh else 'zh-CN' }}">{{ 'English' if zh else '简体中文' }}</a>
 </header>
 <div class="workspace">
-<aside>
-  <nav aria-label="{{ t('Administration','网站管理') }}">
-    <a href="#users">{{ icon('users') }}{{ t('Users','用户') }}<small>{{ users|length + 1 }}</small></a>
-    <a href="#invites">{{ icon('invites') }}{{ t('Invitations','邀请码') }}<small>{{ invites|length }}</small></a>
-    <a href="#settings">{{ icon('settings') }}{{ t('Registration','注册设置') }}</a>
-  </nav>
-  <div class="owner"><span class="avatar">{{ owner_name[:1]|upper }}</span><strong title="{{ owner_name }}">{{ owner_name }}</strong><small>{{ t('Owner','所有者') }}</small></div>
-</aside>
-<main>
-{% if error %}
+  <aside>
+    <nav aria-label="{{ t('Administration','网站管理') }}">
+      <a href="#overview">{{ icon('overview') }}{{ t('Overview','概览') }}</a>
+      <a href="#users">{{ icon('users') }}{{ t('Users','用户') }}<small>{{ users|length }}</small></a>
+      <a href="#invites">{{ icon('invites') }}{{ t('Invitations','邀请码') }}<small>{{ summary.unused }}</small></a>
+      <a href="#settings">{{ icon('settings') }}{{ t('Registration','注册设置') }}</a>
+    </nav>
+    <div class="signed-in">{{ user_button(owner) }}<small>{{ t('Owner','所有者') }}</small></div>
+  </aside>
+  <main>
+    {% if error %}
   {% set errors = {
     'invite_key': t('Invitation key unavailable. Ask your operator to restore the original key.', '邀请码服务密钥不可用，请联系运维恢复原密钥。'),
     'invalid_quota': t('Enter a whole number from 1 to 8,388,607 GiB.', '请输入 1 至 8,388,607 之间的整数，单位为 GiB。'),
@@ -261,153 +161,231 @@ meter::-moz-meter-bar{background:var(--ff-blue)}
   } %}
   <div class="notice" role="status">{{ confirmations.get(success, t('Changes saved.', '更改已保存。')) }}</div>
 {% endif %}
+    <section class="pane" id="overview" aria-labelledby="overview-heading">
+      {{ toolbar('overview', t('Overview','管理概览'), t('Updated ','更新于 ') ~ (summary.updated|stamp) ~ ' UTC') }}
+      <div class="panel metrics">
+        <a href="#users" data-filter="">
+          <span>{{ icon('users') }}{{ t('Accounts','账号总数') }}</span>
+          <strong>{{ users|length }}</strong>
+          <small>{{ summary.enabled }} {{ t('enabled','个已启用') }} · {{ users|length - summary.enabled }} {{ t('disabled','个已停用') }}</small>
+        </a>
+        <a href="#users" data-filter="recent">
+          <span>{{ icon('pulse') }}{{ t('Active users','活跃用户') }}</span>
+          <strong>{{ summary.active }}</strong>
+          <small>{{ t('Last 7 days · enabled accounts','近 7 天 · 仅统计已启用账号') }}</small>
+        </a>
+        <a href="#users" data-filter="full">
+          <span>{{ icon('storage') }}{{ t('Near quota','接近额度上限') }}</span>
+          <strong>{{ summary.near_limit }}</strong>
+          <small>{{ t('At least 80% used','已用额度达到 80%') }}</small>
+        </a>
+        <a href="#invites" data-filter="active" data-order="expires">
+          <span>{{ icon('invites') }}{{ t('Unused invitations','未使用邀请码') }}</span>
+          <strong>{{ summary.unused }}</strong>
+          <small>{{ summary.expiring }} {{ t('expiring within 72h','个将在 72 小时内过期') }}</small>
+        </a>
+      </div>
+      <div class="insights">
+        <article class="panel capacity">
+          <div class="panel-heading"><h3>{{ t('Personal storage','个人空间用量') }}</h3><span>{{ pct(summary.used / summary.quota) }}</span></div>
+          <div class="amount"><strong>{{ summary.used|size }}</strong> / {{ summary.quota|size }} {{ t('allocated','已分配') }}</div>
+          <div class="stack" aria-hidden="true">
+            {% for key in ['inputs','projects','pending'] %}<i class="{{ key }}" style="width:{{ 100 * summary.storage[key] / summary.quota }}%"></i>{% endfor %}
+          </div>
+          <dl class="breakdown">
+            {% for key, title in [('inputs', t('Source files','源文件')),('projects',t('Projects & autosaves','项目与自动保存')),('pending', t('Temporary files','临时文件'))] %}
+              <dt><i class="{{ key }}"></i>{{ title }}</dt><dd>{{ summary.storage[key]|size }}</dd>
+            {% endfor %}
+          </dl>
+          <p>{{ t('Personal quotas include disabled accounts. Shared files and cache are excluded.', '额度包含已停用账号，不含共享源文件和缓存。') }}</p>
+        </article>
+        <article class="panel ranking">
+          <div class="panel-heading"><h3>{{ t('Highest quota usage','额度使用率排名') }}</h3>
+            <a href="#users" data-filter="" data-order="ratio">{{ t('All users','全部用户') }}{{ icon('next') }}</a>
+          </div>
+          {% for user in summary.highest %}
+            <div class="rank">{{ user_button(user) }}{{ bar(user) }}<span>{{ pct(user.ratio) }}</span></div>
+          {% endfor %}
+        </article>
+      </div>
+      <article class="panel recent">
+        <div class="panel-heading"><h3>{{ t('Latest activity','最近活跃') }}</h3>
+          <a href="#users" data-filter="" data-order="active">{{ t('View activity','查看活跃记录') }}{{ icon('next') }}</a>
+        </div>
+        {% if summary.recent %}
+        <table aria-label="{{ t('Recently active users','最近活跃的用户') }}">
+          {% set columns = [t('Username','用户名'), t('Status','状态'), t('Last active · UTC','最近活跃 · UTC'),t('Sessions','累计会话'), t('Total active time','累计活跃时长')] %}
+          <thead><tr>{% for title in columns %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for user in summary.recent %}
+            <tr>
+              <td>{{ user_button(user) }}</td><td>{{ badge(user) }}</td>
+              <td data-label="{{ columns[2] }}">{{ user.activity.last_active|stamp }}</td>
+              <td data-label="{{ columns[3] }}">{{ user.activity.sessions }}</td>
+              <td data-label="{{ columns[4] }}">{{ user.activity.seconds|duration }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="empty">{{ t('Activity will appear after someone uses the workbench.', '开始使用工作区后，此处会显示活跃记录。') }}</p>{% endif %}
+      </article>
+    </section>
 
-<section class="pane" id="users" aria-labelledby="users-heading">
-  <div class="toolbar">
-    <h2 id="users-heading">{{ t('Users','用户') }}</h2>
-    <a class="button" href="{{ admin }}&amp;view=users" title="{{ t('Refresh user activity','刷新用户统计') }}"
-       aria-label="{{ t('Refresh user activity','刷新用户统计') }}">{{ icon('refresh') }}</a>
-    <label class="search" hidden>{{ icon('search') }}<input type="search" placeholder="{{ t('Find user','查找用户') }}" aria-label="{{ t('Find user','查找用户') }}"></label>
-    <a class="button primary" href="#invites">{{ icon('add') }}{{ t('New invitation…','新建邀请码…') }}</a>
-  </div>
-  <p class="info">{{ icon('info') }}
-    <span>{{ t('Tracking starts with this release. A new session starts after 30 minutes of inactivity. Estimated active time pauses after 60 idle seconds. All times in UTC.',
-      '从本版开始统计。连续 30 分钟无操作后再次使用会重新计次。活跃时长为估算值，闲置 60 秒后暂停计时。时间均为 UTC。') }}</span>
-  </p>
-  {% set columns = [t('Username','用户名'), t('Status','状态'), t('Registered','注册时间'), t('Logins','登录次数'), t('Sessions','使用次数'),
-                    t('Active time','活跃时长'), t('Last active','最近使用'), t('Used / quota','已用 / 额度'), t('Quota (GiB)','分配额度（GiB）'), t('Access','访问权限')] %}
-  {% macro user_row(user, is_owner=false) %}
-    {% set activity = user.activity %}
-    <tr>
-      <td data-label="{{ columns[0] }}" class="name">{{ user.name }}</td>
-      <td data-label="{{ columns[1] }}">
-      {% if is_owner %}
-        <span class="status">{{ t('Owner','所有者') }}</span>
+    <section class="pane" id="users" aria-labelledby="users-heading">
+      {{ toolbar('users', t('Users','用户管理'), t('Review account activity, storage quotas and access.', '查看账号活跃情况，管理个人空间额度和访问权限。')) }}
+      <div class="panel directory">
+        {{ controls(true) }}
+        <div class="scroll">
+        <table aria-labelledby="users-heading">
+          {% set columns = [t('Username','用户名'), t('Status','状态'), t('Space used / quota','已用空间 / 额度'),t('Last active · UTC','最近活跃 · UTC'), t('Sessions','累计会话'), t('Active time','活跃时长'), t('Account','账号')] %}
+          <thead><tr>{% for title in columns %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for user in users %}
+            {% set a = user.activity %}
+            <tr data-uid="{{ user.uid }}" data-search="{{ user.name }}"
+                data-tags="{{ 'disabled' if user.disabled else 'enabled' }}{% if not user.disabled and a.last_active and a.last_active >= summary.updated - 604800 %} recent{% endif %}{% if user.used * 5 >= user.quota * 4 %} full{% endif %}"
+                data-active="{{ a.last_active or 0 }}" data-seconds="{{ a.seconds }}" data-sessions="{{ a.sessions }}"
+                data-ratio="{{ user.ratio }}" data-used="{{ user.used }}" data-quota="{{ user.quota|gib }}"
+                data-created="{{ user.created|stamp }}" data-login="{{ a.last_login|stamp }}" data-logins="{{ a.logins }}"
+                data-inputs="{{ user.storage.inputs|size }}" data-projects="{{ user.storage.projects|size }}" data-pending="{{ user.storage.pending|size }}">
+              <td>{{ user_button(user) }}</td><td>{{ badge(user) }}</td>
+              <td data-label="{{ columns[2] }}"><div class="usage"><span>{{ user.used|size }} / {{ user.quota|size }}</span>{{ bar(user) }}</div></td>
+              <td data-label="{{ columns[3] }}">{{ a.last_active|stamp }}</td>
+              <td data-label="{{ columns[4] }}">{{ a.sessions }}</td>
+              <td data-label="{{ columns[5] }}">{{ a.seconds|duration }}</td>
+              <td><button class="manage" type="button" data-detail="{{ user.uid }}">{{ t('Details','详情') if user.uid=='owner' else t('Manage','管理') }}{{ icon('next') }}</button></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {{ pager() }}
+      </div>
+      <p class="information">{{ icon('info') }}{{ t('Activity totals start when tracking was enabled. A session restarts after 30 minutes away. Estimated active time pauses after 60 idle seconds.', '统计从启用活跃记录时开始。离开 30 分钟后重新计入会话，闲置 60 秒后暂停估算活跃时长。') }}</p>
+    </section>
+
+    <section class="pane" id="invites" aria-labelledby="invites-heading">
+      {{ toolbar('invites', t('Invitations','邀请码'), t('One registration per code. The full code is shown only when issued.', '每个邀请码限注册一次，完整代码仅在生成时显示。')) }}
+      {% if issued %}
+        <div id="issued" class="panel issued">
+          <strong>{{ t('Invitation created','邀请码已生成') }}</strong>
+          <input id="invite-code" readonly autocomplete="off" spellcheck="false" value="{{ issued.code }}" aria-label="{{ t('Invitation code','邀请码') }}">
+          <button type="button" class="primary" id="copy-code" hidden>{{ t('Copy code','复制邀请码') }}</button>
+          <a class="button done" href="{{ admin }}&amp;view=invites#invites">{{ t('Done','完成') }}</a>
+          <span id="copy-result" role="status"></span>
+          <p>{{ t('Copy this code before leaving the page.', '请在离开页面前复制邀请码。') }}</p>
+        </div>
       {% else %}
-        <span class="status {{ 'disabled' if user.disabled else 'active' }}">{{ t('Disabled','已停用') if user.disabled else t('Active','已启用') }}</span>
+        <form class="panel generator" method="post" action="{{ admin }}">
+          {{ fields('issue') }}<input type="hidden" name="nonce" value="{{ nonce }}">
+          <div><h3>{{ t('New invitation','新建邀请码') }}</h3>
+          {% if settings.enabled %}
+            <p>{{ t('Six characters, case insensitive','六位字符，不区分大小写') }}</p>
+          {% else %}
+            <p>{{ t('Registration is paused.','注册已暂停。') }} <a href="#settings">{{ t('Registration settings','注册设置') }}</a></p>
+          {% endif %}</div>
+          <label>{{ t('Valid for (days)','有效期（天）') }}<input name="days" type="number" min="1" max="365" step="1" required value="7"></label>
+          <label>{{ t('Quota (GiB)','额度（GiB）') }}{{ quota_input(settings.quota) }}</label>
+          <button type="submit" class="primary" {% if not settings.enabled %}disabled{% endif %}>{{ icon('add') }}{{ t('Generate code','生成邀请码') }}</button>
+        </form>
       {% endif %}
-      </td>
-      <td data-label="{{ columns[2] }}">{{ user.created|stamp }}</td>
-      <td data-label="{{ columns[3] }}" class="num" title="{{ t('Last login','最近登录') }} · {{ activity.last_login|stamp }} UTC">{{ activity.logins }}</td>
-      <td data-label="{{ columns[4] }}" class="num">{{ activity.sessions }}</td>
-      <td data-label="{{ columns[5] }}" class="num">{{ activity.seconds|duration }}</td>
-      <td data-label="{{ columns[6] }}">{{ activity.last_active|stamp }}</td>
-      <td data-label="{{ columns[7] }}">{{ storage(user.used, user.quota) }}</td>
-      {% if is_owner %}
-        <td data-label="{{ columns[8] }}">—</td>
-        <td data-label="{{ columns[9] }}">—</td>
-      {% else %}
-        <td data-label="{{ columns[8] }}">
-          <form method="post" action="{{ admin }}" class="inline">
-            {{ fields('quota') }}
-            <input type="hidden" name="uid" value="{{ user.uid }}">
-            {{ quota_input(user.quota,user.name) }}
-            <button type="submit">{{ t('Save','保存') }}</button>
-          </form>
-        </td>
-        <td data-label="{{ columns[9] }}" class="access">
-          <form method="post" action="{{ admin }}"
-            {% if not user.disabled %}data-confirm="{{ t('Disable ', '确认停用 ') }}{{ user.name }}{{ t(' and end all their sessions? Their files will be kept.', ' 并结束其全部登录会话？该用户的文件会保留。') }}"{% endif %}>
-            {{ fields('enable' if user.disabled else 'disable') }}
-            <input type="hidden" name="uid" value="{{ user.uid }}">
-            <button type="submit" {% if not user.disabled %}class="danger"{% endif %}>{{ t('Enable','启用') if user.disabled else t('Disable','停用') }}</button>
-          </form>
-        </td>
-      {% endif %}
-    </tr>
-  {% endmacro %}
-  <div class="table-scroll">
-    <table aria-labelledby="users-heading">
-      <thead><tr>{% for title in columns %}<th scope="col"{% if loop.index0 in (3,4,5) %} class="num"{% endif %}>{{ title }}</th>{% endfor %}</tr></thead>
-      <tbody>
-        {{ user_row(dict(name=owner_name, created=none, used=owner_used, quota=owner_quota, activity=owner_activity), true) }}
-        {% for user in users %}{{ user_row(user) }}{% endfor %}
-      </tbody>
-    </table>
-    <p class="empty" role="status" hidden>{{ t('No matching users.', '未找到匹配的用户。') }}</p>
-  </div>
-</section>
-<section class="pane" id="invites" aria-labelledby="invites-heading">
-  <div class="toolbar">
-    <h2 id="invites-heading">{{ t('Invitations','邀请码') }}</h2>
-    <form id="issue" method="post" action="{{ admin }}" class="inline">
-      {{ fields('issue') }}
-      <input type="hidden" name="nonce" value="{{ nonce }}">
-      <label>{{ t('Valid for (days)','有效期（天）') }}
-        <input type="number" name="days" min="1" max="365" step="1" value="7" required>
-      </label>
-      <label>{{ t('User quota (GiB)','用户额度（GiB）') }}{{ quota_input(settings.quota) }}</label>
-      <button type="submit" class="primary" {% if not settings.enabled %}disabled{% endif %}>{{ icon('add') }}{{ t('Generate code','生成邀请码') }}</button>
-    </form>
-  </div>
-  <p class="info">{{ icon('info') }}
-    {% if settings.enabled %}
-      <span>{{ t('Each six-character code admits one user. Codes are case-insensitive. Only the final two characters appear below. All times in UTC.',
-                  '六位邀请码不区分大小写，每码仅限一人注册。列表只显示末两位，时间均为 UTC。') }}</span>
-    {% else %}
-      <span>{{ t('Registration is paused.', '注册已暂停。') }} <a href="#settings">{{ t('Registration settings','注册设置') }}</a></span>
-    {% endif %}
-  </p>
-  {% if issued %}
-  <div id="issued" class="issued">
-    <strong>{{ t('Invitation created','邀请码已生成') }}</strong>
-    <input id="invite-code" readonly autocomplete="off" spellcheck="false" value="{{ issued.code }}"
-      aria-label="{{ t('Invitation code','邀请码') }}">
-    <button type="button" class="primary" id="copy-code" hidden>{{ t('Copy code','复制邀请码') }}</button>
-    <a class="button done" href="{{ admin }}&amp;view=invites#invites">{{ t('Done','完成') }}</a>
-    <span id="copy-result" role="status"></span>
-    <span>{{ t('Copy the code now. It is shown only once.', '请立即复制，完整邀请码只显示一次。') }}</span>
-  </div>
-  {% endif %}
-  {% if invites %}
-  {% set columns = [t('Code ending','末两位'), t('Status','状态'), t('Quota','额度'), t('Issued','生成时间'), t('Expires','过期时间'), t('Redeemed by','注册用户'), t('Redeemed','使用时间'), t('Action','操作')] %}
-  {% set statuses = {'active':t('Unused','未使用'), 'used':t('Used','已使用'), 'revoked':t('Revoked','已撤销'), 'expired':t('Expired','已过期')} %}
-  <div class="table-scroll">
-    <table aria-labelledby="invites-heading">
-      <thead><tr>{% for title in columns %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
-      <tbody>
-      {% for invite in invites %}
-        <tr>
-          <td data-label="{{ columns[0] }}"><code>…{{ invite.suffix[-2:] }}</code></td>
-          <td data-label="{{ columns[1] }}"><span class="status {{ invite.status }}">{{ statuses[invite.status] }}</span></td>
-          <td data-label="{{ columns[2] }}">{{ invite.quota|size }}</td>
-          <td data-label="{{ columns[3] }}">{{ invite.created|stamp }}</td>
-          <td data-label="{{ columns[4] }}">{{ invite.expires|stamp }}</td>
-          <td data-label="{{ columns[5] }}" class="name">{{ invite.used_by or '—' }}</td>
-          <td data-label="{{ columns[6] }}">{{ invite.used_at|stamp }}</td>
-          <td data-label="{{ columns[7] }}" class="access">
-            {% if invite.status == 'active' %}
-            <form method="post" action="{{ admin }}" data-confirm="{{ t('Permanently revoke the code ending in ', '确认撤销末两位为 ') }}{{ invite.suffix[-2:] }}{{ t('?', ' 的邀请码？') }}">
-              {{ fields('revoke') }}
-              <input type="hidden" name="id" value="{{ invite.id }}">
-              <button type="submit" class="danger">{{ t('Revoke','撤销') }}</button>
-            </form>
-            {% else %}—{% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-    <p class="empty">{{ t('No invitations issued yet.', '尚未生成邀请码。') }}</p>
-  {% endif %}
-</section>
-<section class="pane" id="settings" aria-labelledby="settings-heading">
-  <div class="toolbar"><h2 id="settings-heading">{{ t('Registration settings','注册设置') }}</h2></div>
-  <form method="post" action="{{ admin }}">
-    {{ fields('settings') }}
-    <label>
-      <input type="checkbox" name="enabled" value="1" {% if settings.enabled %}checked{% endif %}>
-      {{ t('Allow registration with an invitation','允许使用邀请码注册') }}
-    </label>
-    <p>{{ t('Pausing registration leaves existing accounts and invitation expiry dates unchanged.', '暂停注册不影响已有账号，也不改变邀请码的有效期。') }}</p>
-    <label>{{ t('Default quota (GiB)','默认额度（GiB）') }}{{ quota_input(settings.quota) }}</label>
-    <p>{{ t('This default applies to new invitations. Existing codes and accounts keep their quotas.', '此默认值用于新生成的邀请码。已有邀请码和用户的额度保持不变。') }}</p>
-    <button type="submit" class="primary">{{ t('Save settings','保存设置') }}</button>
-  </form>
-</section>
-</main>
+      <div class="panel directory">
+        {{ controls(false) }}
+        {% set columns = [t('Code ending','末两位'), t('Status','状态'), t('Quota','额度'), t('Issued · UTC','生成时间 · UTC'), t('Expires · UTC','过期时间 · UTC'), t('Redeemed by','注册用户'), t('Action','操作')] %}
+        {% set statuses = {'active':t('Unused','未使用'), 'used':t('Used','已使用'), 'revoked':t('Revoked','已撤销'), 'expired':t('Expired','已过期')} %}
+        <div class="scroll">
+          <table aria-labelledby="invites-heading">
+            <thead><tr>{% for title in columns %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for invite in invites %}
+              <tr data-search="{{ invite.suffix[-2:] }} {{ invite.used_by or '' }}" data-tags="{{ invite.status }}{% if invite.status=='active' and invite.expires <= summary.updated + 259200 %} soon{% endif %}"
+                  data-expires="{{ -invite.expires }}" data-redeemed="{{ invite.used_at or 0 }}">
+                <td><code>••••{{ invite.suffix[-2:] }}</code></td>
+                <td><span class="status {{ invite.status }}">{{ statuses[invite.status] }}</span></td>
+                <td data-label="{{ columns[2] }}">{{ invite.quota|size }}</td>
+                <td data-label="{{ columns[3] }}">{{ invite.created|stamp }}</td>
+                <td data-label="{{ columns[4] }}">{{ invite.expires|stamp }}</td>
+                <td data-label="{{ columns[5] }}"><div class="redeemed"><bdi>{{ invite.used_by or '—' }}</bdi>{% if invite.used_at %}<small>{{ invite.used_at|stamp }} UTC</small>{% endif %}</div></td>
+                <td>
+                  {% if invite.status == 'active' %}
+                    <form method="post" action="{{ admin }}" data-confirm="{{ t('Permanently revoke the code ending in ', '确认撤销末两位为 ') }}{{ invite.suffix[-2:] }}{{ t('?', ' 的邀请码？') }}">
+                      {{ fields('revoke') }}<input type="hidden" name="id" value="{{ invite.id }}">
+                      <button type="submit" class="danger">{{ t('Revoke','撤销') }}</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if not invites %}<p class="empty">{{ t('No invitations issued yet.', '尚未生成邀请码。') }}</p>{% endif %}
+        {{ pager() }}
+      </div>
+    </section>
+
+    <section class="pane" id="settings" aria-labelledby="settings-heading">
+      {{ toolbar('settings', t('Registration','注册设置'), t('Set how new members join this site.', '设置新成员的注册方式和默认空间。')) }}
+      <form method="post" class="panel policy" action="{{ admin }}">
+        {{ fields('settings') }}
+        <div class="setting">
+          <div><label for="enabled">{{ t('Allow registration with an invitation','允许使用邀请码注册') }}</label>
+          <p>{{ t('Pausing registration leaves existing accounts and invitation expiry dates unchanged.', '暂停注册不影响已有账号，也不改变邀请码的有效期。') }}</p></div>
+          <input id="enabled" role="switch" type="checkbox" name="enabled" value="1" {% if settings.enabled %}checked{% endif %}>
+        </div>
+        <div class="setting">
+          <div><label for="default-quota">{{ t('Default quota (GiB)','默认额度（GiB）') }}</label>
+          <p>{{ t('The default applies to new invitations. Existing invitations and accounts keep their quotas.', '此默认值用于新生成的邀请码。已有邀请码和用户的额度保持不变。') }}</p></div>
+          <input id="default-quota" name="quota" type="number" min="1" max="8388607" step="1" required value="{{ settings.quota|gib }}">
+        </div>
+        <div class="policy-actions">
+          <a href="#invites">{{ t('Manage invitations','管理邀请码') }}{{ icon('next') }}</a>
+          <button class="primary" type="submit">{{ t('Save settings','保存设置') }}</button>
+        </div>
+      </form>
+    </section>
+  </main>
 </div>
+<dialog id="account" aria-labelledby="account-name">
+  <div class="dialog-heading"><h2 id="account-name"></h2><span data-badge></span>
+    <button type="button" class="square" data-close aria-label="{{ t('Close','关闭') }}">{{ icon('close') }}</button>
+  </div>
+  <div class="account-body">
+    <h3>{{ t('Activity','账号活跃情况') }} <small>UTC</small></h3>
+    <dl class="details">
+      <dt>{{ t('Registered','注册时间') }}</dt><dd data-field="created"></dd>
+      <dt>{{ t('Last sign-in','上次登录') }}</dt><dd data-field="login"></dd>
+      <dt>{{ t('Last active','最近活跃') }}</dt><dd data-field="last"></dd>
+      <dt>{{ t('Sign-ins','登录次数') }}</dt><dd data-field="logins"></dd>
+      <dt>{{ t('Sessions','会话次数') }}</dt><dd data-field="sessions"></dd>
+      <dt>{{ t('Active time','活跃时长') }}</dt><dd data-field="duration"></dd>
+    </dl>
+    <h3>{{ t('Personal storage','个人空间') }}</h3>
+    <div data-usage></div>
+    <dl class="breakdown">
+      <dt><i class="inputs"></i>{{ t('Source files','源文件') }}</dt><dd data-field="inputs"></dd>
+      <dt><i class="projects"></i>{{ t('Projects & autosaves','项目与自动保存') }}</dt><dd data-field="projects"></dd>
+      <dt><i class="pending"></i>{{ t('Temporary files','临时文件') }}</dt><dd data-field="pending"></dd>
+    </dl>
+    <form class="quota" method="post" action="{{ admin }}">
+      {{ fields('quota') }}<input type="hidden" name="uid">
+      <label for="user-quota">{{ t('Quota (GiB)','额度（GiB）') }}</label>
+      <input id="user-quota" name="quota" type="number" min="1" max="8388607" step="1" required>
+      <button type="submit" class="primary">{{ t('Save quota','保存额度') }}</button>
+    </form>
+    <div class="access">
+      <div><h3>{{ t('Account access','账号访问权限') }}</h3>
+        <p data-when="disable">{{ t('Disabling ends current sessions and keeps the user’s files.', '停用将结束当前登录会话，并保留用户文件。') }}</p>
+        <p data-when="enable">{{ t('Enabling restores sign-in with the existing password.', '重新启用后可使用原密码登录。') }}</p>
+      </div>
+      {% for action in ['enable','disable'] %}
+        <form data-when="{{ action }}" method="post" action="{{ admin }}" {% if action == 'disable' %}data-confirm="{{ t('End active sessions and disable this account?','确认停用账号并结束所有登录会话？') }}"{% endif %}>
+          {{ fields(action) }}<input type="hidden" name="uid">
+          <button type="submit" class="{{ 'danger' if action == 'disable' else '' }}">{{ t('Disable','停用') if action == 'disable' else t('Enable','启用') }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  </div>
+</dialog>
 </body>
 </html>

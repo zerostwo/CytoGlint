@@ -2325,7 +2325,9 @@ impl Session {
         // Only a captured standalone view can preview. Live controls can
         // change other samples' working columns, so those edits wait for commit.
         let preview = command == "preview_gate";
-        if preview && (previous.is_none() || payload.as_object().map(|p| p.len()) != Some(2)
+        let counts_only = preview && payload["omit_statistics"] == true;
+        if preview && (previous.is_none()
+            || payload.as_object().map(|p| p.len()) != Some(if counts_only { 3 } else { 2 })
             || payload.get("shape").is_none() || !payload["id"].is_string()) {
             return Err("Gate preview unavailable".into());
         }
@@ -2606,12 +2608,21 @@ impl Session {
             // Only metadata is swapped during synchronous evaluation. Restore it
             // even on an error. Never log an edit or advance the accepted view.
             let old = std::mem::replace(&mut self.samples[index].gates, gates);
-            let result = self.view_with_previous(previous);
-            if let (Some(view), Ok(output)) = (previous, &result) {
-                if let Some(membership) = &view.axes.borrow().1 {
-                    membership.remember_preview(&self.samples[index], output);
+            let result = if counts_only {
+                // Membership, dependent gates and plotted highlights still
+                // use every event. A hidden statistics table needs no channel
+                // reductions while dragging. Never cache an empty result.
+                self.multiplot_view_inner(previous, None, false)
+                    .and_then(|view| self.complete_view(view))
+            } else {
+                let result = self.view_with_previous(previous);
+                if let (Some(view), Ok(output)) = (previous, &result) {
+                    if let Some(membership) = &view.axes.borrow().1 {
+                        membership.remember_preview(&self.samples[index], output);
+                    }
                 }
-            }
+                result
+            };
             self.samples[index].gates = old;
             return result;
         }
@@ -2632,6 +2643,14 @@ impl Session {
         self.view_with_previous(previous)
     }
     pub(crate) fn multiplot_view(&self, previous: Option<&PreviousView>, preview: Option<QuickPreview>) -> Result<Value, String> {
+        self.multiplot_view_inner(previous, preview, true)
+    }
+    fn multiplot_view_inner(
+        &self,
+        previous: Option<&PreviousView>,
+        preview: Option<QuickPreview>,
+        include_statistics: bool,
+    ) -> Result<Value, String> {
         // Compensation changes both membership and the event values. An accepted
         // view is never a valid cache for a private draft, even at equal counts.
         let previous = if preview.is_some() { None } else { previous };
@@ -2772,7 +2791,9 @@ impl Session {
             if Some(&s.id) == self.active_id.as_ref() {
                 active_gates = gs;
                 let selected = statistics_scope(s);
-                if let Some(cached) = previous
+                if !include_statistics {
+                    debug_assert!(preview.is_none());
+                } else if let Some(cached) = previous
                     .filter(|_| unchanged(selected))
                     .and_then(|v| v.statistics.iter().find(|entry| {
                         entry.sample == s.id && entry.scope.as_deref() == selected

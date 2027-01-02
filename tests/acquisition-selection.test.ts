@@ -39,3 +39,21 @@ test("an inventory refresh rechecks the current sample without mutating the sour
   assert.equal(acquisitionList(file, lib, choice).start, b);
   assert.equal(acquisitionList({...file,samples:[]}, lib, choice).start, undefined);
 });
+
+test("large inventories render one page while searching all records and never open a hidden page",()=>{
+  const samples=Array.from({length:10000},(_,i)=>({...a,id:String(i+1),name:"Well "+(i+1)}));
+  const many={...file,samples};
+  const start=acquisitionList(many,lib,emptyChoice);
+  assert.equal(start.tubes.length,10000);
+  assert.equal(start.visible.length,128);
+  assert.equal(start.pages,79);
+  const choice={needle:"",selected:"9999"};
+  assert.equal(acquisitionList(many,lib,choice).start?.id,"9999");
+  const page=acquisitionList(many,lib,{...choice,page:1});
+  assert.equal(page.start?.id,"129");
+  assert.equal(page.visible.length,128);
+  const last=acquisitionList(many,lib,{...choice,page:99});
+  assert.equal(last.visible.length,16);
+  assert.equal(last.start?.id,"9999");
+  assert.equal(acquisitionList(many,lib,{...choice,needle:"Well 10000"}).start?.id,"10000");
+});

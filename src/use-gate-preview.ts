@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { previewGate, usingServerWell } from "./bridge";
 import type { Shape, Workspace } from "./types";
 
-type Request = { id: string; shape: Shape; key: string };
+type Request = { id: string; shape: Shape; key: string; omitStatistics: boolean };
 type Gesture = {
   base: Workspace;
   id: string;
@@ -21,7 +21,7 @@ type Frame = {
 
 // One engine job plus one replaceable pointer position. A frame may trail
 // a moving pointer, so explicitly label it until its geometry has caught up.
-export function useGatePreview(workspace: Workspace | null | undefined) {
+export function useGatePreview(workspace: Workspace | null | undefined, omitStatistics = false) {
   const gesture = useRef<Gesture | undefined>(undefined);
   const running = useRef(false);
   const timer = useRef(0);
@@ -38,7 +38,7 @@ export function useGatePreview(workspace: Workspace | null | undefined) {
       cancel();
       show(undefined);
     },
-    [workspace, cancel],
+    [workspace, omitStatistics, cancel],
   );
 
   async function pump() {
@@ -50,7 +50,7 @@ export function useGatePreview(workspace: Workspace | null | undefined) {
     running.current = true;
     const start = performance.now();
     try {
-      const result = await previewGate(job.id, job.shape);
+      const result = await previewGate(job.id, job.shape, job.omitStatistics);
       if (g !== gesture.current) return;
       if (result.active_id !== g.base.active_id || result.active_plot_id !== g.base.active_plot_id)
         throw Error("Workspace changed");
@@ -81,7 +81,7 @@ export function useGatePreview(workspace: Workspace | null | undefined) {
     if (g.unavailable || key === g.key) return;
     if (g.result && g.resolved === g.key) show({ base: g.base, id, result: g.result, status: "updating" });
     g.key = key;
-    g.next = { id, shape, key };
+    g.next = { id, shape, key, omitStatistics };
     if (!running.current && !timer.current) timer.current = window.setTimeout(pump, usingServerWell() ? 30 : 10);
   }
   function submit(id: string, shape: Shape, commit: () => Promise<boolean>) {

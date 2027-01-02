@@ -21,13 +21,14 @@ test("missing, invalid or contradictory copy counts never imply a fraction",()=>
 });
 test("a completed byte counter does not measure indexing, verification, saving or refresh",()=>{
   for(const zh of [true,false]){
-    for(const stage of ["connecting","checking","indexing","saving","listing","done","other",null]){
+    for(const stage of ["connecting","checking","indexing","verifying","saving","listing","done","other",null]){
       const state=importStatus(zh,stage,100,100);
       assert.equal(state.percent,undefined);
       assert.equal(state.bytes,undefined);
       assert(!state.label.includes("%")&&!state.detail.includes("%"));
     }
     assert.match(importStatus(zh,"indexing").detail,zh?/无法取消/:/cannot be cancelled/);
+    assert.match(importStatus(zh,"verifying").detail,zh?/校验值/:/checksum/);
     assert.equal(importStatus(zh,"done").stage,"waiting");
   }
 });

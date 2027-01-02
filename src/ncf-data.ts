@@ -1,6 +1,6 @@
 // Bounded reads of a pre-indexed, immutable NCF. No entire-file ArrayBuffer.
 export interface Snapshot {
-  library?: {key: string; sd: string; compute: boolean; revision?:string};
+  library?: {key: string; sd: string; compute: boolean; revision?:string; onDemand?:boolean; canCombine?:boolean; allowBrowser?:boolean};
   size: number;
   sha: string;
   name: string;

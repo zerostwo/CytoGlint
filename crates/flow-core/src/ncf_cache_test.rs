@@ -96,6 +96,32 @@ fn ncf_branch_range(low: f64) -> Shape {
 }
 
 #[test]
+fn gate_drag_without_channel_rows_keeps_exact_counts_and_full_commit() {
+    let mut s = ncf_branch_fixture();
+    let original = s.view().unwrap();
+    let project = s.export_project().unwrap();
+    let mut cache = PreviousView::capture(&s, &original, None).unwrap();
+    cache.deltas = true;
+    let payload = json!({"id":"parent", "shape":ncf_polygon(11.5)});
+    let mut moving = payload.clone();
+    moving["omit_statistics"] = json!(true);
+    let preview = s.dispatch_gate("preview_gate", moving.clone(), Some(&cache)).unwrap();
+    assert_eq!(preview["statistics"], json!([]));
+    let generation = cache.axes.borrow().1.clone().unwrap();
+    assert!(generation.preview_statistics.get().is_none());
+    assert_eq!(s.export_project().unwrap(), project);
+    assert_eq!(s.view().unwrap(), original);
+    moving["omit_statistics"] = json!("true");
+    assert!(s.dispatch_gate("preview_gate", moving, Some(&cache)).is_err());
+    let accepted = cache.dispatch(&mut s, "set_gate", payload).unwrap();
+    assert_eq!(accepted["plot_views"], preview["plot_views"]);
+    assert_eq!(accepted["gates"], preview["gates"]);
+    assert_ne!(accepted["statistics"], original["statistics"]);
+    assert_eq!(accepted["statistics"], s.view().unwrap()["statistics"]);
+    assert_eq!(generation.masks, s.samples[0].masks().unwrap());
+}
+
+#[test]
 fn preview_statistics_follow_the_exact_gate_tree_without_advancing_the_accepted_view() {
     let mut s = ncf_branch_fixture();
     let original = s.view().unwrap();

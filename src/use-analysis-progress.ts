@@ -36,17 +36,32 @@ export function useAnalysisProgress(input:Input){
     clearTimeout(item.timer);
     item.timer=window.setTimeout(()=>flush(item),ms);
   }
+  // Plot selection may already have queued a draft when a new gate starts.
+  // Give each vertex the usual quiet period before serializing a large well.
+  // Explicit retries, tab hiding and beforeunload still flush immediately.
+  function defer(){
+    const item=current.current;
+    if(item?.pending && !item.running && !item.captureError && status?.state==="saving")
+      schedule(item,350);
+  }
   function flush(item:Slot){
     clearTimeout(item.timer);
     if(item!==current.current || item.running || !item.pending || latest.current.blocked)return;
     const capture=item.pending;
+    const owner=latest.current;
     item.pending=undefined;
     item.running=true;
     show({state:"saving"});
     void saveProgress(capture,item.head).then(head=>{
       item.head=head;
       item.running=false;
-      if(current.current!==item || item.captureError)return;
+      if(item.captureError)return;
+      if(current.current!==item){
+        // A well can finish saving in the background. Only acknowledge its
+        // own, still-current capture. Leave the visible well's status alone.
+        if(owner.well && item.last===capture && !item.pending)owner.saved(capture.view);
+        return;
+      }
       if(item.pending){schedule(item,0);return;}
       latest.current.saved(capture.view);
       show({state:"saved",local:head.local});
@@ -118,5 +133,5 @@ export function useAnalysisProgress(input:Input){
       window.removeEventListener("online",retry);
     };
   },[]);
-  return {status,resume,retry:()=>current.current&&flush(current.current)};
+  return {status,resume,defer,retry:()=>current.current&&flush(current.current)};
 }

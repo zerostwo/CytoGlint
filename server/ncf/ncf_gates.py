@@ -16,6 +16,10 @@ else:
     from ncf_graph import Array, Ref, parse_graph, same_ref
 
 
+class UnsupportedQuadrant(ValueError):
+    """A native four-way drawing cannot be decoded as independent gates."""
+
+
 def _number(value):
     if type(value) not in (float, int) or not isfinite(value):
         raise ValueError("Invalid source geometry")
@@ -123,6 +127,10 @@ def extract_gates(blob: bytes, parsed=None) -> list[dict]:
                 raise ValueError("Mismatched drawing owner")
             collection = resolve(resolve(draw["DrawObject+_gates"])["list"])
             refs = items(collection["items"])
+            if classes.get(draw_ref) == "DrawTools.DrawQuadrant" and len(refs) == 4:
+                # Neither display names nor the order or event counts in this
+                # collection prove which source gate owns each quadrant.
+                raise UnsupportedQuadrant("Unsupported source quadrant")
             if len(refs) != 1:
                 raise ValueError("Expected one gate for this drawing")
             gate = resolve(refs[0], "NovoCyte.ExpClass.Gate")

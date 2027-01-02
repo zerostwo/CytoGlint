@@ -267,6 +267,25 @@ def selection(provider, token):
     return item
 
 
+def copy_keys(provider, item, auth=None):
+    """Identity of an imported revision. A fresh ticket is still required."""
+    def key(scope, version):
+        fields = [provider, scope, item["id"], version, item["size"]]
+        return "cloud:" + hashlib.sha256(json.dumps(fields).encode()).hexdigest()
+
+    if auth is None:
+        auth = credentials(provider) if provider == "nextcloud" else item
+    old = key(auth["connection"], item["version"])
+    if provider != "nextcloud":
+        return (old,)
+    if item.get("connection", auth["connection"]) != auth["connection"]:
+        abort(409)
+    # Login flow tokens rotate, but the DAV server and canonical account ID
+    # name the same namespace. Never identify a remote file by its name alone.
+    scope = [auth["base"], auth["uid"]]
+    return key(scope, item["version"].strip('"')), old
+
+
 @contextmanager
 def download(provider, item, *, verify_only=False):
     auth = credentials(provider)
@@ -283,6 +302,9 @@ def download(provider, item, *, verify_only=False):
             if response.headers.get("ETag", "").strip('"') != item["version"].strip(
                 '"'
             ):
+                abort(409)
+            size = response.headers.get("Content-Length")
+            if verify_only and size is not None and int(size) != item["size"]:
                 abort(409)
             yield response
         return
@@ -352,7 +374,7 @@ def nextcloud_auth(login, password, base):
     }
 
 
-def configure(app, session_id, origin, root, verify_owner):
+def configure(app, session_id, origin, root, verify_owner, database):
     app.config["FLOW_ROOT_STATE"] = root
 
     @app.post("/api/cloud/<provider>/setup")
@@ -563,18 +585,35 @@ fetch("/api/cloud" + location.pathname.slice(6) + "/complete", {
                 abort(409)
             folder, cursor = item["id"], item.get("cursor")
         entries, more = listing(provider, auth, folder, cursor)
+        # Only expose a link into the current user's library. A directory
+        # listing never transfers or hashes the contents of the drive.
+        with database() as db:
+            copies = {
+                (r["remote_id"], r["size"]): r["id"]
+                for r in db.execute("""
+                    SELECT f.remote_id, f.size, f.id FROM files f JOIN managed m USING(id)
+                    WHERE m.origin=? AND f.remote_id LIKE 'cloud:%' AND f.digest<>''
+                    ORDER BY f.id DESC
+                """, (provider,))
+            }
 
         def ticket(row):
             return seal(provider + ":item", dict(row, connection=auth["connection"]))
 
+        def entry(row):
+            data = {k: row[k] for k in ("name", "folder", "size")}
+            data["ticket"] = ticket(row)
+            if copies and not row["folder"] and row.get("version"):
+                for ref in copy_keys(provider, row, auth):
+                    saved = copies.get((ref, row["size"]))
+                    if saved and (g.home / "inputs" / saved).is_file():
+                        data["savedId"] = saved
+                        break
+            return data
+
         return jsonify(
             items=[
-                {
-                    "name": row["name"],
-                    "folder": row["folder"],
-                    "size": row["size"],
-                    "ticket": ticket(row),
-                }
+                entry(row)
                 for row in entries
                 if valid_name(row["name"])
                 and (row["folder"] or row["name"].lower().endswith((".fcs", ".ncf")))

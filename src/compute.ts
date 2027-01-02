@@ -14,6 +14,10 @@ export const computeHeaders = {
   "X-FlowForge": "1",
 };
 
+// Only a rejected open can switch engines. A command on an existing
+// server session must never be repeated against a fresh browser engine.
+export class ComputeCapacity extends Error {}
+
 async function problem(res: Response) {
   if (res.status === 507) return new Error(libraryLabel("服务器剩余空间不足。"));
   const text = (await res.json().catch(() => null))?.error;
@@ -44,6 +48,7 @@ export class Compute {
       headers: { ...computeHeaders, "X-Flow-Drawings": "v2" },
       body: JSON.stringify(source),
     });
+    if (res.status === 429) throw new ComputeCapacity((await problem(res)).message);
     if (!res.ok) throw await problem(res);
     this.session = res.headers.get("X-Flow-Session") || "";
     if (!/^[a-f0-9]{32}$/.test(this.session))
@@ -63,6 +68,7 @@ export class Compute {
       "export_event_selection",
       "export_post_gain_events",
       "export_project",
+      "export_draft",
     ].includes(command);
     for (let attempt = 0; ; attempt++) {
       let res: Response | undefined;
@@ -83,12 +89,12 @@ export class Compute {
           this.interrupted = true;
           throw Error("Invalid response sequence. Reopen the well.");
         }
-        if (command === "export_project") return await res.blob();
+        if (command === "export_project" || command === "export_draft") return await res.blob();
         if (large) return new Uint8Array(await res.arrayBuffer());
         return this.decode(await res.json());
       } catch (e) {
         if ((res && !res.ok) || this.interrupted) throw e;
-        if (attempt === 0 && !large && command !== "save_well") continue;
+        if (attempt === 0 && !large && command !== "save_well" && command !== "stage_draft") continue;
         // A truncated reply must never advance the plot delta decoder.
         if (!large || !res) this.interrupted = true;
         throw Error(

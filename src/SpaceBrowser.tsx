@@ -2,11 +2,14 @@ import { createPortal } from "react-dom";
 import { ResumeProgress } from "./LibraryProgress";
 import { askConfirmation } from "./ask-confirmation";
 import { acquisitionList, emptyChoice, openAnalysis, type AcquisitionChoice } from "./acquisition-selection";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   Cloud,
   HardDrive,
   Folder,
+  FolderOpen,
   FolderPlus,
   Pencil,
   Upload,
@@ -29,7 +32,10 @@ import {
   type Space,
 } from "./library";
 import { importStatus, fileSize as size, type ImportStatus } from "./import-progress";
-import { importWindow, ImportProgress } from "./ImportWindow";
+import { importWindow } from "./ImportWindow";
+import { SpaceImport, runSpaceImport, useImporting, type ImportJob } from "./SpaceImport";
+import { deviceMemory, ncfOpening, useSinglePreference } from "./ncf-opening";
+import { finishTransfer, openSavedCopy, uploadToSpace } from "./space-transfer";
 import "./styles/SpaceBrowser.css";
 
 const drives = {
@@ -37,8 +43,21 @@ const drives = {
   onedrive: "OneDrive",
   nextcloud: "Nextcloud",
 };
-type Remote = { ticket: string; name: string; folder: boolean; size: number };
-type Row = { name: string; folder: boolean; file?: Entry; remote?: Remote };
+type Remote = { ticket: string; name: string; folder: boolean; size: number; savedId?: string };
+type SortKey = "name"|"count"|"events"|"size";
+type Row = { name:string; folder:boolean; file?:Entry; remote?:Remote;
+  stats?: { count:number; events:number; onDemand:boolean } };
+const byName = new Intl.Collator(undefined, {numeric:true});
+function fileRow(file:Entry, single:boolean):Row {
+  const records = file.samples.filter(sample => !sample.error);
+  const events = records.reduce((sum, row)=>sum+row.events,0);
+  return { name:leaf(file.path), folder:false, file, stats:{
+    count:records.length, events, onDemand:ncfOpening(records,deviceMemory(),single).onDemand,
+  }};
+}
+function numberFor(row:Row,key:Exclude<SortKey,"name">) {
+  return key==="size" ? (row.file?.size ?? row.remote?.size ?? 0) : row.stats?.[key] ?? 0;
+}
 const leaf = (path: string) => path.split("/").at(-1)!;
 const parent = (path: string) => path.split("/").slice(0, -1).join("/");
 export type SpaceSelection = {
@@ -88,8 +107,8 @@ export default function SpaceBrowser({
     [moving, move] = useState<Entry>(),
     [newFolder, create] = useState(false),
     [reading, setReading] = useState(""),
-    [waiting, wait] = useState<Drive>(),
-    [transfer, setTransfer] = useState<ImportStatus>();
+    [waiting, wait] = useState<Drive>();
+  const importing=useImporting();
   const [records, setRecords] = useState<{ id: string; digest: string; choice: AcquisitionChoice }>();
   const pick = (id: string) => {
     if (id !== selected) setRecords(undefined);
@@ -102,7 +121,7 @@ export default function SpaceBrowser({
   const [approval, setApproval] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   const link = drive && space.providers[drive];
-  const disabled = busy || !!pending;
+  const disabled = busy || !!pending || importing;
   const current = lib.files.find(
     (f) => f.id === selected && f.origin && parent(f.path) === folder,
   );
@@ -125,7 +144,6 @@ export default function SpaceBrowser({
     } catch (e) {
       fail(e instanceof Error ? e.message : String(e));
     } finally {
-      setTransfer(undefined);
       work("");
     }
   };
@@ -195,31 +213,17 @@ export default function SpaceBrowser({
     };
     return () => channel.close();
   }, [refresh, waiting]);
-  const upload = async (files: File[]) => {
-    for (const file of files) {
-      const meta = { parent: folder, name: file.name, size: file.size };
-      const { id } = await (await api("space/uploads", meta)).json();
-      try {
-        const block = 4 * 1024 ** 2;
-        for (let offset = 0; offset < file.size; offset += block) {
-          work(
-            file.name + " · " + Math.floor((offset / file.size) * 100) + "%",
-          );
-          await api(
-            "space/uploads/" + id + "/" + offset,
-            file.slice(offset, offset + block),
-          );
-        }
-        work(file.name + " · " + label("读取样本…", "Reading samples…"));
-        const saved = await (await api("space/finish/" + id, meta)).json();
+  const upload = (files: File[]) => {
+    if(disabled || !files.length)return;
+    fail("");
+    void runSpaceImport(zh,async job=>{
+      for (const file of files) {
+        job.start(file.name,importStatus(zh, "uploading", 0, file.size));
+        const saved = await uploadToSpace(api, file, folder, zh, job.show, job.signal);
         pick(saved.id);
         search("");
-      } catch (e) {
-        await api("space/cancel/" + id, {}).catch(() => {});
-        throw e;
       }
-      await refresh();
-    }
+    });
   };
   useEffect(() => {
     if (!approval) return;
@@ -292,53 +296,43 @@ export default function SpaceBrowser({
       await refresh();
     });
   };
-  const importFile = async (item: Remote, open = false) => {
-    if (!drive) return;
+  const importFile = (item: Remote, open = false, copy?: Entry) => {
+    if (!drive || disabled) return;
+    fail("");
+    void runSpaceImport(zh,job=>copyFile(job,drive,item,open,copy));
+  };
+  const copyFile = async (job:ImportJob, drive:Drive, item:Remote, open:boolean, copy?:Entry) => {
     // Acquire the tab during the user gesture. Do not transfer anything
     // if the browser has blocked the window.
     const tab = open ? window.open("about:blank", "_blank") : null;
     if (open && !tab) throw Error(label("请允许弹出窗口","Allow pop-ups to open NCF"));
     const view = tab ? importWindow(tab, table.current ?? document.body, item.name, drives[drive], zh) : undefined;
-    const ref = crypto.randomUUID().replaceAll("-", "");
     const show = (status: ImportStatus) => {
-      setTransfer(status);
+      job.show(status);
       view?.show(status);
     };
-    let done = false;
-    let timer: number;
-    const poll = async () => {
-      try {
-        const data = await (await api("space/progress/" + ref)).json();
-        if (!done) {
-          // The server can briefly return "done" or remove the polling entry
-          // before the POST resolves. Never navigate based on a progress poll.
-          show(importStatus(zh, data.stage === "listing" ? "waiting" : data.stage, data.received, data.total));
-        }
-      } catch {
-        if (!done) show(importStatus(zh, "waiting"));
-      }
-      if (!done) timer = window.setTimeout(poll, 400);
-    };
-    show(importStatus(zh, "connecting"));
-    timer = window.setTimeout(poll, 250);
+    const connecting=importStatus(zh, copy ? "reuse" : "connecting");
+    job.start(item.name,connecting);
+    view?.show(connecting);
+    let committed = false;
     try {
-      const saved = await (await api("space/import/" + drive, {
-        ticket: item.ticket, parent: folder, progress: ref, open,
-      })).json();
-      done = true;
-      setTransfer(importStatus(zh, "listing"));
+      const saved = copy
+        ? await openSavedCopy(api, drive, item.ticket, copy, zh, job.signal)
+        : await finishTransfer(api, "space/import/" + drive,
+            {ticket:item.ticket, parent:folder, open}, zh, show, job.signal);
+      committed = true;
       view?.open("/?" + new URLSearchParams({ncf:saved.id, sha:saved.sha, sd:saved.sd}));
-      await refresh();
-      if (!open) {
-        navigate(folder);
+      if (open) {
+        // The original drive pane stays open in this tab. Bind the badge to
+        // this ticket only, even if the user browsed elsewhere during copy.
+        list(rows=>rows.map(r=>r.ticket===item.ticket ? {...r,savedId:saved.id} : r));
+      } else {
+        navigate(saved.reused && typeof saved.parent==="string" ? saved.parent : folder);
         pick(saved.id);
       }
     } catch (e) {
-      if (!done) view?.fail();
+      if (!committed) view?.fail(e instanceof DOMException && e.name === "AbortError");
       throw e;
-    } finally {
-      done = true;
-      clearTimeout(timer);
     }
   };
   const listingState = useRef({lib, space, drive, folder, disabled});
@@ -372,7 +366,17 @@ export default function SpaceBrowser({
       await refresh();
     });
   };
-  const items: Row[] = drive
+  const [sort, sortBy] = useState<{key:SortKey; descending:boolean}>({key:"name",descending:false});
+  const single=useSinglePreference();
+  const savedCopies=useMemo(()=>{
+    const copies=new Map<string,Entry>();
+    if(drive)for(const f of lib.files){
+      if(f.origin===drive && f.cached && f.samples.length && f.digest)copies.set(f.id,f);
+    }
+    return copies;
+  },[drive,lib.files]);
+  // Progress ticks must not walk every acquisition or rebuild the sort order.
+  const items = useMemo<Row[]>(()=>drive
     ? remote.map((r) => ({ ...r, remote: r }))
     : [
         ...space.folders
@@ -380,15 +384,28 @@ export default function SpaceBrowser({
           .map((path) => ({ name: leaf(path), folder: true })),
         ...lib.files
           .filter((f) => f.origin && parent(f.path) === folder)
-          .map((file) => ({ name: leaf(file.path), folder: false, file })),
-      ];
-  const rows = items
-    .filter((f) => f.name.toLowerCase().includes(query.toLowerCase()))
-    .sort(
-      (a, b) =>
-        Number(b.folder) - Number(a.folder) ||
-        a.name.localeCompare(b.name, undefined, { numeric: true }),
-    );
+          .map(file=>fileRow(file,single)),
+      ],[space.folders,lib.files,folder,remote,drive,single]);
+  const order = drive && sort.key !== "size" ? "name" : sort.key;
+  const rows = useMemo(()=>{
+    const needle = query.toLowerCase();
+    return items.filter(row=>row.name.toLowerCase().includes(needle)).sort((a,b)=>{
+      if(a.folder !== b.folder) return a.folder ? -1 : 1;
+      const name = byName.compare(a.name,b.name);
+      const orderBy = order === "name" ? name : numberFor(a,order)-numberFor(b,order);
+      return (sort.descending ? -orderBy : orderBy) || name;
+    });
+  },[items,query,order,sort.descending]);
+  const heading=(key:SortKey,title:string,help?:string)=>{
+    const sorted=order===key;
+    const Arrow=sort.descending?ArrowDown:ArrowUp;
+    const action=sorted? !sort.descending : key!=="name";
+    return <span className={"sort-"+key}><button type="button" title={help || title}
+      aria-label={title+" · "+(action?label("降序排列","Sort descending"):label("升序排列","Sort ascending"))}
+      onClick={()=>sortBy({key,descending:action})}>
+      {title}{sorted&&<Arrow size={12} aria-hidden="true"/>}
+    </button></span>;
+  };
   const showProgress = items.some(row => row.file && progress.has(row.file));
   const fileCount = rows.filter(row => !row.folder).length;
   const folderSearch = (
@@ -485,7 +502,7 @@ export default function SpaceBrowser({
                 onChange={(e) => {
                   const files = Array.from(e.target.files || []);
                   e.target.value = "";
-                  void act(() => upload(files));
+                  upload(files);
                 }}
               />
               <button
@@ -512,8 +529,8 @@ export default function SpaceBrowser({
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
-        {transfer ? <ImportProgress status={transfer}/> :
-          pending && <p className="ff-info" role="status">{pending}</p>}
+        <SpaceImport zh={zh}/>
+        {pending && <p className="ff-info" role="status">{pending}</p>}
         {drive && link && !link.linked ? (
           <div className="space-link" key={drive}>
             <Cloud size={32} />
@@ -796,21 +813,32 @@ export default function SpaceBrowser({
                 </button>
               </form>
             )}
-            <div className="space-list" ref={table} aria-busy={!!reading} data-progress={showProgress || undefined}>
+            <div className="space-list" data-local={!drive || undefined} ref={table} aria-busy={!!reading} data-progress={showProgress || undefined}>
               <div className="space-row headings">
-                <span>{label("名称", "Name")}</span>
+                {heading("name",label("名称", "Name"))}
                 <span>{label("来源", "Source")}</span>
-                <span>{label("大小", "Size")}</span>
+                {heading("size",label("大小", "Size"))}
+                {!drive && <>
+                  {heading("count",label("采集数","Acquisitions"),label("可读取的采集数 / 全部采集数","Readable acquisitions / total acquisitions"))}
+                  {heading("events",label("事件数","Events"),label("可读取采集中的事件总数","Total events across readable acquisitions"))}
+                </>}
                 {showProgress && <span className="space-progress">{label("自动保存", "Autosave")}</span>}
                 <span />
               </div>
               {rows.map((row) => {
                 const { file, remote: r, name } = row;
+                const linked = r?.savedId && savedCopies.get(r.savedId);
+                const copy = linked && linked.size===r?.size ? linked : undefined;
+                const locate = () => {
+                  if(disabled || !copy)return;
+                  navigate(parent(copy.path));
+                  pick(copy.id);
+                };
                 const draft = file && progress.get(file);
                 const ncf = !row.folder && /[.]ncf$/i.test(name);
                 const openNcf = () => {
                   if (disabled || !ncf) return;
-                  if (r) void act(() => importFile(r, true));
+                  if (r) importFile(r, true, copy);
                   if (file) {
                     const { start } = acquisitionList(file, lib, file === current ? choice : emptyChoice);
                     if (start) openAnalysis(file, start, lib.server_compute);
@@ -832,13 +860,19 @@ export default function SpaceBrowser({
                     key={file?.id || r?.ticket || name}
                     data-selected={active}
                     onDoubleClick={e => {
-                      if (!(e.target as HTMLElement).closest(".space-actions,.space-progress")) openNcf();
+                      if (!(e.target as HTMLElement).closest(".space-actions,.space-progress")) {
+                        if (ncf) openNcf();
+                        else if (copy) locate();
+                      }
                     }}
                   >
                     <button
                       disabled={disabled}
                       onKeyDown={e => {
-                        if (ncf && e.key === "Enter") {e.preventDefault(); if (!e.repeat) openNcf()}
+                        if ((ncf || copy) && e.key === "Enter") {
+                          e.preventDefault();
+                          if (!e.repeat) ncf ? openNcf() : locate();
+                        }
                       }}
                       onClick={open}
                       aria-pressed={row.folder ? undefined : active}
@@ -846,6 +880,10 @@ export default function SpaceBrowser({
                     >
                       <Icon className={row.folder ? "space-folder" : ""} />
                       <span>{name}</span>
+                      {copy && <small className="space-in-library" title={copy.path}>
+                        {label("已导入","In My space")}
+                      </small>}
+                      {row.stats?.onDemand && <small className="space-on-demand" title={label("先打开所选采集，其他孔按需读取","Load the selected acquisition first, then other wells on demand")}>{label("按需读取","On demand")}</small>}
                     </button>
                     <span>
                       {row.folder
@@ -858,6 +896,12 @@ export default function SpaceBrowser({
                     <span>
                       {row.folder ? "—" : size(file?.size || r?.size || 0)}
                     </span>
+                    {!drive && <>
+                      <span className="sort-count">{file && row.stats ? row.stats.count===file.samples.length
+                        ? row.stats.count : row.stats.count+" / "+file.samples.length : ""}</span>
+                      <span className="sort-events">{row.stats?.count && Number.isSafeInteger(row.stats.events)
+                        ? row.stats.events.toLocaleString() : file ? "—" : ""}</span>
+                    </>}
                     {showProgress && <div className="space-progress">
                       {draft && <ResumeProgress item={draft} busy={disabled} resume={resume}/>}
                     </div>}
@@ -870,10 +914,14 @@ export default function SpaceBrowser({
                             aria-label={label("打开", "Open") + " " + name}>
                             {label("打开", "Open")}
                           </button>}
-                          <button disabled={disabled} onClick={() => void act(() => importFile(r))}
+                          {copy ? <button disabled={disabled} onClick={locate}
+                            aria-label={label("在个人空间中查看","Show in My space") + " " + name}
+                            title={label("在个人空间中查看","Show in My space") + " · " + copy.path}>
+                            <FolderOpen />{!ncf && label("查看","Show")}
+                          </button> : <button disabled={disabled} onClick={() => importFile(r)}
                             aria-label={label("导入","Import") + " " + name} title={label("导入到个人空间", "Import to your space")}>
                             <CloudDownload />{!ncf && label("导入", "Import")}
-                          </button>
+                          </button>}
                         </div>
                       )
                     ) : (

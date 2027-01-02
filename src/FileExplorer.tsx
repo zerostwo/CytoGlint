@@ -1,8 +1,8 @@
 import LocalFolderButton from "./LocalBrowser";
 import { TemplateShelf } from "./TemplateShelf";
-import {useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from "react";
 import {
-  Archive, ArrowUp, Files, ChevronRight, Database, ExternalLink, FileChartColumn,
+  Archive, ArrowUp, Files, ChevronLeft, ChevronRight, Database, ExternalLink, FileChartColumn,
   FilePlus2, Folder, FolderOpen, FolderTree, History, House, RefreshCw, Search, X,
 } from "lucide-react";
 import {GateMenu, type GateMenuPoint} from "./GateManagerMenu";
@@ -12,6 +12,7 @@ import {linkedSources, type Entry, type Revision, type Source, type Tube} from "
 import {libraryLabel} from "./library-labels";
 import {preparationStatus} from "./library-preparation";
 import {useDirectory} from "./file-explorer";
+import {acquisitionPage, acquisitionPageSize} from "./acquisition-selection";
 import {directory, rowsFor, targetFor, targetUrl, type Row} from "./file-explorer-model";
 import "./styles/FileExplorer.css";
 
@@ -58,11 +59,30 @@ export default function FileExplorer(props: Props) {
   const folder = model?.folders.get(path) ?? model?.root;
   const expanded = opened ?? model?.visible;
   const rows = useMemo(()=>folder && expanded ? rowsFor(folder,expanded,query) : [],[folder,expanded,query]);
-  const active = rows.find(r=>r.key===selected);
-  const focused = active ?? rows.find(r=>r.node.kind!=="folder" && r.node.current) ?? rows[0];
+  const [requested,setPage] = useState(0);
+  const {visible,page,pages,offset} = acquisitionPage(rows, requested);
+  const active = visible.find(r=>r.key===selected);
+  const focused = active ?? visible.find(r=>r.node.kind!=="folder" && r.node.current) ?? visible[0];
+  const pendingFocus = useRef<number | null>(null);
+  const focusRow = (index:number) =>
+    tree.current?.querySelectorAll<HTMLButtonElement>('[role="treeitem"]')[index]?.focus();
+  useLayoutEffect(()=>{
+    if(page!==requested) setPage(page);
+    if(pendingFocus.current===null) return;
+    const index = pendingFocus.current-offset;
+    pendingFocus.current=null;
+    if(tree.current) tree.current.scrollTop=0;
+    focusRow(index);
+  },[page,requested,offset]);
+  function moveTo(index: number) {
+    if(index<0 || index>=rows.length) return;
+    if(index>=offset && index<offset+visible.length) return focusRow(index-offset);
+    pendingFocus.current=index;
+    setPage(Math.floor(index/acquisitionPageSize));
+  }
   useEffect(()=>{if(!active) close();},[active,close]);
   function navigate(next: string) {
-    go(next); search(""); select(""); close();
+    go(next); search(""); setPage(0); select(""); close();
     if(tree.current) tree.current.scrollTop=0;
   }
   function disclose(row: Row) {
@@ -104,6 +124,8 @@ export default function FileExplorer(props: Props) {
     switch(event.key) {
       case "ArrowUp": next--; break;
       case "ArrowDown": next++; break;
+      case "PageUp": next=Math.max(0,index-acquisitionPageSize); break;
+      case "PageDown": next=Math.min(rows.length-1,index+acquisitionPageSize); break;
       case "Home": next=0; break;
       case "End": next=rows.length-1; break;
       case "ArrowRight":
@@ -127,7 +149,7 @@ export default function FileExplorer(props: Props) {
     }
     event.stopPropagation();
     event.preventDefault();
-    if(next!==index) tree.current?.querySelectorAll<HTMLButtonElement>('[role="treeitem"]')[next]?.focus();
+    if(next!==index) moveTo(next);
   }
   const item = active?.node;
   const file = item?.kind==="file" ? item.file : undefined;
@@ -185,9 +207,9 @@ export default function FileExplorer(props: Props) {
       <button title={reload} aria-label={reload} disabled={loading} onClick={()=>void refresh()}><RefreshCw size={13}/></button>
     </div>
     <label className="manager-search"><Search size={13}/><input type="search" placeholder={find} aria-label={find}
-      value={query} onChange={e=>{search(e.target.value);select("");close();}}/></label>
+      value={query} onChange={e=>{search(e.target.value);setPage(0);select("");close();if(tree.current)tree.current.scrollTop=0;}}/></label>
     <div ref={tree} className="fe-tree" data-feedback={!!feedback} role="tree" aria-label={title} aria-busy={loading}>
-      {rows.map((row,index)=>{
+      {visible.map((row,index)=>{
         const {node,tube} = row;
         const current = node.kind!=="folder" && node.current &&
           (!tube || (node.kind==="file" && props.origins.some(o=>o.id===node.file.id && o.sample===tube.id)));
@@ -201,6 +223,7 @@ export default function FileExplorer(props: Props) {
           f?.job?.state==="error" ? (zh?"读取失败":"Failed") :
           f && !f.cached && !f.online ? (zh?"离线":"Offline") : tube?.error ? "!" :
           node.kind==="revision" ? dates.short.format(node.revision.stamp*1000) :
+          f && row.matches ? row.matches.length.toLocaleString(locale)+" / "+f.samples.length.toLocaleString(locale) :
           f && row.expanded!==undefined ? f.samples.length.toLocaleString(locale) : undefined;
         return <button role="treeitem" type="button" key={row.key} tabIndex={focused===row?0:-1}
           title={info(row)} aria-label={row.label} aria-expanded={row.expanded} aria-selected={active===row}
@@ -210,7 +233,7 @@ export default function FileExplorer(props: Props) {
           onFocus={()=>select(row.key)}
           onClick={e=>{close();select(row.key);if((e.target as Element).closest(".fe-chevron")) disclose(row);}}
           onDoubleClick={e=>{if(!(e.target as Element).closest(".fe-chevron")) open(row);}}
-          onKeyDown={e=>keyboard(e,index)}
+          onKeyDown={e=>keyboard(e,offset+index)}
           onContextMenu={e=>{
             e.preventDefault();e.stopPropagation();select(row.key);
             showMenu({x:e.clientX,y:e.clientY,trigger:e.currentTarget});
@@ -220,6 +243,13 @@ export default function FileExplorer(props: Props) {
         </button>;
       })}
     </div>
+    {pages>1 && <div className="fe-pager">
+      <button type="button" aria-label={zh?"上一页":"Previous page"} disabled={!page}
+        onClick={()=>moveTo(offset-acquisitionPageSize)}><ChevronLeft size={14}/></button>
+      <span aria-live="polite">{offset+1}–{offset+visible.length} / {rows.length}</span>
+      <button type="button" aria-label={zh?"下一页":"Next page"} disabled={page+1>=pages}
+        onClick={()=>moveTo(offset+visible.length)}><ChevronRight size={14}/></button>
+    </div>}
     {!rows.length && !error && <div className="fe-empty" role="status">{loading ? (zh?"加载中…":"Loading…") :
       query.trim() ? (zh?"无匹配项":"No matches") : (zh?"目录为空":"Empty folder")}</div>}
     {feedback && <div className="fe-feedback" role={error || issue ? "alert" : "status"}>{feedback}</div>}

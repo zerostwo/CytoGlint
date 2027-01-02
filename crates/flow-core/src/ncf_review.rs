@@ -39,15 +39,58 @@ struct SourceGate {
     polygon_rule: Option<crate::ncf_polygon::PolygonRule>,
 }
 
+#[derive(Deserialize)]
+struct Acquisition {
+    id: String,
+    sc: String,
+    events: usize,
+}
+
+impl Acquisition {
+    fn verify(&self, data: &Dataset) -> Result<(), String> {
+        if data.metadata.get("FLOWFORGE_NCF_SD") != Some(&self.id)
+            || data.metadata.get("FLOWFORGE_NCF_SC") != Some(&self.sc)
+            || data.events() != self.events
+        {
+            return Err("NCF acquisition does not match the inventory".into());
+        }
+        Ok(())
+    }
+}
+
 impl Session {
+    /// Add one independently validated raw acquisition to an existing workspace.
+    /// No saved matrix, FCS spillover or active specimen settings are inherited.
+    pub(crate) fn append_raw_ncf(
+        &mut self,
+        name: &str,
+        bytes: &[u8],
+        record: &str,
+    ) -> Result<Value, String> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Addition {
+            source: Acquisition,
+            group: String,
+            specimen_id: Option<String>,
+        }
+        let row: Addition = serde_json::from_str(record).map_err(|e| e.to_string())?;
+        let data = fcs::parse_fcs(bytes, name)?;
+        row.source.verify(&data)?;
+        self.append_import(false, |session| {
+            let id = session.raw_specimen(row.specimen_id.as_deref(), &row.group)?;
+            session.add_dataset_at(data, None, Some(&id))?;
+            session.view()
+        })
+    }
+
     /// Decode one acquisition without publishing a partial experiment. Each saved
     /// analysis is checked against its own bytes, including its compensation.
     pub(crate) fn stage_ncf_sample(name: &str, bytes: &[u8], record: &str) -> Result<Sample, String> {
         #[derive(Deserialize)]
         struct Record {
-            id: String,
-            sc: String,
-            events: usize,
+            #[serde(flatten)]
+            source: Acquisition,
             spec: Option<Value>,
             alias: Option<String>,
         }
@@ -60,13 +103,7 @@ impl Session {
             raw
         };
         let mut sample = well.samples.pop().ok_or("Missing NCF acquisition")?;
-        let data = &sample.original;
-        if data.metadata.get("FLOWFORGE_NCF_SD") != Some(&row.id)
-            || data.metadata.get("FLOWFORGE_NCF_SC") != Some(&row.sc)
-            || data.events() != row.events
-        {
-            return Err("NCF acquisition does not match the inventory".into());
-        }
+        row.source.verify(&sample.original)?;
         if let Some(alias) = row.alias {
             crate::workbench::validate_sample_name(&alias)?;
             sample.display_name = Some(alias);
@@ -135,7 +172,24 @@ impl Session {
                 }
             }
         }
-        let result = self.export_project();
+        // Never let a JSON download trap and destroy a live well. Only
+        // count decimal digits if the words can reach the 512 MiB ceiling.
+        // Library versions and autosaves can store the exact binary words.
+        let columns = self.samples.iter()
+            .flat_map(|s| std::iter::once(&s.original).chain(s.working.as_ref()))
+            .flat_map(|d| &d.columns);
+        const LIMIT: usize = 512 * 1024 * 1024;
+        let oversized = !crate::draft::writing()
+            && columns.clone().map(Vec::len).sum::<usize>() > LIMIT / 11
+            && columns.flatten().try_fold(0usize, |n, v| {
+                let next = n + 2 + v.to_bits().checked_ilog10().unwrap_or(0) as usize;
+                (next < LIMIT).then_some(next)
+            }).is_none();
+        let result = if oversized {
+            Err("JSON exceeds 512 MiB. Save a library version to keep all events and edits.".into())
+        } else {
+            self.export_project()
+        };
         for (index, data) in caches {
             self.samples[index].working = Some(data);
         }
@@ -287,6 +341,47 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raw_additions_verify_identity_and_keep_non_adjacent_specimens_separate() {
+        fn bytes(sd: &str) -> Vec<u8> {
+            let mut data = crate::model::synthetic_demo(128);
+            data.metadata.insert("FLOWFORGE_NCF_SD".into(), sd.into());
+            data.metadata.insert("FLOWFORGE_NCF_SC".into(), "8".into());
+            data.metadata.insert("FLOWFORGE_INPUT".into(), "NCF decoded".into());
+            fcs::write_fcs(&data, None).unwrap()
+        }
+        let source = |sd: &str| json!({"id":sd,"sc":"8","events":128});
+        let first = Session::stage_ncf_sample("T", &bytes("1"), &source("1").to_string()).unwrap();
+        let plan = serde_json::from_value(json!({"paths":[["A"]]})).unwrap();
+        let mut s = Session::ncf_experiment(vec![first], plan, 0).unwrap();
+        let a = s.experiment_hierarchy.as_ref().unwrap().nodes[0].id.clone();
+        let before = s.export_project().unwrap();
+        for invalid in [
+            json!({"source":source("3"),"group":"B"}),
+            json!({"source":{"id":"2","sc":"9","events":128},"group":"B"}),
+            json!({"source":{"id":"2","sc":"8","events":127},"group":"B"}),
+            json!({"source":source("2"),"group":"B","specimen_id":"missing"}),
+            json!({"source":source("2"),"group":"../B"}),
+        ] {
+            assert!(s.append_raw_ncf("T", &bytes("2"), &invalid.to_string()).is_err());
+            assert_eq!(s.export_project().unwrap(), before);
+        }
+        let second = json!({"source":source("2"),"group":"A"});
+        s.append_raw_ncf("T", &bytes("2"), &second.to_string()).unwrap();
+        let third = json!({"source":source("3"),"group":"A","specimen_id":a});
+        s.append_raw_ncf("T", &bytes("3"), &third.to_string()).unwrap();
+        let h = s.experiment_hierarchy.as_ref().unwrap().clone();
+        assert_eq!(h.nodes.len(), 2);
+        assert_ne!(h.nodes[0].name, h.nodes[1].name);
+        assert_eq!(h.nodes[0].sample_ids, [s.samples[0].id.clone(), s.samples[2].id.clone()]);
+        assert_eq!(h.nodes[1].sample_ids, [s.samples[1].id.clone()]);
+        assert!(s.samples.iter().all(|sample| sample.compensation_state.is_none()));
+        let mut reopened = Session::default();
+        reopened.import_project(&s.export_project().unwrap()).unwrap();
+        assert_eq!(reopened.experiment_hierarchy, Some(h));
+        assert_eq!(reopened.active().unwrap().original.metadata["FLOWFORGE_NCF_SD"], "3");
+    }
 
     #[test]
     fn complete_experiment_keeps_specimens_and_independent_acquisitions() {

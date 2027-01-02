@@ -1446,7 +1446,9 @@ impl Session {
         self.view_with_previous(None)
     }
     pub(crate) fn view_with_previous(&self, previous: Option<&plots::PreviousView>) -> Result<Value, String> {
-        let mut view = self.multiplot_view(previous, None)?;
+        self.complete_view(self.multiplot_view(previous, None)?)
+    }
+    pub(crate) fn complete_view(&self, mut view: Value) -> Result<Value, String> {
         view["native_library_add"] =
             serde_json::to_value(self.native_library_entry_view()).map_err(|e| e.to_string())?;
         if let Some(provenance) = self

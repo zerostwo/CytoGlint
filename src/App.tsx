@@ -149,8 +149,10 @@ import {restoreProgress} from "./analysis-progress";
 import {useAnalysisProgress} from "./use-analysis-progress";
 import {spaceId} from "./space-context";
 import "./styles/Autosave.css";
-import {experimentPlan,type NcfExperiment} from "./ncf-experiment";
-import {rawInventory,adjacentRecord,recordName,remainingRecords} from "./raw-inventory";
+import {experimentPlan,rawDestinations,type NcfExperiment} from "./ncf-experiment";
+import {deviceMemory,rawCapacity} from "./ncf-opening";
+import {SpaceImport} from "./SpaceImport";
+import {rawInventory,adjacentRecord,recordName} from "./raw-inventory";
 
 import {OpeningScreen,SampleTransfer,type Transfer} from "./SampleTransfer";
 import {openingLayout} from "./sample-load";
@@ -427,6 +429,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const pin=(id:DrawingTool|null)=>{repeated.current=id;repeat(id);};
   const [sourceFile,setSourceFile]=useState<Entry>();
   const experimentBaseline=useRef<Workspace|null>(null);
+  const rawGroups=useRef<ReturnType<typeof rawDestinations>>(undefined);
   const [loaded,setLoaded]=useState(new Map<string,string>());
   const [ticket] = useState(()=>hosted && !review && !ncf ? copyTicket(location.hash) : undefined);
   const [localTicket]=useState(()=>hosted&&!review&&!ncf?fileTicket(location.hash):undefined);
@@ -531,7 +534,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     if(zoomed||!scroll.current)return;
     gridRef.current?.scrollTo(scroll.current);
     scroll.current=null;
-  },[zoomed]);
+  },[zoomed,tube?.id]);
   const toggleZoom=()=>{
     const grid=gridRef.current;
     if(focusPlot){toggleFocus(false);zoom(false);return;}
@@ -651,6 +654,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     return rawInventory(file,loaded,origins,workspace);
   },[experimentSession,workspace,sourceFile,loaded,origins]);
   const activeRecord=inventory?.active?.tube;
+  const capacity=useMemo(()=>inventory && rawCapacity(inventory,deviceMemory()),[inventory]);
   useEffect(()=>{
     if(!activeRecord || !experimentSession)return;
     const url=new URL(location.href), params=url.searchParams;
@@ -659,7 +663,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     params.set("sd",activeRecord.id);
     history.replaceState(history.state,"",url);
   },[activeRecord,experimentSession]);
-  const dragPreview=useGatePreview(workspace);
+  const showingStatistics=expandedDock && !focusPlot && bottomTab==="stats";
+  const dragPreview=useGatePreview(workspace, hosted && !!ncf && !showingStatistics);
   // A selection response changes the active aliases, not the data behind
   // open plot tables, event windows or gate colors. Only reuse a basis on
   // explicit activation with engine-confirmed identical drawings.
@@ -750,6 +755,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     clearQuickPreview();
     setEpoch((e) => e + 1);
   }, [clearQuickPreview]);
+  const acceptView = useCallback((next:Workspace) => {
+    setWorkspace(next);
+    recordImport(previous=>importReceipt(next, previous));
+  }, []);
   const run = useCallback(
     async (
       action: () => Promise<Workspace | void>,
@@ -774,10 +783,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       setNotice("");
       try {
         const next = await action();
-        if (next) {
-          setWorkspace(next);
-          recordImport(previous=>importReceipt(next, previous));
-        }
+        if (next) acceptView(next);
         if (message) setNotice(message);
         return true;
       } catch (e) {
@@ -794,13 +800,19 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         else if (gateEdit !== "local") setGatePlot(undefined);
       }
     },
-    [cancelPreview,freezeDraft,locale,setGatePlot],
+    [acceptView,cancelPreview,freezeDraft,locale,setGatePlot],
   );
   const [immuneList,startImmune]=useState<ImmuneStart>();
   const [immuneVisible,showImmune]=useState(false);
   const [immuneKey,nextImmune]=useState(0);
   const [wellDrop,dropOnGroup]=useState<GroupDrop>();
-  const wellConfirmation=useWellConfirmation(locale==="zh-CN");
+  const wellConfirmation=useWellConfirmation(locale==="zh-CN",!!ncf?.library);
+  const autosavedWells=useRef(new Set<string>());
+  const bindWellSource=(dest:Acquisition,id:string,source:NonNullable<typeof ncf>)=>{
+    setOrigins([{id,sample:dest.id,name:dest.name,path:source.name,sha:source.sha}]);
+    setSnapshot("");
+    setWellUrl(dest.id,source.sha);
+  };
   const loadAcquisition=async (dest:Acquisition,file?:File) => {
     const warm=bridge.cachedWells().includes(dest.id);
     const source=ncf;
@@ -818,14 +830,22 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         setTransfer(job);
       }
       const next=await bridge.reviewAcquisition(dest,wellConfirmation.confirmClose,undefined,()=>{
-        setTransfer(job);
-        return readTube({id,size:source.size},dest,job,source.sha);
-      },source.library.compute?{key:id,sd:dest.id,sha:source.sha,revision:revisions.current.get(dest.id)}:undefined,job.cancel.signal);
+        const download=job.server ? {...job,server:false} : job;
+        setTransfer(download);
+        return readTube({id,size:source.size},dest,download,source.sha);
+      },source.library.compute?{key:id,sd:dest.id,sha:source.sha,revision:revisions.current.get(dest.id),
+        allowBrowser:source.library.allowBrowser}:undefined,job.cancel.signal);
       if(next){
-        if(!warm)await restoreView(next,dest.id);
-        setOrigins([{id,sample:dest.id,name:dest.name,path:source.name,sha:source.sha}]);
-        setSnapshot("");
-        setWellUrl(dest.id,source.sha);
+        if(!warm){
+          await restoreView(next,dest.id);
+          if(autosavedWells.current.has(dest.id))setToast(locale==="zh-CN"
+            ? `已重新打开 ${dest.well}。此前的编辑可从「已保存版本」的自动保存中恢复。`
+            : `Reopened ${dest.well}. Recover earlier edits from Saved versions → Autosaves.`);
+          else if(job.server&&!bridge.usingServerWell())setToast(locale==="zh-CN"
+            ? `服务器繁忙，已在浏览器中载入 ${dest.well} 的全部事件。`
+            : `Server busy. Loaded all events for ${dest.well} in this browser.`);
+        }
+        bindWellSource(dest,id,source);
       }
       return next;
     }catch(err){
@@ -978,17 +998,20 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     pendingTube.current=destination;
     picker.current?.click();
   };
+  const showWell=(dest:Acquisition,file?:File)=>{
+    if(hosted && window.innerWidth<1000)toggleTree(true);
+    if(file)linkFile(file);
+    fits.forgetClosed();
+    chooseTube(dest);zoom(false);toggleFocus(false);setQuickEnabled(false);copyGate(undefined);
+    setTool("select");exitViewTool();
+    // Reset the incoming grid after the plots measure, in the same layout pass.
+    scroll.current={left:0,top:0};
+  };
   const visitWell=async(dest:Acquisition,file=localNcf)=>{
-      if(file&&file.size!==ncf!.size)throw Error("File size differs from "+ncf!.name);
-      const next=await loadAcquisition(dest,dest.id==="1"?undefined:file);
-      if(next){
-        if(hosted && window.innerWidth<1000)toggleTree(true);
-        if(file)linkFile(file);
-        fits.forgetClosed();
-        chooseTube(dest);zoom(false);toggleFocus(false);setQuickEnabled(false);copyGate(undefined);
-        setTool("select");exitViewTool();gridRef.current?.scrollTo(0,0);
-      }
-      return next;
+    if(file&&file.size!==ncf!.size)throw Error("File size differs from "+ncf!.name);
+    const next=await loadAcquisition(dest,dest.id==="1"?undefined:file);
+    if(next)showWell(dest,file);
+    return next;
   };
   // Keep the current sample and all of its readouts together until the worker
   // accepts the next one. Preserve the native disabled state under the lock.
@@ -1001,6 +1024,23 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     if(busy||!ncf||previewActive||lock.current)return;
     if(!ncf.library&&!file&&dest.id!=="1"){pickNcf(dest);return;}
     if(dest===tube&&sample)return;
+    // Capture any queued edit while the source worker is still current.
+    if(ncf.library && autosave.status?.state==="saving")autosave.retry();
+    const source=ncf, id=source.library?.key;
+    const cached=id && !file && bridge.cachedWellActivation(dest.id);
+    if(cached){
+      // No pending export, displacement prompt or import. Update the worker,
+      // source binding and accepted view in one turn under the action lock.
+      // A render between these updates could autosave a mixed pair.
+      void run(async()=>{
+        const next=cached();
+        cancelPreview();
+        bindWellSource(dest,id,source);
+        showWell(dest);
+        acceptView(next);
+      },"","local");
+      return;
+    }
     changeSample(dest.well+" · "+names.nameFor(dest),()=>visitWell(dest,file));
   };
   const immuneTargets:ImmuneTarget[]=ncf?ncf.samples.map(t=>({
@@ -1710,7 +1750,9 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     }
     changePrefs(saveOptions({...analysisPrefs,...patch}));
   };
-  const settings=<WorkspaceSettings studio={hosted} onAbsolute={sample&&!busy&&!previewActive?()=>absolute.edit(sample.id):undefined} options={analysisPrefs} changeOptions={patchOptions} withHeader={plotStats.withHeader} setWithHeader={plotStats.setWithHeader} appearance={appearance.base} onAppearance={appearance.defaults}
+  const accountSettings=useRef<() => void>(null);
+  const openAccount=hosted && spaceId && !review ? ()=>accountSettings.current?.() : undefined;
+  const settings=<WorkspaceSettings studio={hosted} accountRef={openAccount ? accountSettings : undefined} onAbsolute={sample&&!busy&&!previewActive?()=>absolute.edit(sample.id):undefined} options={analysisPrefs} changeOptions={patchOptions} withHeader={plotStats.withHeader} setWithHeader={plotStats.setWithHeader} appearance={appearance.base} onAppearance={appearance.defaults}
     plotTitles={()=>({
       state:appearance.titleState(),
       setVisible:(visible,resetDisplay)=>appearance.showTitles(visible,true,resetDisplay),
@@ -2518,9 +2560,13 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     disabled:busy || !!gatePlot || previewActive || !!reportEdit || !!scopeRequest || eventInk.pending || recent.pending,
     zh, presentation:()=>projectSettings(),
   });
+  const wellWorker=tube && bridge.wellSession(tube.id);
   const autosave=useAnalysisProgress({
-    session:viewSession.current,well:tube?.id,
-    blocked:!hosted || !spaceId || review || busy || !!transfer || !!gatePlot || previewActive || !!reportEdit ||
+    // A cold reopen loads the original (or an explicit version). It must
+    // never write over the draft that belonged to the evicted worker.
+    session:wellWorker ?? viewSession.current,well:tube?.id,
+    // Queue the accepted draft until the current drag has committed or been cancelled.
+    blocked:!hosted || !spaceId || review || busy || !!transfer || !!dragFrame || !!gatePlot || previewActive || !!reportEdit ||
       !!candidate || !!mainCompensationPreview || !!scopeRequest || signing.pending || eventInk.pending || recent.pending,
     capture:()=>acceptedWorkspace?.samples.length ? {
       view:acceptedWorkspace,records:signing.records,presentation:projectSettings(),sources:origins,loaded,
@@ -2530,7 +2576,9 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     saved:view=>{
       if(view!==acceptedWorkspace)return;
       if(experimentSession)experimentBaseline.current=view;
-      if(ncf)bridge.markWellSaved();
+      if(ncf && tube && wellWorker && bridge.markWellSaved(wellWorker,view)){
+        autosavedWells.current.add(tube.id);
+      }
     },
   });
   const saveLabel=ncf?.library?(zh?"保存当前孔":"Save well"):(zh?"保存版本":"Save version");
@@ -2870,6 +2918,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       await restoreView(view,undefined,item.sources);
       const source=file && item.sources.some(o=>o.id===file.id && o.sha===file.digest)?file:undefined;
       if(experiment && source){
+        rawGroups.current=rawDestinations();
         const row=source.samples.find(t=>loaded.get(source.id+"/"+t.id)===view.active_id)??source.samples[0];
         if(row)setRecovered({file:source,tube:row,edits:[],reason});
       }
@@ -3000,12 +3049,13 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     if(lock.current)return;
     askVersionName(undefined);
     void run(async()=>{
-      if(ncf?.library?.compute&&tube){
+      if(ncf?.library?.compute&&tube&&bridge.usingServerWell()){
         const {id}=await bridge.saveServerWell(title,projectSettings());
         revisions.current.set(tube.id,id);
         setWellUrl(tube.id,ncf.sha);
       }else await saveVersion(title,origins,projectSettings(),signing.records);
       if(experimentSession)experimentBaseline.current=acceptedWorkspace;
+      if(tube)autosavedWells.current.delete(tube.id);
       bridge.markWellSaved();setSnapshot(title);
     },zh?'分析版本已保存':'Version saved');
   };
@@ -3035,6 +3085,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       },cancel.signal,()=>setTransfer(job=>job?.cancel===cancel && job.batch
         ? {...job,batch:{...job.batch,prepared:job.batch.total}} : job));
       experimentBaseline.current=next;
+      rawGroups.current=rawDestinations(plan.groups);
+      if(plan.groups)rawGroups.current.bind(source.tube.id,next.samples[plan.start].id,next);
       setLoaded(new Map(plan.records.map(({row},i)=>[file.id+"/"+row.id,next.samples[i].id])));
       setOrigins(plan.records.map(({row})=>({id:file.id,sample:row.id,path:file.path,name:row.name,sha:file.digest})));
       setSourceFile(file);
@@ -3046,6 +3098,15 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const openTubeInWorkspace=(file:Entry,tube:Tube)=>{
     const loadedId=loaded.get(file.id+"/"+tube.id);
     const existing=workspace?.samples.find(s=>s.id===loadedId);
+    if(!existing && inventory?.file.id===file.id && capacity && !capacity.fits(tube)) {
+      // Keep this workspace and all its edits. A separate tab starts a fresh
+      // bounded batch from the same, digest-guarded acquisition.
+      const tab=window.open("about:blank","_blank");
+      if(!tab){setError(zh?"请允许弹窗以在新标签页打开该采集。":"Allow pop-ups to open this acquisition in a new tab.");return;}
+      tab.opener=null;
+      tab.location.replace("/?"+new URLSearchParams({ncf:file.id,sha:inventory.file.digest,sd:tube.id,scope:"selected"}));
+      return;
+    }
     const load=async()=>{
       await ensureBrowserEngine();
       const key=file.id+"/"+tube.id;
@@ -3066,13 +3127,17 @@ export default function App({experimentSession:initialSession}: {experimentSessi
       const job:Transfer={name:tube.name||file.path,axes:tube.channels?.slice(0,2)??[],events:tube.events,
         cancel:new AbortController(),state:{received:0,size:0}};
       setTransfer(job);
-      const w=await openTube(file,tube,job,experimentSession?.file.id===file.id).catch(error=>{
+      const groups=experimentSession?.file.id===file.id ? (rawGroups.current??=rawDestinations()) : undefined;
+      const w=await openTube(file,tube,job,groups?.target(tube.id,zh)).catch(error=>{
         if(!job.cancel.signal.aborted)throw error;
       }).finally(()=>setTransfer(null));
       if(!w)return;
       if(experimentSession&&!acceptedWorkspace)experimentBaseline.current=w;
       const added=w.samples.filter(s=>!workspace?.samples.some(prev=>prev.id===s.id));
-      if(added.length===1)setLoaded(old=>new Map(old).set(key,added[0].id));
+      if(added.length===1){
+        groups?.bind(tube.id,added[0].id,w);
+        setLoaded(old=>new Map(old).set(key,added[0].id));
+      }
       setSourceFile(file);
       rememberFile();
       setOrigins(old=>[...old,{id:file.id,sample:tube.id,path:file.path,name:tube.name,sha:file.digest}]);
@@ -3087,7 +3152,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
   const loadRemaining=()=>void run(async()=>{
     if(!inventory || !workspace || rawDisabled)return;
     const {file}=inventory;
-    const remaining=remainingRecords(inventory);
+    const remaining=capacity?.batch??[];
     if(!remaining.length)return;
     const conflicts=new Set(origins.filter(o=>o.id===file.id).map(o=>o.sample));
     if(remaining.some(t=>conflicts.has(t.id)))
@@ -3097,6 +3162,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     const ids=new Set(workspace.samples.map(s=>s.id));
     const imported=new Map<string,string>();
     const sources:Source[]=[];
+    const groups=rawGroups.current??=rawDestinations();
     await ensureBrowserEngine();
     try{
       for(const tube of remaining){
@@ -3105,10 +3171,11 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           batch:{prepared:sources.length,total:remaining.length,staged:false},
           axes:tube.channels?.slice(0,2)??[],events:tube.events,state:{received:0,size:0}};
         setTransfer(job);
-        current=await openTube(file,tube,job,true);
+        current=await openTube(file,tube,job,groups.target(tube.id,zh));
         const added=current.samples.filter(s=>!ids.has(s.id));
         if(added.length!==1)throw Error(zh?"无法识别新样本":"Cannot identify the imported sample.");
         ids.add(added[0].id);
+        groups.bind(tube.id,added[0].id,current);
         imported.set(file.id+"/"+tube.id,added[0].id);
         sources.push({id:file.id,sample:tube.id,path:file.path,name:tube.name,sha:file.digest});
       }
@@ -3292,6 +3359,10 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     if(busy)return <OpeningScreen name={name} status={zh?"正在准备实验…":"Preparing experiment…"}/>;
     return <OpeningScreen name={name} status={error || (zh?"载入已取消":"Sample load cancelled")}
       retry={()=>experimentSession ? openExperiment(experimentSession) : tube && moveWell(tube)}>
+      {experimentSession && !experimentSession.selectedOnly && experimentSession.file.samples.length>1 &&
+        <a href={"/?"+new URLSearchParams({ncf:experimentSession.file.id,sha:experimentSession.file.digest,sd:experimentSession.tube.id,scope:"selected"})}>
+          {zh?"仅打开所选采集":"Open the selected acquisition only"}
+        </a>}
       {ncf?.library?.compute && !ncf.library.revision && tube &&
         <a href={"/?"+new URLSearchParams({ncf:ncf.library.key,sha:ncf.sha,sd:tube.id,engine:"browser"})}>
           {zh?"改用浏览器计算（将下载本孔全量事件）":"Use browser instead (downloads the full well)"}
@@ -3304,7 +3375,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
     {resuming&&<OpeningScreen name={resuming.name} status={zh?"正在校验并恢复分析…":"Verifying and restoring analysis…"}>
       <button type="button" onClick={()=>resuming.cancel.abort()}>{zh?"取消载入":"Cancel load"}</button>
     </OpeningScreen>}
-    <DataLibrary resume={resume} instrument={()=>qcReports.showInstrument()} traditionalIcons={display.traditionalIcons} fromExperiment={showCopy} folder={()=>showImport({kind:"root",id:null,folder:true})} comfortable={display.comfortable} settings={settings} transfer={transfer} busy={busy} error={error} workspace={workspace??null} back={enterWorkspace}
+    <DataLibrary openAccount={openAccount} resume={resume} instrument={()=>qcReports.showInstrument()} traditionalIcons={display.traditionalIcons} fromExperiment={showCopy} folder={()=>showImport({kind:"root",id:null,folder:true})} comfortable={display.comfortable} settings={settings} transfer={transfer} busy={busy} error={error} workspace={workspace??null} back={enterWorkspace}
     fileMenu={fileMenu}
     openFiles={()=>showImport({kind:"root",id:null,ordinary:true,allowProject:true})}
     local={()=>showImport({kind:"root",id:null,ordinary:true})}
@@ -4152,8 +4223,8 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           {title:zh?"状态栏":"Status bar",checked:showStatus,run:()=>setShowStatus(!showStatus)},
           null,
           {title:zh?"重置布局":"Reset layout",run:resetLayout},
+          ...(openAccount?[null,{title:zh?"个人账号…":"My account…",run:openAccount}]:[]),
           ...(spaceId==="owner"&&!review?[
-            null,
             {title:zh?"网站管理…":"Site administration…",
               run:()=>window.open(zh?"/admin?lang=zh":"/admin?lang=en","_blank","noopener")},
           ]:[]),
@@ -4164,6 +4235,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
           <strong data-match={matches===tube.gates.length}>{sourceTitle}{tube.gates.length>0 && <> · {matches}/{tube.gates.length} {zh?"门计数一致":"counts match"}</>} ↗</strong>
         </button>}
         <div className="workbench-file-actions">
+          {hosted&&!review&&<SpaceImport zh={zh} open={viewLibrary}/>}
           {review&&<button className="ff-back" title={zh?"刷新重置临时工作区，未下载的改动将丢失":"Reload and discard local edits"} onClick={async()=>{if(await askConfirmation(zh?"未下载的改动将丢失。":"Local edits that have not been downloaded will be lost.",{zh,title:zh?"重置隔离预览？":"Reset this session?",action:zh?"重置":"Reset",danger:true}))location.reload()}}>{ncf?(zh?"只读 · 重置":"Read only · Reset"):zh?"合成样本 · 重置":"Demo · Reset"}</button>}
           {hosted&&auditOpen&&ncf?.library&&tube&&sample&&<NcfAudit close={()=>setAuditOpen(false)} key={JSON.stringify([ncf.library.key,ncf.sha,tube.id])}
             sourceKey={ncf.library.key} sha={ncf.sha} name={ncf.name} well={tube.well} sd={tube.id}
@@ -4653,6 +4725,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
             </span>
           ) : loadingNote} labels={sampleLabels} file={activeRecord?inventory?.file.path:ncf?.name??sourceFile?.path}
             rawReason={activeRecord?experimentSession?.reason:undefined}
+            rawLoaded={inventory && [inventory.loaded,inventory.rows.filter(row=>!row.unavailable).length]}
             well={activeRecord?[sample?.location?.well,"SD "+activeRecord.id].filter(Boolean).join(" · "):tube?.well??(sample?locationName(sample):undefined)}
             name={activeRecord && inventory?recordName(inventory.file,activeRecord,sample?.name):tubeName??sample?.name??t("plots.workspace")} sourceTitle={ncf&&tube?sourceTitle+(tube.gates.length?" · "+matches+"/"+tube.gates.length+(zh?" 门计数一致":" counts match"):""):originalExperiment?(zh?"在新标签页中查看原始孔分析":"Review original well in a new tab"):undefined} previous={previous} next={next}
             source={ncf&&sample&&tube&&!busy?()=>inspectSource(true):originalExperiment&&activeRecord&&!busy?()=>{
@@ -4898,6 +4971,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
                     onClick={e=>{if(hosted&&(!isActive||activation.current)&&tool==="select"&&(e.target as Element).matches("canvas"))activate(p.id)}}
                     onPointerDownCapture={(e) => {
                       if(gatePlot){e.preventDefault();e.stopPropagation();return;}
+                      if(e.button===0 && (e.target as Element).matches("canvas")) autosave.defer();
                       if(quickHere&&e.button===0&&(e.target as Element).closest(".quick-slider"))armSlider(p.id);
                       if ((!hosted||p.kind==="spectrum")&&!isActive && e.button===0&&!e.ctrlKey&&!(e.target as HTMLElement).closest('[data-axes]')) activate(p.id);
                     }}
@@ -5254,7 +5328,7 @@ export default function App({experimentSession:initialSession}: {experimentSessi
         {hosted&&workspace&&<PanelDivider side="right" zh={zh}/>}
         {workspace && (
           <ExperimentTree studio={hosted} plateInfo={plateIndex?.byKey} previewGates={previewGates}
-            raw={inventory && {inventory, disabled:rawDisabled,loadRemaining,open:dest=>openTubeInWorkspace(inventory.file,dest)}}
+            raw={inventory && capacity ? {inventory, capacity, disabled:rawDisabled,loadRemaining,open:dest=>openTubeInWorkspace(inventory.file,dest)} : undefined}
             sampleBundles={canMerge&&!reportEdit&&!previewActive?sampleBundles:undefined}
             onReplaceAnalysis={canDropSample&&!pendingReportReturn&&!mainCompensationPreview?replaceAnalysis:undefined}
             workLayout={canMerge ? layout : undefined} onControlPlan={canMerge&&!reportEdit?newPlan:undefined}

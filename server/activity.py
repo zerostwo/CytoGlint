@@ -63,7 +63,8 @@ def report(state, uid, active_ms):
         """, (uid, int(new_session), elapsed, now, now if active_ms else counted))
 
 
-def totals(state):
+def totals(state, uid=None):
+    where, args = (" WHERE uid=?", (uid,)) if uid is not None else ("", ())
     with members.registry(state) as db:
         return {
             uid: dict(logins=logins, sessions=sessions, seconds=seconds,
@@ -71,5 +72,5 @@ def totals(state):
             for uid, logins, sessions, seconds, login, active in db.execute("""
                 SELECT uid, logins, sessions, active_ms / 1000,
                        last_login, last_active_ms / 1000 FROM account_activity
-            """)
+            """ + where, args)
         }
